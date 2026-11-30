@@ -42,6 +42,10 @@ File: `apps-script/WebApp.gs` + `apps-script/Dashboard.html` (di project Apps Sc
   (`Payment Date`, `Month`, `Cluster`, `Region`, `Revenue`, `Academic Year`, `New Product Type`).
 - Agregasi dilakukan di server; browser hanya menerima ringkasan per branch.
 - Filter: Academic Year, rentang Payment Date, Region, New Product Type.
+- **Academic Year default** saat halaman dibuka (dan saat Reset) = AY yang memuat tanggal hari ini:
+  hari ini → minggu Senin–Minggu → bulan menurut aturan Kamis → AY Juli–Juni
+  (mis. 30 Nov 2026 → Desember W1 → `26/27`; 29 Jun 2026 → Juli W1 → `26/27`).
+  Jika AY itu belum ada di data, dipakai AY terbaru yang ada. Pengguna tetap bisa memilih "Semua".
 - Tren revenue bulanan berdasarkan kolom **Month** (tahun ditentukan dari Payment Date terdekat,
   mis. Payment Date 29 Dec 2025 + Month `Jan` → Jan 2026). Batas periode YoY tetap memakai Payment Date.
 - **Perbandingan YoY**: jika Academic Year dipilih (mis. `26/27`) dan Academic Year sebelumnya (`25/26`) ada di data,

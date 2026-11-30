@@ -447,8 +447,12 @@
         };
       }
 
+      var initialLoad = true; // muat pertama: server memilih Academic Year default
+
       function load() {
         var seq = ++requestSeq;
+        var f = currentFilters();
+        if (initialLoad) f.initial = true;
         setLoading(true);
         google.script.run
           .withSuccessHandler(function (data) {
@@ -459,11 +463,12 @@
           .withFailureHandler(function (err) {
             if (seq !== requestSeq) return;
             setLoading(false);
+            if (initialLoad) { initialLoad = false; loadTarget(); }
             var msg = '<div class="status error">' + esc((err && err.message) || err) + '</div>';
             el('content').innerHTML = msg;
             el('trend').innerHTML = '';
           })
-          .getDashboardData(currentFilters());
+          .getDashboardData(f);
       }
 
       /* ---------------- Pencapaian target ---------------- */
@@ -657,6 +662,12 @@
             el(id).max = data.options.maxDate;
           });
           optionsLoaded = true;
+        }
+        if (initialLoad) {
+          initialLoad = false;
+          // Tampilkan Academic Year default yang dipakai server, lalu muat kartu target dengan AY yang sama.
+          el('academicYear').value = data.appliedAcademicYear || '';
+          loadTarget();
         }
         var cmp = data.comparison;
         var on = cmp.enabled;
@@ -937,12 +948,11 @@
       el('reset').addEventListener('click', function () {
         ['from', 'to', 'academicYear', 'region', 'productType'].forEach(function (id) { el(id).value = ''; });
         targetState.month = ''; targetState.week = '';
+        initialLoad = true; // Reset kembali ke Academic Year default
         load();
-        loadTarget();
       });
 
       load();
-      loadTarget();
     </script>
   </body>
 </html>

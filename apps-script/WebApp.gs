@@ -50,7 +50,9 @@ function getDashboardData(filters) {
   } catch (e) {
     targets = null; // tabel target bermasalah: dashboard tetap jalan tanpa garis target
   }
-  return buildDashboard_(src.values, src.col, filters || {}, ss.getSpreadsheetTimeZone(), targets);
+  filters = filters || {};
+  filters.today = todayIso_(ss); // Target.gs
+  return buildDashboard_(src.values, src.col, filters, ss.getSpreadsheetTimeZone(), targets);
 }
 
 /**
@@ -62,7 +64,9 @@ function getTargetData(filters) {
   var ss = SpreadsheetApp.openById(WEB_CONFIG.SPREADSHEET_ID);
   var src = readSource_(ss);
   var norm = normalizeRows_(src.values, src.col, ss.getSpreadsheetTimeZone());
-  return buildTargetSection_(norm, readTargetTables_(ss), filters || {});
+  filters = filters || {};
+  filters.today = todayIso_(ss);
+  return buildTargetSection_(norm, readTargetTables_(ss), filters);
 }
 
 function readSource_(ss) {
@@ -157,6 +161,10 @@ function buildDashboard_(values, col, filters, timeZone, targets) {
   var minDate = norm.minDate;
   var maxDate = norm.maxDate;
 
+  // Muat pertama: pakai Academic Year default (berdasarkan tanggal hari ini).
+  var defaultAy = defaultAcademicYear_(filters.today, ayOpts);
+  if (filters.initial) ay = defaultAy;
+
   // Tentukan periode pembanding.
   var prevAy = ay ? previousAcademicYear_(ay) : '';
   var comparison = { enabled: false, academicYear: ay, prevAcademicYear: prevAy };
@@ -220,7 +228,9 @@ function buildDashboard_(values, col, filters, timeZone, targets) {
     comparison: comparison,
     trend: buildTrend_(trendCur, comparison.enabled ? trendPrev : null, ay,
       (ay && !pt && targets) ? monthlyTargetsByMonth_(targets, rg, norm.regionOf) : null),
+    appliedAcademicYear: ay,
     options: {
+      defaultAcademicYear: defaultAy,
       academicYears: Object.keys(ayOpts).sort(),
       productTypes: Object.keys(ptOpts).sort(),
       regions: Object.keys(rgOpts).sort(),
@@ -319,7 +329,7 @@ function buildTargetSection_(norm, targets, filters) {
   var latest = norm.maxDate;
   if (!latest) return { empty: true };
   var latestWeek = weekInfo_(latest);
-  var ay = filters.academicYear || academicYearOfMonth_(latestWeek.month);
+  var ay = filters.academicYear || defaultAcademicYear_(filters.today, norm.ayOpts) || academicYearOfMonth_(latestWeek.month);
   var rg = filters.region || '';
   var mode = ['annual', 'month', 'week'].indexOf(filters.mode) >= 0 ? filters.mode : 'month';
 
@@ -437,6 +447,21 @@ function buildTargetSection_(norm, targets, filters) {
     weeklyIssues: issues,
     missingSheets: targets.missingSheets
   };
+}
+
+/**
+ * Academic Year default = AY yang memuat tanggal hari ini
+ * (hari ini -> minggu Senin–Minggu -> bulan menurut aturan Kamis -> AY Juli–Juni).
+ * Contoh: 30 Nov 2026 -> Desember W1 -> "26/27".
+ * Jika AY tersebut belum ada di data, dipakai AY terbaru yang ada di data.
+ */
+function defaultAcademicYear_(todayIso, ayOpts) {
+  var list = Object.keys(ayOpts || {}).sort();
+  if (todayIso) {
+    var ay = academicYearOfMonth_(weekInfo_(todayIso).month);
+    if (!list.length || ayOpts[ay]) return ay;
+  }
+  return list.length ? list[list.length - 1] : '';
 }
 
 /** "26/27" -> 2026, "2026/2027" -> 2026, selain itu null. */
