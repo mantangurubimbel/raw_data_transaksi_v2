@@ -39,14 +39,15 @@ Menambahkan menu **Import Transaksi → Upload CSV ke Raw Txn** di Google Sheet.
 File: `apps-script/WebApp.gs` + `apps-script/Dashboard.html` (di project Apps Script yang sama).
 
 - Sumber data: sheet **`[Use] Raw Txn`**, kolom dicari berdasarkan nama header baris 1
-  (`Payment Date`, `Cluster`, `Revenue`, `Academic Year`, `New Product Type`).
+  (`Payment Date`, `Month`, `Cluster`, `Region`, `Revenue`, `Academic Year`, `New Product Type`).
 - Agregasi dilakukan di server; browser hanya menerima ringkasan per branch.
-- Filter: Academic Year, rentang Payment Date, New Product Type.
-- Tren revenue bulanan (berdasarkan bulan Payment Date).
+- Filter: Academic Year, rentang Payment Date, Region, New Product Type.
+- Tren revenue bulanan berdasarkan kolom **Month** (tahun ditentukan dari Payment Date terdekat,
+  mis. Payment Date 29 Dec 2025 + Month `Jan` → Jan 2026). Batas periode YoY tetap memakai Payment Date.
 - **Perbandingan YoY**: jika Academic Year dipilih (mis. `26/27`) dan Academic Year sebelumnya (`25/26`) ada di data,
   capaian dibandingkan pada periode yang sama digeser 1 tahun. Tanggal akhir = filter *Sampai tanggal*, atau
   Payment Date terakhir di tabel bila kosong (mis. s/d 26 Nov 2026 vs s/d 26 Nov 2025). Filter *Dari tanggal* dan
-  *New Product Type* berlaku untuk kedua periode.
+  *Region* serta *New Product Type* berlaku untuk kedua periode.
 
 ## Deploy
 1. Di editor Apps Script tambahkan file script **`WebApp`** (isi dari `WebApp.gs`) dan file HTML **`Dashboard`** (isi dari `Dashboard.html`).

@@ -170,6 +170,7 @@
         <label>Academic Year <select id="academicYear"><option value="">Semua</option></select></label>
         <label>Dari tanggal <input type="date" id="from"></label>
         <label>Sampai tanggal <input type="date" id="to"></label>
+        <label>Region <select id="region"><option value="">Semua</option></select></label>
         <label>New Product Type <select id="productType"><option value="">Semua</option></select></label>
         <button id="reset" type="button">Reset</button>
       </div>
@@ -184,7 +185,7 @@
 
       <div class="card">
         <div class="card-head">
-          <h2>Tren revenue bulanan</h2>
+          <h2>Tren revenue bulanan <span style="font-weight:400;color:var(--text-secondary);font-size:12px">(berdasarkan kolom Month)</span></h2>
           <div class="legend" id="trendLegend"></div>
         </div>
         <div class="chart" id="trend"><div class="status">Memuat data…</div></div>
@@ -240,7 +241,8 @@
           from: el('from').value,
           to: el('to').value,
           academicYear: el('academicYear').value,
-          productType: el('productType').value
+          productType: el('productType').value,
+          region: el('region').value
         };
       }
 
@@ -272,6 +274,7 @@
         if (!optionsLoaded) {
           fillSelect('academicYear', data.options.academicYears);
           fillSelect('productType', data.options.productTypes);
+          fillSelect('region', data.options.regions);
           ['from', 'to'].forEach(function (id) {
             el(id).min = data.options.minDate;
             el(id).max = data.options.maxDate;
@@ -489,11 +492,11 @@
         resizeTimer = setTimeout(function () { if (lastData) renderTrend(lastData); }, 150);
       });
 
-      ['from', 'to', 'academicYear', 'productType'].forEach(function (id) {
+      ['from', 'to', 'academicYear', 'region', 'productType'].forEach(function (id) {
         el(id).addEventListener('change', load);
       });
       el('reset').addEventListener('click', function () {
-        ['from', 'to', 'academicYear', 'productType'].forEach(function (id) { el(id).value = ''; });
+        ['from', 'to', 'academicYear', 'region', 'productType'].forEach(function (id) { el(id).value = ''; });
         load();
       });
 

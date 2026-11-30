@@ -1,7 +1,7 @@
 /**
  * Web App: dashboard Revenue per Branch.
  *
- * Sumber data: sheet "[Use] Raw Txn". Kolom dicari berdasarkan nama header di baris 1,
+ * Sumber data: sheet "[Use] Raw Txn" (WEB_CONFIG.SHEET). Kolom dicari berdasarkan nama header di baris 1,
  * jadi urutan kolom / kolom formula tambahan tidak berpengaruh.
  *
  * Perbandingan YoY: jika Academic Year dipilih (mis. 26/27) dan Academic Year sebelumnya
@@ -18,7 +18,9 @@ var WEB_CONFIG = {
   SHEET: '[Use] Raw Txn',
   HEADERS: {
     date: 'Payment Date',
+    month: 'Month',
     branch: 'Cluster',
+    region: 'Region',
     revenue: 'Revenue',
     academicYear: 'Academic Year',
     productType: 'New Product Type'
@@ -36,7 +38,7 @@ function doGet() {
 
 /**
  * Dipanggil dari Dashboard.html.
- * @param {{from?:string, to?:string, academicYear?:string, productType?:string}} filters
+ * @param {{from?:string, to?:string, academicYear?:string, productType?:string, region?:string}} filters
  *        from/to format yyyy-mm-dd (inklusif). String kosong = semua.
  */
 function getDashboardData(filters) {
@@ -78,28 +80,34 @@ function buildDashboard_(values, col, filters, timeZone) {
   var to = filters.to || '';
   var ay = filters.academicYear || '';
   var pt = filters.productType || '';
+  var rg = filters.region || '';
 
   // Pass 1: normalisasi baris + kumpulkan opsi filter.
   var dateCache = {};
   var rows = [];
   var ayOpts = {};
   var ptOpts = {};
+  var rgOpts = {};
   var minDate = '';
   var maxDate = '';
   for (var r = 0; r < values.length; r++) {
     var v = values[r];
     var branch = String(v[col.branch]).trim();
     if (!branch) continue; // baris kosong
+    var date = toIsoDate_(v[col.date], timeZone, dateCache);
     var row = {
       branch: branch,
-      date: toIsoDate_(v[col.date], timeZone, dateCache),
+      date: date,
+      month: toMonthKey_(v[col.month], date, timeZone),
       ay: String(v[col.academicYear]).trim(),
       pt: String(v[col.productType]).trim(),
+      region: String(v[col.region]).trim(),
       revenue: Number(v[col.revenue]) || 0
     };
     rows.push(row);
     if (row.ay) ayOpts[row.ay] = true;
     if (row.pt) ptOpts[row.pt] = true;
+    if (row.region) rgOpts[row.region] = true;
     if (row.date) {
       if (!minDate || row.date < minDate) minDate = row.date;
       if (!maxDate || row.date > maxDate) maxDate = row.date;
@@ -136,6 +144,7 @@ function buildDashboard_(values, col, filters, timeZone) {
   for (var i = 0; i < rows.length; i++) {
     var x = rows[i];
     if (pt && x.pt !== pt) continue;
+    if (rg && x.region !== rg) continue;
 
     // Periode berjalan (filter apa adanya; jika perbandingan aktif, dibatasi s/d cutoff).
     var curTo = comparison.enabled ? comparison.to : to;
@@ -170,6 +179,7 @@ function buildDashboard_(values, col, filters, timeZone) {
     options: {
       academicYears: Object.keys(ayOpts).sort(),
       productTypes: Object.keys(ptOpts).sort(),
+      regions: Object.keys(rgOpts).sort(),
       minDate: minDate,
       maxDate: maxDate
     },
@@ -186,21 +196,21 @@ function inRange_(date, from, to) {
 }
 
 /**
- * Kumpulkan revenue per bulan Payment Date.
+ * Kumpulkan revenue per bulan berdasarkan kolom Month (row.month = "yyyy-mm").
  * Jika Academic Year diketahui, kunci = offset bulan dari Juli tahun awal AY
  * (Jul = 0), sehingga tahun ini & tahun lalu sejajar per bulan.
  * Jika tidak, kunci = "yyyy-mm" kronologis.
  */
 function addTrend_(bucket, row, ay) {
-  if (!row.date) return;
-  var y = Number(row.date.substring(0, 4));
-  var m = Number(row.date.substring(5, 7)) - 1;
+  if (!row.month) return;
+  var y = Number(row.month.substring(0, 4));
+  var m = Number(row.month.substring(5, 7)) - 1;
   var key;
   var start = ay ? academicYearStart_(ay) : null;
   if (start !== null) {
     key = (y - start) * 12 + (m - 6);
   } else {
-    key = row.date.substring(0, 7);
+    key = row.month;
   }
   bucket[key] = (bucket[key] || 0) + row.revenue;
 }
@@ -264,6 +274,43 @@ function shiftYear_(iso, n) {
   var d = Number(iso.substring(8, 10));
   var last = new Date(Date.UTC(y, m, 0)).getUTCDate();
   return y + '-' + pad_(m, 2) + '-' + pad_(Math.min(d, last), 2);
+}
+
+/**
+ * Kolom Month -> "yyyy-mm".
+ * Month berisi nama bulan 3 huruf tanpa tahun (mis. "Nov"), jadi tahunnya diambil dari
+ * Payment Date: dipilih tahun yang membuat bulan Month paling dekat dengan Payment Date
+ * (mis. Payment Date 29 Dec 2025 + Month "Jan" -> 2026-01).
+ * Jika Month berupa tanggal, bulan & tahunnya dipakai langsung.
+ * Jika Month kosong / tidak dikenali, dipakai bulan Payment Date.
+ */
+function toMonthKey_(v, isoDate, timeZone) {
+  if (v instanceof Date) return Utilities.formatDate(v, timeZone, 'yyyy-MM');
+  var mi = monthNameIndex_(v);
+  if (mi < 0 || !isoDate) return isoDate ? isoDate.substring(0, 7) : '';
+  var py = Number(isoDate.substring(0, 4));
+  var pm = Number(isoDate.substring(5, 7)) - 1;
+  var best = py;
+  var bestDiff = Infinity;
+  for (var y = py - 1; y <= py + 1; y++) {
+    var diff = Math.abs((y * 12 + mi) - (py * 12 + pm));
+    if (diff < bestDiff) { bestDiff = diff; best = y; }
+  }
+  return best + '-' + pad_(mi + 1, 2);
+}
+
+/** "Nov" / "Sept" / "1 Nov 2026" / "Agu" / "Okt" / "Des" / "Mei" -> 0..11, atau -1. */
+function monthNameIndex_(v) {
+  var aliases = { mei: 4, agu: 7, agt: 7, okt: 9, des: 11 };
+  var parts = String(v).trim().toLowerCase().split(/\s+/);
+  for (var i = 0; i < parts.length; i++) {
+    var t = parts[i];
+    if (!/^[a-z]{3,}$/.test(t)) continue;
+    var k = t.substring(0, 3);
+    for (var j = 0; j < WEB_MONTHS.length; j++) if (WEB_MONTHS[j].toLowerCase() === k) return j;
+    if (Object.prototype.hasOwnProperty.call(aliases, k)) return aliases[k];
+  }
+  return -1;
 }
 
 /** Date object / serial / string "yyyy-mm-dd" -> "yyyy-mm-dd" (atau '' jika tidak valid). */
