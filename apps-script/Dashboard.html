@@ -146,6 +146,47 @@
       .status.error { color: var(--critical); white-space: pre-wrap; }
       .meta { color: var(--text-secondary); font-size: 12px; margin-top: 10px; }
 
+      /* ---------- Pencapaian target ---------- */
+      .tg-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .tg-controls select {
+        height: 30px; padding: 0 8px; border: 1px solid var(--border); border-radius: 6px;
+        background: var(--surface-1); color: var(--text-primary); font: inherit; font-size: 13px;
+      }
+      .seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 8px; background: var(--surface-0); border: 1px solid var(--border); }
+      .seg button {
+        border: 0; background: transparent; color: var(--text-secondary); font: inherit; font-size: 12px;
+        padding: 4px 10px; border-radius: 6px; cursor: pointer; transition: background-color .25s ease, color .25s ease;
+      }
+      .seg button[aria-pressed="true"] { background: var(--surface-1); color: var(--text-primary); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+      .tg-summary { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 20px; align-items: center; margin-bottom: 14px; }
+      .tg-pct { font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+      .tg-period { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+      .tg-line { font-size: 13px; margin-top: 8px; font-variant-numeric: tabular-nums; }
+      .progress { position: relative; height: 14px; border-radius: 7px; background: var(--grid); overflow: visible; }
+      .progress .fill {
+        height: 100%; width: 0; border-radius: 7px; background: var(--series-1);
+        transition: width .8s cubic-bezier(.2,.7,.2,1), background-color .35s ease;
+      }
+      .progress .fill.done { background: var(--good); }
+      .progress .marker {
+        position: absolute; top: -4px; width: 2px; height: 22px; margin-left: -1px; background: var(--text-primary);
+        border-radius: 1px; opacity: 0; transition: opacity .3s ease .6s, left .8s cubic-bezier(.2,.7,.2,1);
+      }
+      .progress.grown .marker { opacity: .75; }
+      .progress-legend { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--text-secondary); margin-top: 6px; flex-wrap: wrap; }
+      .note { font-size: 12px; color: var(--text-secondary); margin: 4px 0 10px; }
+      .warn { font-size: 12px; color: var(--text-primary); background: var(--banner); border-radius: 6px; padding: 6px 10px; margin: 6px 0; }
+      .warn::before { content: "⚠ "; color: var(--critical); }
+      .tg-sub { font-size: 13px; font-weight: 600; margin: 16px 0 6px; }
+      .mini { position: relative; display: flex; align-items: center; gap: 8px; }
+      .mini .track { flex: 1; height: 8px; border-radius: 4px; background: var(--grid); min-width: 60px; }
+      .mini .fill { height: 100%; width: 0; border-radius: 4px; background: var(--series-1); transition: width .7s cubic-bezier(.2,.7,.2,1); }
+      .mini .fill.done { background: var(--good); }
+      .mini .pct { width: 64px; text-align: right; font-variant-numeric: tabular-nums; }
+      td.cap { min-width: 150px; }
+      .tg-loading #targetBody { opacity: .45; filter: saturate(.6); }
+      #targetBody { transition: opacity .3s ease, filter .3s ease; }
+
       /* ---------- Header & theme toggle ---------- */
       .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; }
       .theme-toggle {
@@ -213,6 +254,11 @@
 
       @media (max-width: 760px) {
         .kpis { grid-template-columns: 1fr; }
+        .tg-summary { grid-template-columns: 1fr; gap: 10px; }
+        td.cap { min-width: 92px; }
+        .mini .track { min-width: 36px; }
+        .mini .pct { width: 54px; font-size: 12px; }
+        .mini { gap: 6px; }
         .filters label, .filters input, .filters select { width: 100%; }
         .table-scroll { overflow-x: auto; }
         th.hide-sm, td.hide-sm { display: none; }
@@ -256,6 +302,25 @@
         <div class="kpi"><div class="label">Total Revenue</div><div class="value" id="kpiRevenue">–</div><div class="delta" id="kpiRevenueDelta"></div></div>
         <div class="kpi"><div class="label">Jumlah Transaksi</div><div class="value" id="kpiTxn">–</div><div class="delta" id="kpiTxnDelta"></div></div>
         <div class="kpi"><div class="label">Jumlah Branch</div><div class="value" id="kpiBranches">–</div><div class="delta" id="kpiBranchesNote"></div></div>
+      </div>
+
+      <div class="card dim" id="targetCard">
+        <div class="card-head">
+          <h2>Pencapaian Target</h2>
+          <div class="tg-controls">
+            <div class="seg" role="group" aria-label="Periode target">
+              <button type="button" data-tg-mode="annual" aria-pressed="false">Tahunan</button>
+              <button type="button" data-tg-mode="month" aria-pressed="true">Bulanan</button>
+              <button type="button" data-tg-mode="week" aria-pressed="false">Mingguan</button>
+            </div>
+            <select id="tgMonth" aria-label="Bulan"></select>
+            <select id="tgWeek" aria-label="Minggu"></select>
+          </div>
+        </div>
+        <div id="targetBody">
+          <div class="skeleton" style="height:60px"></div>
+          <div class="skeleton" style="height:22px;width:80%"></div><div class="skeleton" style="height:22px;width:70%"></div>
+        </div>
       </div>
 
       <div class="card dim">
@@ -401,6 +466,177 @@
           .getDashboardData(currentFilters());
       }
 
+      /* ---------------- Pencapaian target ---------------- */
+      var MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      var targetState = { mode: 'month', month: '', week: '' };
+      var targetSeq = 0;
+
+      function monthLabel(mk) { return MONTHS_ID[Number(mk.substring(5, 7)) - 1] + ' ' + mk.substring(0, 4); }
+      function shortDate(iso) { return Number(iso.substring(8, 10)) + ' ' + MONTHS_ID[Number(iso.substring(5, 7)) - 1]; }
+
+      function loadTarget() {
+        var seq = ++targetSeq;
+        el('targetCard').classList.add('tg-loading');
+        google.script.run
+          .withSuccessHandler(function (d) {
+            if (seq !== targetSeq) return;
+            el('targetCard').classList.remove('tg-loading');
+            renderTarget(d);
+          })
+          .withFailureHandler(function (err) {
+            if (seq !== targetSeq) return;
+            el('targetCard').classList.remove('tg-loading');
+            el('targetBody').innerHTML = '<div class="status error">' + esc((err && err.message) || err) + '</div>';
+          })
+          .getTargetData({
+            academicYear: el('academicYear').value,
+            region: el('region').value,
+            mode: targetState.mode,
+            month: targetState.month,
+            week: targetState.week
+          });
+      }
+
+      function achievementHtml(a) {
+        if (a === null || a === undefined) return '<span class="flat">–</span>';
+        return a >= 1 ? '<span class="up">✓ ' + fmtPct.format(a) + '</span>' : fmtPct.format(a);
+      }
+      function gapHtml(revenue, target) {
+        if (target === null || target === undefined) return '<span class="flat">–</span>';
+        var g = revenue - target;
+        return g >= 0 ? '<span class="up">+' + esc(fmtCompact.format(g)) + '</span>'
+                      : '<span class="down">−' + esc(fmtCompact.format(-g)) + '</span>';
+      }
+      function miniBar(a) {
+        var w = a === null ? 0 : Math.min(a, 1) * 100;
+        return '<div class="mini"><div class="track"><div class="fill' + (a !== null && a >= 1 ? ' done' : '') +
+          '" data-w="' + w.toFixed(1) + '"></div></div><span class="pct">' + achievementHtml(a) + '</span></div>';
+      }
+
+      function renderTarget(d) {
+        // Kontrol periode
+        targetState.mode = d.mode || targetState.mode;
+        targetState.month = d.month || '';
+        targetState.week = d.week || '';
+        document.querySelectorAll('[data-tg-mode]').forEach(function (b) {
+          b.setAttribute('aria-pressed', String(b.getAttribute('data-tg-mode') === targetState.mode));
+        });
+        var mSel = el('tgMonth'), wSel = el('tgWeek');
+        mSel.innerHTML = (d.options ? d.options.months : []).map(function (mk) {
+          return '<option value="' + mk + '"' + (mk === d.month ? ' selected' : '') + '>' + esc(monthLabel(mk)) + '</option>';
+        }).join('');
+        wSel.innerHTML = (d.options ? d.options.weeks : []).map(function (w) {
+          return '<option value="' + w.week + '"' + (w.week === d.week ? ' selected' : '') + '>Week ' + w.week +
+            ' (' + esc(shortDate(w.start)) + ' – ' + esc(shortDate(w.end)) + ')</option>';
+        }).join('');
+        mSel.style.display = targetState.mode === 'annual' ? 'none' : '';
+        wSel.style.display = targetState.mode === 'week' ? '' : 'none';
+
+        if (d.empty) { el('targetBody').innerHTML = '<div class="status">Belum ada data transaksi.</div>'; return; }
+
+        var t = d.totals;
+        var a = t.achievement;
+        var scope = (d.region || 'Semua region') + ' · Academic Year ' + d.academicYear;
+        var html = '<div class="note fade-in">' + esc(scope) + '. Target per branch, jadi filter tanggal &amp; New Product Type tidak berlaku di kartu ini.</div>';
+
+        if (d.missingSheets && d.missingSheets.length) {
+          html += '<div class="warn fade-in">Tab ' + esc(d.missingSheets.join(', ')) + ' belum ada. Buat lewat menu <b>Target</b> di spreadsheet.</div>';
+        }
+        if (!t.target) {
+          html += '<div class="warn fade-in">Belum ada target untuk ' + esc(d.period.label) + '.</div>';
+        }
+
+        // Ringkasan
+        var paceHtml = '';
+        if (a !== null && d.elapsed !== null && d.elapsed < 1) {
+          paceHtml = a >= d.elapsed
+            ? ' · <span class="up">▲ di atas laju waktu</span>'
+            : ' · <span class="down">▼ di bawah laju waktu</span>';
+        }
+        html += '<div class="tg-summary fade-up">' +
+          '<div><div class="tg-pct" id="tgPct">' + (a === null ? '–' : '0%') + '</div>' +
+          '<div class="tg-period">' + esc(d.period.label) + ' (' + esc(fmtDate(d.period.start)) + ' – ' + esc(fmtDate(d.period.end)) + ')</div></div>' +
+          '<div><div class="progress" id="tgProgress"><div class="fill' + (a !== null && a >= 1 ? ' done' : '') + '" data-w="' +
+            (a === null ? 0 : Math.min(a, 1) * 100).toFixed(1) + '"></div>' +
+            (d.elapsed !== null ? '<div class="marker" style="left:' + (d.elapsed * 100).toFixed(1) + '%" title="Waktu berjalan"></div>' : '') +
+          '</div>' +
+          '<div class="progress-legend"><span>Revenue <b>' + esc(rpShort(t.revenue)) + '</b> dari target <b>' + esc(t.target ? rpShort(t.target) : '–') + '</b>' +
+            (t.target ? ' · ' + (t.revenue >= t.target ? 'lebih ' : 'kurang ') + esc(rpShort(Math.abs(t.revenue - t.target))) : '') + '</span>' +
+            (d.elapsed !== null ? '<span>│ waktu berjalan ' + fmtPct.format(d.elapsed) + ' (data s/d ' + esc(fmtDate(d.latestDate)) + ')' + paceHtml + '</span>' : '') +
+          '</div></div></div>';
+
+        if (t.withoutTarget) {
+          html += '<div class="warn fade-in">' + t.withoutTarget + ' branch belum punya target untuk periode ini (tidak dihitung di total target).</div>';
+        }
+        if (d.weeklyIssues && d.weeklyIssues.length) {
+          html += '<div class="warn fade-in">' + d.weeklyIssues.length + ' branch: total target mingguan ' + esc(monthLabel(d.month)) +
+            ' tidak sama dengan target bulanannya (' + esc(d.weeklyIssues.slice(0, 3).map(function (i) { return i.branch; }).join(', ')) +
+            (d.weeklyIssues.length > 3 ? ', …' : '') + '). Cek lewat menu Target → Cek Target Mingguan vs Bulanan.</div>';
+        }
+
+        // Tabel region
+        if (d.regions.length > 1 || !d.region) {
+          html += '<div class="tg-sub">Per region</div><div class="table-scroll"><table><thead><tr>' +
+            '<th>Region</th><th class="num">Revenue</th><th class="num hide-sm">Target</th><th>Capaian</th><th class="num hide-sm">Gap</th>' +
+            '</tr></thead><tbody>';
+          d.regions.forEach(function (r, i) {
+            html += '<tr class="fade-up" style="animation-delay:' + i * 40 + 'ms"><td title="' + esc(r.region) + '">' + esc(r.region.replace(/^Regional - /, '')) + '</td>' +
+              '<td class="num">' + esc(fmtCompact.format(r.revenue)) + '</td>' +
+              '<td class="num hide-sm">' + (r.target ? esc(fmtCompact.format(r.target)) : '–') + '</td>' +
+              '<td class="cap">' + miniBar(r.achievement) + '</td>' +
+              '<td class="num hide-sm">' + gapHtml(r.revenue, r.target || null) + '</td></tr>';
+          });
+          html += '</tbody></table></div>';
+        }
+
+        // Tabel branch
+        html += '<div class="tg-sub">Per branch, urut dari capaian tertinggi</div><div class="table-scroll"><table><thead><tr>' +
+          '<th class="rank">#</th><th>Branch</th><th class="hide-sm">Region</th><th class="num">Revenue</th>' +
+          '<th class="num hide-sm">Target</th><th>Capaian</th><th class="num hide-sm">Gap</th></tr></thead><tbody>';
+        d.branches.forEach(function (b, i) {
+          html += '<tr class="fade-up" style="animation-delay:' + Math.min(i * 25, 600) + 'ms">' +
+            '<td class="rank">' + (i + 1) + '</td><td class="branch">' + esc(b.branch) + '</td>' +
+            '<td class="hide-sm" style="color:var(--text-secondary)">' + esc(b.region.replace(/^Regional - /, '')) + '</td>' +
+            '<td class="num">' + esc(fmtCompact.format(b.revenue)) + '</td>' +
+            '<td class="num hide-sm">' + (b.target === null ? '<span class="flat">belum ada</span>' : esc(fmtCompact.format(b.target))) + '</td>' +
+            '<td class="cap">' + miniBar(b.achievement) + '</td>' +
+            '<td class="num hide-sm">' + gapHtml(b.revenue, b.target) + '</td></tr>';
+        });
+        html += '</tbody></table></div>';
+
+        el('targetBody').innerHTML = html;
+
+        // Animasi: progress & mini bar tumbuh, persen menghitung naik.
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            el('targetBody').querySelectorAll('.fill[data-w]').forEach(function (f) { f.style.width = f.getAttribute('data-w') + '%'; });
+            var pg = el('tgProgress'); if (pg) pg.classList.add('grown');
+          });
+        });
+        if (a !== null) {
+          var pctNode = el('tgPct');
+          pctNode.setAttribute('data-v', 0);
+          countTo(pctNode, a, function (v) { return fmtPct.format(v); });
+        }
+      }
+
+      document.querySelectorAll('[data-tg-mode]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          targetState.mode = b.getAttribute('data-tg-mode');
+          document.querySelectorAll('[data-tg-mode]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+          loadTarget();
+        });
+      });
+      el('tgMonth').addEventListener('change', function () {
+        targetState.month = el('tgMonth').value;
+        targetState.week = '';
+        loadTarget();
+      });
+      el('tgWeek').addEventListener('change', function () {
+        targetState.week = el('tgWeek').value;
+        loadTarget();
+      });
+
       function fillSelect(id, values) {
         var sel = el(id);
         values.forEach(function (v) {
@@ -543,9 +779,14 @@
         var cmp = data.comparison;
         var series = [{ name: cmp.enabled ? cmp.academicYear : 'Revenue', values: tr.current, color: 'var(--series-1)' }];
         if (tr.previous) series.push({ name: cmp.prevAcademicYear + ' (periode sama)', short: cmp.prevAcademicYear, values: tr.previous, color: 'var(--series-2)' });
+        // Target bulanan: garis referensi putus-putus (bukan seri data).
+        if (tr.target) series.push({ name: 'Target bulanan', short: 'Target', values: tr.target, color: 'var(--text-secondary)', dashed: true });
 
         el('trendLegend').innerHTML = series.length > 1 ? series.map(function (s) {
-          return '<span class="key"><span class="swatch-line" style="background:' + s.color + '"></span>' + esc(s.name) + '</span>';
+          var sw = s.dashed
+            ? '<span class="swatch-line" style="background:repeating-linear-gradient(90deg,' + s.color + ' 0 4px,transparent 4px 7px)"></span>'
+            : '<span class="swatch-line" style="background:' + s.color + '"></span>';
+          return '<span class="key">' + sw + esc(s.name) + '</span>';
         }).join('') : '';
 
         var n = tr.labels.length;
@@ -589,9 +830,13 @@
             pen = true;
             last = i;
           });
-          svg += '<path class="line" d="' + d + '" fill="none" stroke="' + s.color + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+          if (s.dashed) {
+            svg += '<path class="line target" d="' + d + '" fill="none" stroke="' + s.color + '" stroke-width="1.5" stroke-dasharray="5 4"/>';
+          } else {
+            svg += '<path class="line" d="' + d + '" fill="none" stroke="' + s.color + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+          }
           s.values.forEach(function (v, i) {
-            if (v == null) return;
+            if (v == null || s.dashed) return;
             // Titik muncul berurutan mengikuti garis yang sedang tergambar.
             var dly = animate ? Math.round(150 + i / Math.max(1, n - 1) * 850) : 0;
             svg += '<circle class="dot" cx="' + x(i) + '" cy="' + y(v) + '" r="4" fill="' + s.color + '" stroke="var(--surface-1)" stroke-width="2"' +
@@ -616,7 +861,7 @@
         if (animate && !reduceMotion) {
           replay(box.querySelector('svg'), 'fade-in');
           // Garis "tergambar" dari kiri ke kanan.
-          var paths = box.querySelectorAll('path.line');
+          var paths = box.querySelectorAll('path.line:not(.target)');
           paths.forEach(function (p) {
             var len = p.getTotalLength();
             p.style.transition = 'none';
@@ -648,8 +893,11 @@
             html += '<div class="t-row"><span class="t-name"><span class="swatch-line" style="background:' + s.color + '"></span>' +
               esc(s.short || s.name) + '</span><span>' + (v == null ? '–' : esc(fmtRp.format(v))) + '</span></div>';
           });
-          if (series.length > 1 && series[0].values[i] != null && series[1].values[i] != null) {
+          if (tr.previous && series[0].values[i] != null && series[1].values[i] != null) {
             html += '<div class="t-row"><span class="t-name">Growth</span><span>' + growthHtml(series[0].values[i], series[1].values[i]) + '</span></div>';
+          }
+          if (tr.target && series[0].values[i] != null && tr.target[i]) {
+            html += '<div class="t-row"><span class="t-name">Capaian</span><span>' + achievementHtml(series[0].values[i] / tr.target[i]) + '</span></div>';
           }
           tip.innerHTML = html;
           var tx = x(i) + 12;
@@ -679,12 +927,22 @@
       ['from', 'to', 'academicYear', 'region', 'productType'].forEach(function (id) {
         el(id).addEventListener('change', load);
       });
+      // Kartu target hanya bergantung pada Academic Year & Region.
+      ['academicYear', 'region'].forEach(function (id) {
+        el(id).addEventListener('change', function () {
+          if (id === 'academicYear') { targetState.month = ''; targetState.week = ''; }
+          loadTarget();
+        });
+      });
       el('reset').addEventListener('click', function () {
         ['from', 'to', 'academicYear', 'region', 'productType'].forEach(function (id) { el(id).value = ''; });
+        targetState.month = ''; targetState.week = '';
         load();
+        loadTarget();
       });
 
       load();
+      loadTarget();
     </script>
   </body>
 </html>

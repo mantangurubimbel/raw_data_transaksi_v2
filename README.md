@@ -59,3 +59,39 @@ File: `apps-script/WebApp.gs` + `apps-script/Dashboard.html` (di project Apps Sc
    - *Execute as*: **Me**
    - *Who has access*: **Anyone within ruangguru** (atau sesuai kebutuhan)
 3. Salin URL `/exec` yang muncul. Setelah mengubah kode, gunakan **Manage deployments → Edit → New version** agar URL tetap sama.
+
+---
+
+# Target Revenue
+
+File: `apps-script/Target.gs` (menu **Target**) + `apps-script/Calendar.gs` (aturan minggu, dipakai bersama).
+
+## Aturan minggu
+- Satu minggu = **Senin – Minggu**.
+- Minggu masuk ke bulan tempat **hari Kamis**-nya berada (bulan yang punya ≥ 4 hari dari minggu itu).
+  Contoh: 30 Nov – 6 Des 2026 = **Desember Week 1**; 26 Okt – 1 Nov 2026 = **Oktober Week 5**.
+- Satu bulan berisi 4 atau 5 minggu. Aturan ini sama dengan kolom **Month** di data transaksi.
+- Academic Year = Juli – Juni (mis. bulan 2026-12 → `26/27`).
+
+## Tabel target (format panjang, 1 baris = 1 branch × 1 periode)
+| Tab | Kolom |
+|---|---|
+| `Target Annual` | Academic Year · Cluster · Target Annual |
+| `Target Bulanan` | Academic Year · Bulan (`yyyy-mm`) · Cluster · Target Bulanan |
+| `Target Mingguan` | Academic Year · Bulan · Week · Mulai (Senin) · Selesai (Minggu) · Cluster · Target Mingguan |
+
+- Target **regional** = jumlah target branch di region tersebut (region dari kolom `Region` di `[Use] Raw Txn`).
+- Jumlah target mingguan harus sama dengan target bulanan; target annual berdiri sendiri.
+
+## Menu Target
+- **Buat Template Bulanan & Mingguan…** — isi bulan (`yyyy-mm`, default bulan berjalan). Membuat tab bila belum ada,
+  lalu menambah baris untuk semua branch (dan Week 1–4/5 dengan tanggal Senin–Minggu). Baris yang sudah ada tidak diubah.
+- **Buat Template Annual…** — isi Academic Year (`yy/yy`).
+- **Cek Target Mingguan vs Bulanan** — menampilkan branch yang total target mingguannya ≠ target bulanan.
+
+## Di dashboard
+- Kartu **Pencapaian Target** (Tahunan / Bulanan / Mingguan): % capaian, progress bar + penanda waktu berjalan,
+  gap, tabel per region dan per branch.
+  - Tahunan: revenue kolom Academic Year. Bulanan: kolom Month. Mingguan: Payment Date Senin–Minggu.
+  - Mengikuti filter Academic Year & Region; filter tanggal & New Product Type tidak berlaku (target per branch).
+- Grafik tren menampilkan garis **Target bulanan** (putus-putus) saat Academic Year dipilih.

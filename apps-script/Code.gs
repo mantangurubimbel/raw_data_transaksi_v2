@@ -71,9 +71,16 @@ var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oc
 /* ------------------------------------------------------------------ */
 
 function onOpen() {
-  SpreadsheetApp.getUi()
-    .createMenu('Import Transaksi')
+  var ui = SpreadsheetApp.getUi();
+  ui.createMenu('Import Transaksi')
     .addItem('Upload CSV ke Raw Txn', 'showUploadDialog')
+    .addToUi();
+  // Fungsi menu Target ada di Target.gs.
+  ui.createMenu('Target')
+    .addItem('Buat Template Bulanan & Mingguan…', 'targetTemplateMonthly')
+    .addItem('Buat Template Annual…', 'targetTemplateAnnual')
+    .addSeparator()
+    .addItem('Cek Target Mingguan vs Bulanan', 'targetCheckConsistency')
     .addToUi();
 }
 
