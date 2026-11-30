@@ -248,7 +248,30 @@
       }
       .tooltip.on { opacity: 1; transform: none; }
 
+      /* ---------- Spinner ---------- */
+      .spin {
+        display: inline-block; width: 16px; height: 16px; flex: none; border-radius: 50%;
+        border: 2px solid var(--grid); border-top-color: var(--series-1);
+        animation: spin .8s linear infinite;
+      }
+      .spin.small { width: 12px; height: 12px; border-width: 2px; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      .spinner-badge {
+        position: fixed; top: 14px; left: 50%; z-index: 20;
+        display: inline-flex; align-items: center; gap: 8px;
+        padding: 8px 14px; border-radius: 999px; font-size: 13px;
+        background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border);
+        box-shadow: 0 6px 20px rgba(0,0,0,.12);
+        opacity: 0; transform: translate(-50%, -10px); pointer-events: none;
+        transition: opacity .25s ease, transform .25s ease, background-color .35s ease;
+      }
+      .spinner-badge.on { opacity: 1; transform: translate(-50%, 0); }
+      #tgSpin { margin-left: 8px; vertical-align: -1px; opacity: 0; transition: opacity .2s ease; }
+      .tg-loading #tgSpin { opacity: 1; }
+
       @media (prefers-reduced-motion: reduce) {
+        /* Spinner tetap berputar pelan sebagai penanda proses berjalan. */
+        .spin { animation-duration: 1.6s !important; }
         *, *::before, *::after { animation-duration: 0s !important; animation-delay: 0s !important; transition-duration: 0s !important; transition-delay: 0s !important; }
       }
 
@@ -274,6 +297,9 @@
   </head>
   <body>
     <div id="progress"></div>
+    <div id="spinner" class="spinner-badge on" role="status" aria-live="polite">
+      <span class="spin" aria-hidden="true"></span><span>Memuat data…</span>
+    </div>
     <div class="wrap" id="wrap">
       <div class="top">
         <div>
@@ -306,15 +332,15 @@
 
       <div class="card dim" id="targetCard">
         <div class="card-head">
-          <h2>Pencapaian Target</h2>
+          <h2>Pencapaian Target<span class="spin small" id="tgSpin" aria-hidden="true"></span></h2>
           <div class="tg-controls">
             <div class="seg" role="group" aria-label="Periode target">
               <button type="button" data-tg-mode="annual" aria-pressed="false">Tahunan</button>
               <button type="button" data-tg-mode="month" aria-pressed="true">Bulanan</button>
               <button type="button" data-tg-mode="week" aria-pressed="false">Mingguan</button>
             </div>
-            <select id="tgMonth" aria-label="Bulan"></select>
-            <select id="tgWeek" aria-label="Minggu"></select>
+            <select id="tgMonth" aria-label="Bulan" style="display:none"></select>
+            <select id="tgWeek" aria-label="Minggu" style="display:none"></select>
           </div>
         </div>
         <div id="targetBody">
@@ -400,6 +426,13 @@
         node.classList.add(cls);
       }
 
+      /* Spinner global: tampil selama masih ada permintaan data yang berjalan. */
+      var pendingRequests = 0;
+      function spinner(delta) {
+        pendingRequests = Math.max(0, pendingRequests + delta);
+        el('spinner').classList.toggle('on', pendingRequests > 0);
+      }
+
       function setLoading(on) {
         var bar = el('progress');
         if (on) {
@@ -454,13 +487,16 @@
         var f = currentFilters();
         if (initialLoad) f.initial = true;
         setLoading(true);
+        spinner(1);
         google.script.run
           .withSuccessHandler(function (data) {
+            spinner(-1); // selalu dikurangi, termasuk respons lama yang diabaikan
             if (seq !== requestSeq) return;
             setLoading(false);
             render(data);
           })
           .withFailureHandler(function (err) {
+            spinner(-1);
             if (seq !== requestSeq) return;
             setLoading(false);
             if (initialLoad) { initialLoad = false; loadTarget(); }
@@ -482,13 +518,16 @@
       function loadTarget() {
         var seq = ++targetSeq;
         el('targetCard').classList.add('tg-loading');
+        spinner(1);
         google.script.run
           .withSuccessHandler(function (d) {
+            spinner(-1);
             if (seq !== targetSeq) return;
             el('targetCard').classList.remove('tg-loading');
             renderTarget(d);
           })
           .withFailureHandler(function (err) {
+            spinner(-1);
             if (seq !== targetSeq) return;
             el('targetCard').classList.remove('tg-loading');
             el('targetBody').innerHTML = '<div class="status error">' + esc((err && err.message) || err) + '</div>';

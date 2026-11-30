@@ -53,6 +53,7 @@ File: `apps-script/WebApp.gs` + `apps-script/Dashboard.html` (di project Apps Sc
   Payment Date terakhir di tabel bila kosong (mis. s/d 26 Nov 2026 vs s/d 26 Nov 2025). Filter *Dari tanggal* dan
   *Region* serta *New Product Type* berlaku untuk kedua periode.
 
+- **Spinner "Memuat data…"** di atas layar selama ada proses loading (termasuk saat pertama dibuka), plus spinner kecil di kartu Pencapaian Target.
 - Tombol tema **Otomatis / Terang / Gelap** di kanan atas (pilihan disimpan di browser masing-masing pengguna).
 - Animasi halus: skeleton saat memuat, angka KPI menghitung naik, garis grafik tergambar, bar tumbuh,
   tooltip/crosshair bergeser halus. Otomatis nonaktif bila perangkat memakai *reduce motion*.
