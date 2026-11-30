@@ -77,6 +77,8 @@ function onOpen() {
     .addToUi();
   // Fungsi menu Target ada di Target.gs.
   ui.createMenu('Target')
+    .addItem('Import Master Target (CSV)…', 'showTargetImportDialog')
+    .addSeparator()
     .addItem('Buat Template Bulanan & Mingguan…', 'targetTemplateMonthly')
     .addItem('Buat Template Annual…', 'targetTemplateAnnual')
     .addSeparator()

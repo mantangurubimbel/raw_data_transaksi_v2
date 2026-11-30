@@ -84,6 +84,15 @@ File: `apps-script/Target.gs` (menu **Target**) + `apps-script/Calendar.gs` (atu
 - Jumlah target mingguan harus sama dengan target bulanan; target annual berdiri sendiri.
 
 ## Menu Target
+- **Import Master Target (CSV)…** — format master (1 baris = 1 branch × 1 bulan):
+
+  `Branch | Bulan | Target Bulanan | Target W1 | Target W2 | Target W3 | Target W4 | Target W5`
+
+  - `Branch` = nama Cluster; `Bulan` = `yyyy-mm` (mis. `2026-12`); angka polos tanpa titik/Rp (titik ribuan & "Rp" tetap diterima).
+  - Bulan dengan 4 minggu → `Target W5` dikosongkan; bulan 5 minggu → W5 wajib diisi.
+  - Total W1–W5 harus sama dengan Target Bulanan. CSV dengan pemisah `;` (Excel Indonesia) juga diterima.
+  - Semua baris divalidasi dulu; satu error → tidak ada yang ditulis. Data branch + bulan yang sudah ada **ditimpa**.
+  - Hasil ditulis ke tab **Target Bulanan** dan **Target Mingguan** (tanggal minggu dihitung otomatis), lalu diurutkan.
 - **Buat Template Bulanan & Mingguan…** — isi bulan (`yyyy-mm`, default bulan berjalan). Membuat tab bila belum ada,
   lalu menambah baris untuk semua branch (dan Week 1–4/5 dengan tanggal Senin–Minggu). Baris yang sudah ada tidak diubah.
 - **Buat Template Annual…** — isi Academic Year (`yy/yy`).

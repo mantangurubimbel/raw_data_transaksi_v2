@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top">
+    <style>
+      body { font-family: Arial, sans-serif; font-size: 13px; margin: 12px; color: #202124; }
+      p { margin: 0 0 8px; }
+      code { background: #f1f3f4; padding: 1px 4px; border-radius: 3px; font-size: 12px; }
+      ul { margin: 4px 0 10px 18px; padding: 0; }
+      input[type=file] { margin: 8px 0 12px; }
+      button { background: #1a73e8; color: #fff; border: 0; border-radius: 4px; padding: 8px 16px; cursor: pointer; }
+      button:disabled { background: #9aa0a6; cursor: default; }
+      #status { margin-top: 12px; white-space: pre-wrap; max-height: 190px; overflow: auto; }
+      .error { color: #d93025; }
+      .ok { color: #188038; }
+    </style>
+  </head>
+  <body>
+    <p>Header CSV yang dibutuhkan:<br><code><?= headers.join(' | ') ?></code></p>
+    <ul>
+      <li><b>Bulan</b> format <code>yyyy-mm</code>, mis. <code>2026-12</code>.</li>
+      <li>Bulan dengan 4 minggu: <b>Target W5 dikosongkan</b>.</li>
+      <li>Total W1–W5 harus sama dengan Target Bulanan.</li>
+      <li>Data branch + bulan yang sudah ada akan <b>ditimpa</b>.</li>
+    </ul>
+    <input type="file" id="file" accept=".csv,text/csv">
+    <br>
+    <button id="btn" onclick="startUpload()">Import</button>
+    <div id="status"></div>
+
+    <script>
+      function setStatus(msg, cls) {
+        var el = document.getElementById('status');
+        el.className = cls || '';
+        el.textContent = msg;
+      }
+
+      function startUpload() {
+        var file = document.getElementById('file').files[0];
+        if (!file) { setStatus('Pilih file CSV terlebih dahulu.', 'error'); return; }
+        var btn = document.getElementById('btn');
+        btn.disabled = true;
+        setStatus('Membaca file...');
+        var reader = new FileReader();
+        reader.onerror = function () { btn.disabled = false; setStatus('Gagal membaca file.', 'error'); };
+        reader.onload = function () {
+          var table = parseCsv(reader.result);
+          setStatus('Memvalidasi ' + Math.max(0, table.length - 1) + ' baris...');
+          google.script.run
+            .withSuccessHandler(function (res) {
+              btn.disabled = false;
+              setStatus(
+                'Selesai: ' + res.records + ' baris dari "' + res.fileName + '".\n' +
+                'Bulan: ' + res.months.join(', ') + '\n\n' +
+                '• Target Bulanan: ' + res.monthly.inserted + ' baru, ' + res.monthly.updated + ' diperbarui\n' +
+                '• Target Mingguan: ' + res.weekly.inserted + ' baru, ' + res.weekly.updated + ' diperbarui',
+                'ok');
+            })
+            .withFailureHandler(function (err) {
+              btn.disabled = false;
+              setStatus((err && err.message) || String(err), 'error');
+            })
+            .importMasterTarget(table, file.name);
+        };
+        reader.readAsText(file, 'UTF-8');
+      }
+
+      /** Parser CSV (RFC 4180). Delimiter otomatis: koma, atau titik koma (CSV dari Excel Indonesia). */
+      function parseCsv(text) {
+        text = text.replace(/^﻿/, '');
+        var firstLine = text.split(/\r?\n/, 1)[0];
+        var delim = firstLine.indexOf(';') >= 0 && firstLine.indexOf(',') < 0 ? ';' : ',';
+        var rows = [], row = [], field = '', i = 0, n = text.length, inQuotes = false;
+        while (i < n) {
+          var ch = text[i];
+          if (inQuotes) {
+            if (ch === '"') {
+              if (text[i + 1] === '"') { field += '"'; i += 2; continue; }
+              inQuotes = false; i++; continue;
+            }
+            field += ch; i++; continue;
+          }
+          if (ch === '"') { inQuotes = true; i++; continue; }
+          if (ch === delim) { row.push(field); field = ''; i++; continue; }
+          if (ch === '\r') { i++; continue; }
+          if (ch === '\n') { row.push(field); rows.push(row); row = []; field = ''; i++; continue; }
+          field += ch; i++;
+        }
+        if (field !== '' || row.length) { row.push(field); rows.push(row); }
+        return rows;
+      }
+    </script>
+  </body>
+</html>
