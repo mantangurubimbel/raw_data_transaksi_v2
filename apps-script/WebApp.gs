@@ -419,7 +419,12 @@ function buildTargetSection_(norm, targets, filters) {
     var r = byRegion[k];
     r.achievement = r.target ? r.revenue / r.target : null;
     return r;
-  }).sort(function (a, b) { return a.region.localeCompare(b.region); });
+  }).sort(function (a, b) {
+    // Capaian tertinggi di atas (Z-A); region tanpa target di paling bawah.
+    var aa = a.achievement === null ? -1 : a.achievement;
+    var bb = b.achievement === null ? -1 : b.achievement;
+    return bb - aa || b.revenue - a.revenue || a.region.localeCompare(b.region);
+  });
   totals.achievement = totals.target ? totals.revenue / totals.target : null;
 
   // Konsistensi target mingguan vs bulanan untuk bulan terpilih.

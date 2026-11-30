@@ -105,7 +105,7 @@ File: `apps-script/Target.gs` (menu **Target**) + `apps-script/Calendar.gs` (atu
 
 ## Di dashboard
 - Kartu **Pencapaian Target** (Tahunan / Bulanan / Mingguan): % capaian, progress bar + penanda waktu berjalan,
-  gap, tabel per region dan per branch.
+  gap, tabel per region dan per branch (keduanya diurutkan dari % capaian tertinggi).
   - Tahunan: revenue kolom Academic Year. Bulanan: kolom Month. Mingguan: Payment Date Senin–Minggu.
   - Mengikuti filter Academic Year & Region; filter tanggal & New Product Type tidak berlaku (target per branch).
 - Grafik tren menampilkan garis **Target bulanan** (putus-putus) saat Academic Year dipilih.
