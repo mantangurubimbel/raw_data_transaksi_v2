@@ -54,6 +54,8 @@ File: `apps-script/WebApp.gs` + `apps-script/Dashboard.html` (di project Apps Sc
   capaian dibandingkan pada periode yang sama digeser 1 tahun. Tanggal akhir = filter *Sampai tanggal*, atau
   Payment Date terakhir di tabel bila kosong (mis. s/d 26 Nov 2026 vs s/d 26 Nov 2025). Filter *Dari tanggal* dan
   *Region* serta *New Product Type* berlaku untuk kedua periode.
+- **Growth** ditulis sebagai rasio terhadap tahun lalu dengan 2 desimal: turun 20% → `▼ 0.80x` (merah),
+  naik 25% → `▲ 1.25x` (hijau), sama → `● 1.00x`; tahun lalu 0 → `▲ Baru`.
 
 - **Spinner "Memuat data…"** di atas layar selama ada proses loading (termasuk saat pertama dibuka), plus spinner kecil di kartu Pencapaian Target.
 - Tombol tema **Otomatis / Terang / Gelap** di kanan atas (pilihan disimpan di browser masing-masing pengguna).

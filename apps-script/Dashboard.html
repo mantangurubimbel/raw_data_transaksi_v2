@@ -467,16 +467,17 @@
       }
       function rpShort(n) { return 'Rp ' + fmtCompact.format(n); }
 
-      /** Growth sebagai HTML: panah + persen. Warna hanya pendukung, panah & tanda +/- membawa makna. */
+      /**
+       * Growth sebagai rasio terhadap tahun lalu: revenue tahun ini ÷ tahun lalu, 2 desimal + "x".
+       * Contoh: turun 20% -> ▼ 0.80x (merah), naik 25% -> ▲ 1.25x (hijau), sama -> ● 1.00x.
+       */
       function growthHtml(cur, prev) {
         if (!prev && !cur) return '<span class="flat">–</span>';
         if (!prev) return '<span class="up">▲ Baru</span>';
-        var g = (cur - prev) / prev;
-        if (Math.abs(g) < 0.0005) return '<span class="flat">● 0,0%</span>';
-        var cls = g > 0 ? 'up' : 'down';
-        var arrow = g > 0 ? '▲' : '▼';
-        var sign = g > 0 ? '+' : '−';
-        return '<span class="' + cls + '">' + arrow + ' ' + sign + fmtPct.format(Math.abs(g)) + '</span>';
+        var ratio = Math.round((cur / prev) * 100) / 100;
+        var text = ratio.toFixed(2) + 'x';
+        if (ratio === 1) return '<span class="flat">● ' + text + '</span>';
+        return ratio > 1 ? '<span class="up">▲ ' + text + '</span>' : '<span class="down">▼ ' + text + '</span>';
       }
 
       function currentFilters() {
