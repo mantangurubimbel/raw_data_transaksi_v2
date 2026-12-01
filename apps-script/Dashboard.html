@@ -15,6 +15,12 @@
         --text-secondary: #666666;
         --series-1: #257de0;
         --series-2: #f47230;
+        --series-3: #00b894;
+        --series-4: #f2a600;
+        --series-5: #ee7fac;
+        --series-6: #008a17;
+        --series-7: #6a4ce2;
+        --series-8: #ec4647;
         --good: #006c10;
         --critical: #dc3c3d;
         --hover: #f2f6fc;
@@ -32,6 +38,12 @@
           --text-secondary: #9c9c9c;
           --series-1: #338ced;
           --series-2: #e76624;
+          --series-3: #00a888;
+          --series-4: #d28e05;
+          --series-5: #e24d8b;
+          --series-6: #0aac23;
+          --series-7: #9887ef;
+          --series-8: #eb6263;
           --good: #0aac23;
           --critical: #eb6263;
           --hover: #1f2630;
@@ -49,6 +61,12 @@
         --text-secondary: #9c9c9c;
         --series-1: #338ced;
         --series-2: #e76624;
+        --series-3: #00a888;
+        --series-4: #d28e05;
+        --series-5: #e24d8b;
+        --series-6: #0aac23;
+        --series-7: #9887ef;
+        --series-8: #eb6263;
         --good: #0aac23;
         --critical: #eb6263;
         --hover: #1f2630;
@@ -191,6 +209,18 @@
       .tg-loading #targetBody { opacity: .45; filter: saturate(.6); }
       #targetBody { transition: opacity .3s ease, filter .3s ease; }
 
+      /* ---------- Analisis pembayaran ---------- */
+      .mix { display: grid; grid-template-columns: 56px 1fr; gap: 6px 10px; align-items: center; margin: 4px 0 14px; font-size: 12px; color: var(--text-secondary); }
+      .mix-bar { display: flex; gap: 2px; height: 18px; border-radius: 5px; overflow: hidden; background: var(--surface-1); }
+      .mix-bar span { display: block; height: 100%; width: 0; min-width: 0; transition: width .8s cubic-bezier(.2,.7,.2,1); }
+      .seg-key { display: inline-flex; align-items: center; gap: 6px; }
+      .seg-dot { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+      .pay-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; margin: 16px 0 6px; }
+      .pay-head .tg-sub { margin: 0; }
+      .link-btn { border: 0; background: none; color: var(--series-1); font: inherit; font-size: 12px; cursor: pointer; padding: 6px 0; }
+      .show-sm { display: none; }
+      td.code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+
       /* ---------- Header & theme toggle ---------- */
       .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; }
       .theme-toggle {
@@ -278,6 +308,16 @@
         .chart-box.small { height: 190px; }
         .tg-summary { grid-template-columns: 1fr; gap: 10px; }
         td.cap { min-width: 92px; }
+        th.wrap-sm { white-space: normal; }
+        .show-sm { display: inline; }
+        span.hide-sm { display: none; }
+        td.code { font-size: 11px; }
+        /* Di layar kecil tabel pembayaran cukup menampilkan angka (bar sudah diwakili komposisi di atas). */
+        #payBody td.barcell { min-width: 0; width: auto; }
+        #payBody .bar { width: auto; height: auto; }
+        #payBody .bar .fill { display: none; }
+        #payBody .bar .val { position: static; transform: none; opacity: 1; }
+        #payBody tfoot td:nth-child(2) { font-size: 12px; }
         .mini .track { min-width: 36px; }
         .mini .pct { width: 54px; font-size: 12px; }
         .mini { gap: 6px; }
@@ -363,6 +403,29 @@
           <div class="legend" id="trendLegend"></div>
         </div>
         <div class="chart chart-box" id="trend"><div class="skeleton" style="height:260px"></div></div>
+      </div>
+
+      <div class="card dim" id="payCard">
+        <div class="card-head">
+          <h2>Analisis Pembayaran</h2>
+          <div class="seg" role="group" aria-label="Dimensi pembayaran">
+            <button type="button" data-pay-view="category" aria-pressed="true">Payment Category</button>
+            <button type="button" data-pay-view="option" aria-pressed="false">Payment Option</button>
+            <button type="button" data-pay-view="combo" aria-pressed="false">Kombinasi</button>
+          </div>
+        </div>
+        <div id="payBody">
+          <div class="skeleton" style="height:44px"></div>
+          <div class="skeleton" style="height:22px;width:85%"></div><div class="skeleton" style="height:22px;width:70%"></div>
+        </div>
+        <div id="payChartWrap" style="display:none">
+          <div class="pay-head">
+            <div class="tg-sub">Tren revenue bulanan per segmen</div>
+            <div class="legend" id="payLegend"></div>
+          </div>
+          <div class="chart chart-box small" id="payChart"></div>
+        </div>
+        <div id="payBranches"></div>
       </div>
 
       <div class="card dim">
@@ -765,6 +828,7 @@
         ['kpiRevenueDelta', 'kpiTxnDelta', 'kpiBranchesNote'].forEach(function (id) { replay(el(id), 'fade-in'); });
 
         renderTrend(data);
+        renderPayment(data);
         renderTable(data);
 
         var range = data.options.minDate ? ' Data tersedia ' + fmtDate(data.options.minDate) + ' s/d ' + fmtDate(data.options.maxDate) + '.' : '';
@@ -1001,8 +1065,8 @@
         return chart;
       }
 
-      function noChart(box, msg) {
-        var id = box.id === 'trend' ? 'trend' : 'tg';
+      function noChart(box, msg, id) {
+        id = id || (box.id === 'trend' ? 'trend' : 'tg');
         if (charts[id]) { charts[id].destroy(); delete charts[id]; }
         box.innerHTML = '<div class="status fade-in">' + esc(msg) + '</div>';
       }
@@ -1116,6 +1180,169 @@
           return html;
         });
       }
+
+      /* ---------------- Analisis pembayaran ---------------- */
+      var payView = 'category';
+      var payShowAll = false;
+      // Urutan tetap -> warna tetap per segmen (tidak berubah walau filter/peringkat berubah).
+      var SEG_ORDER = {
+        category: ['NEW_TXN', 'INSTALLMENT', 'DOWN_PAYMENT', 'BULK_BUYING'],
+        option: ['FULL_PAYMENT', 'INSTALLMENT'],
+        combo: ['NEW_TXN · FULL_PAYMENT', 'NEW_TXN · INSTALLMENT', 'INSTALLMENT · FULL_PAYMENT', 'INSTALLMENT · INSTALLMENT',
+                'DOWN_PAYMENT · FULL_PAYMENT', 'DOWN_PAYMENT · INSTALLMENT', 'BULK_BUYING · FULL_PAYMENT', 'BULK_BUYING · INSTALLMENT']
+      };
+      function segVar(view, key) {
+        var i = SEG_ORDER[view].indexOf(key);
+        if (i < 0) i = SEG_ORDER[view].length;
+        return '--series-' + Math.min(i + 1, 8);
+      }
+      function segDot(view, key) { return '<span class="seg-dot" style="background:var(' + segVar(view, key) + ')"></span>'; }
+      function avgText(rev, n) { return n ? rpShort(rev / n) : '–'; }
+
+      function renderPayment(data) {
+        var P = data.payment;
+        if (!P) return;
+        var cmp = data.comparison, on = cmp.enabled;
+        var segs = P[payView] || [];
+        var tot = P.totals;
+        document.querySelectorAll('[data-pay-view]').forEach(function (b) {
+          b.setAttribute('aria-pressed', String(b.getAttribute('data-pay-view') === payView));
+        });
+        if (!segs.length || !tot.revenue) {
+          el('payBody').innerHTML = '<div class="status fade-in">Tidak ada data untuk filter ini.</div>';
+          el('payChartWrap').style.display = 'none';
+          el('payBranches').innerHTML = '';
+          return;
+        }
+
+        // 1. Komposisi (mix) tahun ini vs tahun lalu
+        function mixRow(label, field, total) {
+          return '<span>' + esc(label) + '</span><div class="mix-bar">' + segs.map(function (s) {
+            var share = total ? s[field] / total : 0;
+            if (!share) return '';
+            return '<span data-w="' + (share * 100).toFixed(2) + '" style="background:var(' + segVar(payView, s.key) + ')" title="' +
+              esc(s.key + ': ' + fmtPct.format(share) + ' · ' + fmtRp.format(s[field])) + '"></span>';
+          }).join('') + '</div>';
+        }
+        var html = '<div class="legend fade-in" style="margin-bottom:8px">' + segs.map(function (s) {
+          return '<span class="key">' + segDot(payView, s.key) + esc(s.key) + '</span>';
+        }).join('') + '</div>';
+        html += '<div class="mix fade-in">' + mixRow(on ? cmp.academicYear : 'Periode', 'revenue', tot.revenue) +
+          (on && tot.prevRevenue ? mixRow(cmp.prevAcademicYear, 'prevRevenue', tot.prevRevenue) : '') + '</div>';
+
+        // 2. Tabel ringkasan
+        var max = 1;
+        segs.forEach(function (s) { max = Math.max(max, s.revenue); });
+        html += '<div class="table-scroll"><table><thead><tr><th>Segmen</th><th>Revenue</th><th class="num hide-sm">Porsi</th>' +
+          (on ? '<th class="num">Growth</th>' : '') +
+          '<th class="num hide-sm">Invoice</th><th class="num wrap-sm">Rata-rata/invoice</th>' +
+          (on ? '<th class="num hide-sm">Rata-rata ' + esc(cmp.prevAcademicYear) + '</th>' : '') +
+          '</tr></thead><tbody>';
+        segs.forEach(function (s, i) {
+          var w = s.revenue / max * 100;
+          html += '<tr class="fade-up" style="animation-delay:' + i * 40 + 'ms">' +
+            '<td class="code"><span class="seg-key">' + segDot(payView, s.key) + esc(s.key) + '</span></td>' +
+            '<td class="barcell"><div class="bar"><span class="fill" data-w="' + w.toFixed(2) + '" style="background:var(' + segVar(payView, s.key) + ');transition-delay:' + i * 40 + 'ms"></span>' +
+              '<span class="val" style="left:calc(' + w.toFixed(2) + '% + 8px)">' + esc(fmtCompact.format(s.revenue)) + '</span></div></td>' +
+            '<td class="num hide-sm">' + fmtPct.format(s.revenue / tot.revenue) + '</td>' +
+            (on ? '<td class="num">' + growthHtml(s.revenue, s.prevRevenue) + '</td>' : '') +
+            '<td class="num hide-sm">' + fmtInt.format(s.invoices) + '</td>' +
+            '<td class="num">' + esc(avgText(s.revenue, s.invoices)) + '</td>' +
+            (on ? '<td class="num hide-sm">' + esc(avgText(s.prevRevenue, s.prevInvoices)) + '</td>' : '') +
+            '</tr>';
+        });
+        html += '</tbody><tfoot><tr><td>Total</td><td><span class="hide-sm">' + esc(fmtRp.format(tot.revenue)) + '</span><span class="show-sm">' + esc(fmtCompact.format(tot.revenue)) + '</span></td><td class="num hide-sm">100,0%</td>' +
+          (on ? '<td class="num">' + growthHtml(tot.revenue, tot.prevRevenue) + '</td>' : '') +
+          '<td class="num hide-sm">' + fmtInt.format(tot.invoices) + '</td>' +
+          '<td class="num">' + esc(avgText(tot.revenue, tot.invoices)) + '</td>' +
+          (on ? '<td class="num hide-sm">' + esc(avgText(tot.prevRevenue, tot.prevInvoices)) + '</td>' : '') +
+          '</tr></tfoot></table></div>';
+        html += '<div class="note">Invoice = jumlah invoice unik. Satu invoice bisa terdiri dari beberapa baris transaksi (mis. BULK_BUYING).</div>';
+        el('payBody').innerHTML = html;
+
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            el('payBody').querySelectorAll('[data-w]').forEach(function (f) { f.style.width = f.getAttribute('data-w') + '%'; });
+            el('payBody').querySelectorAll('.bar').forEach(function (b) { b.classList.add('grown'); });
+          });
+        });
+
+        renderPayChart(data, segs);
+        renderPayBranches(P.branches);
+      }
+
+      // 3. Grafik tren per segmen (garis melengkung)
+      function renderPayChart(data, segs) {
+        var tr = data.trend;
+        var wrap = el('payChartWrap');
+        if (!tr.labels.length) { wrap.style.display = 'none'; return; }
+        wrap.style.display = '';
+        el('payLegend').innerHTML = segs.map(function (s) {
+          return '<span class="key">' + lineSwatch(segVar(payView, s.key)) + esc(s.key) + '</span>';
+        }).join('');
+        var box = el('payChart');
+        if (!hasChartJs) { noChart(box, 'Grafik tidak dapat dimuat (library Chart.js gagal diunduh).', 'pay'); return; }
+        var datasets = segs.map(function (s, i) {
+          var v = segVar(payView, s.key);
+          var color = function () { return cssVar(v); };
+          return {
+            key: payView + ':' + s.key, label: s.key, data: s.trend,
+            borderColor: color, pointBackgroundColor: color, pointHoverBackgroundColor: color,
+            backgroundColor: 'transparent', fill: false, borderWidth: 2.25, spanGaps: false, order: i
+          };
+        });
+        upsertChart('pay', box, tr.labels, datasets, function (chart, i) {
+          var monthTotal = 0;
+          segs.forEach(function (s) { monthTotal += s.trend[i] || 0; });
+          var html = '<div class="t-title">' + esc(tr.labels[i]) + '</div>';
+          segs.forEach(function (s) {
+            var v = s.trend[i];
+            html += tipRow(s.key, lineSwatch(segVar(payView, s.key)),
+              v == null ? '–' : esc(fmtRp.format(v)) + (monthTotal ? ' <span class="flat">(' + fmtPct.format(v / monthTotal) + ')</span>' : ''));
+          });
+          return html;
+        });
+      }
+
+      // 4. Porsi pembayaran per branch
+      function renderPayBranches(list) {
+        if (!list || !list.length) { el('payBranches').innerHTML = ''; return; }
+        var rows = payShowAll ? list : list.slice(0, 10);
+        var html = '<div class="pay-head"><div class="tg-sub">Porsi pembayaran per branch, urut dari % INSTALLMENT tertinggi</div></div>' +
+          '<div class="table-scroll"><table><thead><tr><th class="rank">#</th><th>Branch</th><th class="num hide-sm">Revenue</th>' +
+          '<th class="wrap-sm">% INSTALLMENT <span class="flat hide-sm" style="font-weight:400">(option)</span></th><th class="num wrap-sm">% BULK_BUYING</th><th class="num hide-sm">% DOWN_PAYMENT</th>' +
+          '</tr></thead><tbody>';
+        rows.forEach(function (b, i) {
+          var w = (b.installmentShare * 100).toFixed(1);
+          html += '<tr class="fade-up" style="animation-delay:' + Math.min(i * 25, 500) + 'ms">' +
+            '<td class="rank">' + (i + 1) + '</td><td class="branch">' + esc(b.branch) + '</td>' +
+            '<td class="num hide-sm">' + esc(fmtCompact.format(b.revenue)) + '</td>' +
+            '<td class="cap"><div class="mini"><div class="track"><div class="fill" data-w="' + w + '" style="background:var(--series-2)"></div></div>' +
+              '<span class="pct">' + fmtPct.format(b.installmentShare) + '</span></div></td>' +
+            '<td class="num">' + fmtPct.format(b.bulkShare) + '</td>' +
+            '<td class="num hide-sm">' + fmtPct.format(b.downPaymentShare) + '</td></tr>';
+        });
+        html += '</tbody></table></div>';
+        if (list.length > 10) {
+          html += '<button type="button" class="link-btn" id="payToggle">' +
+            (payShowAll ? 'Tampilkan 10 teratas' : 'Tampilkan semua (' + list.length + ' branch)') + '</button>';
+        }
+        el('payBranches').innerHTML = html;
+        var tg = el('payToggle');
+        if (tg) tg.addEventListener('click', function () { payShowAll = !payShowAll; renderPayBranches(list); });
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            el('payBranches').querySelectorAll('.fill[data-w]').forEach(function (f) { f.style.width = f.getAttribute('data-w') + '%'; });
+          });
+        });
+      }
+
+      document.querySelectorAll('[data-pay-view]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          payView = b.getAttribute('data-pay-view');
+          if (lastData) renderPayment(lastData);
+        });
+      });
 
       ['from', 'to', 'academicYear', 'region', 'productType'].forEach(function (id) {
         el(id).addEventListener('change', load);

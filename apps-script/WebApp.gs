@@ -23,7 +23,10 @@ var WEB_CONFIG = {
     region: 'Region',
     revenue: 'Revenue',
     academicYear: 'Academic Year',
-    productType: 'New Product Type'
+    productType: 'New Product Type',
+    invoice: 'Invoice',
+    paymentCategory: 'Payment Category',
+    paymentOption: 'Payment Option'
   }
 };
 
@@ -123,6 +126,10 @@ function normalizeRows_(values, col, timeZone) {
       month: toMonthKey_(v[col.month], date, timeZone),
       ay: String(v[col.academicYear]).trim(),
       pt: String(v[col.productType]).trim(),
+      invoice: String(v[col.invoice]).trim(),
+      pc: String(v[col.paymentCategory]).trim().toUpperCase() || '(kosong)',
+      // Raw Txn sudah FULL_PAYMENT/INSTALLMENT; dinormalkan lagi untuk berjaga-jaga.
+      po: String(v[col.paymentOption]).trim().toUpperCase() === 'FULL_PAYMENT' ? 'FULL_PAYMENT' : 'INSTALLMENT',
       region: String(v[col.region]).trim(),
       revenue: Number(v[col.revenue]) || 0
     };
@@ -187,6 +194,7 @@ function buildDashboard_(values, col, filters, timeZone, targets) {
   var totals = { revenue: 0, txn: 0, prevRevenue: 0, prevTxn: 0 };
   var trendCur = {};
   var trendPrev = {};
+  var pay = newPaymentAgg_();
 
   function branchOf(name) {
     return byBranch[name] || (byBranch[name] = { branch: name, revenue: 0, txn: 0, prevRevenue: 0, prevTxn: 0 });
@@ -206,6 +214,7 @@ function buildDashboard_(values, col, filters, timeZone, targets) {
       totals.revenue += x.revenue;
       totals.txn += 1;
       addTrend_(trendCur, x, ay);
+      addPayment_(pay, x, 'cur', trendKey_(x, ay));
     } else if (comparison.enabled && x.ay === prevAy && inRange_(x.date, comparison.prevFrom, comparison.prevTo)) {
       var p = branchOf(x.branch);
       p.prevRevenue += x.revenue;
@@ -213,6 +222,7 @@ function buildDashboard_(values, col, filters, timeZone, targets) {
       totals.prevRevenue += x.revenue;
       totals.prevTxn += 1;
       addTrend_(trendPrev, x, prevAy);
+      addPayment_(pay, x, 'prev', null);
     }
   }
 
@@ -222,12 +232,15 @@ function buildDashboard_(values, col, filters, timeZone, targets) {
   });
   totals.branches = branches.filter(function (b) { return b.txn > 0; }).length;
 
+  var trend = buildTrend_(trendCur, comparison.enabled ? trendPrev : null, ay,
+    (ay && !pt && targets) ? monthlyTargetsByMonth_(targets, rg, norm.regionOf) : null);
+
   return {
     branches: branches,
     totals: totals,
     comparison: comparison,
-    trend: buildTrend_(trendCur, comparison.enabled ? trendPrev : null, ay,
-      (ay && !pt && targets) ? monthlyTargetsByMonth_(targets, rg, norm.regionOf) : null),
+    trend: trend,
+    payment: buildPayment_(pay, trend, comparison.enabled),
     appliedAcademicYear: ay,
     options: {
       defaultAcademicYear: defaultAy,
@@ -256,17 +269,19 @@ function inRange_(date, from, to) {
  * Jika tidak, kunci = "yyyy-mm" kronologis.
  */
 function addTrend_(bucket, row, ay) {
-  if (!row.month) return;
+  var key = trendKey_(row, ay);
+  if (key === null) return;
+  bucket[key] = (bucket[key] || 0) + row.revenue;
+}
+
+/** Kunci bulan untuk grafik tren: offset dari Juli AY (jika AY dipilih) atau "yyyy-mm". */
+function trendKey_(row, ay) {
+  if (!row.month) return null;
+  var start = ay ? academicYearStart_(ay) : null;
+  if (start === null) return row.month;
   var y = Number(row.month.substring(0, 4));
   var m = Number(row.month.substring(5, 7)) - 1;
-  var key;
-  var start = ay ? academicYearStart_(ay) : null;
-  if (start !== null) {
-    key = (y - start) * 12 + (m - 6);
-  } else {
-    key = row.month;
-  }
-  bucket[key] = (bucket[key] || 0) + row.revenue;
+  return (y - start) * 12 + (m - 6);
 }
 
 function buildTrend_(cur, prev, ay, targetByMonth) {
@@ -275,6 +290,7 @@ function buildTrend_(cur, prev, ay, targetByMonth) {
     var keys = Object.keys(cur).sort();
     return {
       labels: keys.map(function (k) { return WEB_MONTHS[Number(k.substring(5, 7)) - 1] + ' ' + k.substring(2, 4); }),
+      keys: keys,
       current: keys.map(function (k) { return cur[k]; }),
       previous: null
     };
@@ -288,21 +304,23 @@ function buildTrend_(cur, prev, ay, targetByMonth) {
       if (Object.prototype.hasOwnProperty.call(targetByMonth, mk)) { offsets.push(i); hasTarget = true; }
     });
   }
-  if (!offsets.length) return { labels: [], current: [], previous: prev ? [] : null, target: null };
+  if (!offsets.length) return { labels: [], keys: [], current: [], previous: prev ? [] : null, target: null };
   var lo = Math.min.apply(null, offsets);
   var hi = Math.max.apply(null, offsets);
   var labels = [];
   var c = [];
   var p = [];
   var t = [];
+  var keyList = [];
   for (var o = lo; o <= hi; o++) {
+    keyList.push(o);
     labels.push(WEB_MONTHS[(((o + 6) % 12) + 12) % 12]);
     c.push(Object.prototype.hasOwnProperty.call(cur, o) ? cur[o] : null);
     p.push(prev && Object.prototype.hasOwnProperty.call(prev, o) ? prev[o] : null);
     var mk = o >= 0 && o < 12 ? months[o] : null;
     t.push(mk && targetByMonth && Object.prototype.hasOwnProperty.call(targetByMonth, mk) ? targetByMonth[mk] : null);
   }
-  return { labels: labels, current: c, previous: prev ? p : null, target: hasTarget ? t : null };
+  return { labels: labels, keys: keyList, current: c, previous: prev ? p : null, target: hasTarget ? t : null };
 }
 
 /* ------------------------------------------------------------------ */
@@ -527,6 +545,115 @@ function defaultAcademicYear_(todayIso, ayOpts) {
     if (!list.length || ayOpts[ay]) return ay;
   }
   return list.length ? list[list.length - 1] : '';
+}
+
+/* ------------------------------------------------------------------ */
+/* Analisis Payment Category & Payment Option                          */
+/* ------------------------------------------------------------------ */
+
+// Urutan tetap: warna segmen mengikuti urutan ini, bukan peringkat revenue.
+var PAYMENT_CATEGORY_ORDER = ['NEW_TXN', 'INSTALLMENT', 'DOWN_PAYMENT', 'BULK_BUYING'];
+var PAYMENT_OPTION_ORDER = ['FULL_PAYMENT', 'INSTALLMENT'];
+
+function newPaymentAgg_() {
+  return { cur: {}, prev: {}, trend: {}, branches: {} };
+}
+
+/** Akumulasi revenue & invoice unik per segmen. period: 'cur' | 'prev'. */
+function addPayment_(pay, x, period, trendKey) {
+  var segs = [
+    ['category', x.pc],
+    ['option', x.po],
+    ['combo', x.pc + ' · ' + x.po],
+    ['total', 'ALL']
+  ];
+  segs.forEach(function (sg) {
+    var id = sg[0] + '|' + sg[1];
+    var a = pay[period][id] || (pay[period][id] = { revenue: 0, invoices: {} });
+    a.revenue += x.revenue;
+    a.invoices[x.invoice || ('row' + Math.random())] = true;
+    if (period === 'cur' && trendKey !== null && sg[0] !== 'total') {
+      var t = pay.trend[id] || (pay.trend[id] = {});
+      t[trendKey] = (t[trendKey] || 0) + x.revenue;
+    }
+  });
+  if (period === 'cur') {
+    var b = pay.branches[x.branch] || (pay.branches[x.branch] = { branch: x.branch, revenue: 0, installment: 0, bulk: 0, downPayment: 0 });
+    b.revenue += x.revenue;
+    if (x.po === 'INSTALLMENT') b.installment += x.revenue;
+    if (x.pc === 'BULK_BUYING') b.bulk += x.revenue;
+    if (x.pc === 'DOWN_PAYMENT') b.downPayment += x.revenue;
+  }
+}
+
+function buildPayment_(pay, trend, withPrev) {
+  function count(o) { return o ? Object.keys(o.invoices).length : 0; }
+  function seg(kind, key, extra) {
+    var id = kind + '|' + key;
+    var c = pay.cur[id], p = pay.prev[id];
+    var out = {
+      key: key,
+      revenue: c ? c.revenue : 0,
+      invoices: count(c),
+      prevRevenue: withPrev && p ? p.revenue : 0,
+      prevInvoices: withPrev ? count(p) : 0
+    };
+    // Seri tren sejajar dengan label grafik tren utama; bulan tanpa data -> null.
+    var t = pay.trend[id] || {};
+    out.trend = (trend.keys || []).map(function (k, i) {
+      if (trend.current[i] === null || trend.current[i] === undefined) return null;
+      return Object.prototype.hasOwnProperty.call(t, k) ? t[k] : 0;
+    });
+    if (extra) Object.keys(extra).forEach(function (k) { out[k] = extra[k]; });
+    return out;
+  }
+  function keysOf(kind) {
+    var seen = {};
+    [pay.cur, pay.prev].forEach(function (src) {
+      Object.keys(src).forEach(function (id) {
+        if (id.indexOf(kind + '|') === 0) seen[id.substring(kind.length + 1)] = true;
+      });
+    });
+    return Object.keys(seen);
+  }
+  function ordered(keys, order) {
+    return keys.sort(function (a, b) {
+      var ia = order.indexOf(a), ib = order.indexOf(b);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b);
+    });
+  }
+  var comboOrder = [];
+  PAYMENT_CATEGORY_ORDER.forEach(function (c) {
+    PAYMENT_OPTION_ORDER.forEach(function (o) { comboOrder.push(c + ' · ' + o); });
+  });
+
+  var total = pay.cur['total|ALL'], totalPrev = pay.prev['total|ALL'];
+  var branches = Object.keys(pay.branches).map(function (k) {
+    var b = pay.branches[k];
+    var r = b.revenue || 0;
+    return {
+      branch: b.branch, revenue: r,
+      installmentShare: r ? b.installment / r : 0,
+      bulkShare: r ? b.bulk / r : 0,
+      downPaymentShare: r ? b.downPayment / r : 0
+    };
+  }).sort(function (a, b) { return b.installmentShare - a.installmentShare || b.revenue - a.revenue; });
+
+  return {
+    totals: {
+      revenue: total ? total.revenue : 0,
+      invoices: count(total),
+      prevRevenue: withPrev && totalPrev ? totalPrev.revenue : 0,
+      prevInvoices: withPrev ? count(totalPrev) : 0
+    },
+    category: ordered(keysOf('category'), PAYMENT_CATEGORY_ORDER).map(function (k) { return seg('category', k); }),
+    option: ordered(keysOf('option'), PAYMENT_OPTION_ORDER).map(function (k) { return seg('option', k); }),
+    combo: ordered(keysOf('combo'), comboOrder).map(function (k) {
+      var parts = k.split(' · ');
+      return seg('combo', k, { category: parts[0], option: parts[1] });
+    }),
+    branches: branches
+  };
 }
 
 /** "26/27" -> 2026, "2026/2027" -> 2026, selain itu null. */

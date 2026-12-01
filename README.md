@@ -62,6 +62,14 @@ File: `apps-script/WebApp.gs` + `apps-script/Dashboard.html` (di project Apps Sc
 - Animasi halus: skeleton saat memuat, angka KPI menghitung naik, garis grafik tergambar, bar tumbuh,
   tooltip/crosshair bergeser halus. Otomatis nonaktif bila perangkat memakai *reduce motion*.
 
+- Kartu **Analisis Pembayaran** (mengikuti semua filter & perbandingan YoY), dengan pilihan
+  **Payment Category / Payment Option / Kombinasi**:
+  - komposisi revenue tahun ini vs tahun lalu (bar 100%),
+  - tabel per segmen: revenue, porsi, growth, **invoice unik**, rata-rata per invoice (tahun ini & tahun lalu),
+  - tren bulanan per segmen (garis melengkung),
+  - porsi pembayaran per branch (% INSTALLMENT, % BULK_BUYING, % DOWN_PAYMENT), 10 teratas + tombol tampilkan semua.
+  - Butuh header `Invoice`, `Payment Category`, `Payment Option` di `[Use] Raw Txn`.
+
 ## Deploy
 1. Di editor Apps Script tambahkan file script **`WebApp`** (isi dari `WebApp.gs`) dan file HTML **`Dashboard`** (isi dari `Dashboard.html`).
 2. **Deploy → New deployment → Select type: Web app**.
