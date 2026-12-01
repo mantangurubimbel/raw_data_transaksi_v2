@@ -46,6 +46,8 @@ File: `apps-script/WebApp.gs` + `apps-script/Dashboard.html` (di project Apps Sc
   hari ini → minggu Senin–Minggu → bulan menurut aturan Kamis → AY Juli–Juni
   (mis. 30 Nov 2026 → Desember W1 → `26/27`; 29 Jun 2026 → Juli W1 → `26/27`).
   Jika AY itu belum ada di data, dipakai AY terbaru yang ada. Pengguna tetap bisa memilih "Semua".
+- Grafik memakai **Chart.js 4.4.1** (dimuat dari cdnjs): garis melengkung dengan area gradasi, target putus-putus,
+  tooltip kartu + crosshair, dan animasi perubahan data saat filter diganti (chart tidak digambar ulang dari nol).
 - Tren revenue bulanan berdasarkan kolom **Month** (tahun ditentukan dari Payment Date terdekat,
   mis. Payment Date 29 Dec 2025 + Month `Jan` → Jan 2026). Batas periode YoY tetap memakai Payment Date.
 - **Perbandingan YoY**: jika Academic Year dipilih (mis. `26/27`) dan Academic Year sebelumnya (`25/26`) ada di data,
@@ -108,4 +110,6 @@ File: `apps-script/Target.gs` (menu **Target**) + `apps-script/Calendar.gs` (atu
   gap, tabel per region dan per branch (keduanya diurutkan dari % capaian tertinggi).
   - Tahunan: revenue kolom Academic Year. Bulanan: kolom Month. Mingguan: Payment Date Senin–Minggu.
   - Mengikuti filter Academic Year & Region; filter tanggal & New Product Type tidak berlaku (target per branch).
+- Grafik di kartu target: revenue vs target **per minggu** (mode Bulanan/Mingguan; minggu terpilih ditebalkan)
+  atau **per bulan** (mode Tahunan).
 - Grafik tren menampilkan garis **Target bulanan** (putus-putus) saat Academic Year dipilih.

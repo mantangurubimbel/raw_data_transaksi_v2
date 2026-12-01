@@ -433,6 +433,9 @@ function buildTargetSection_(norm, targets, filters) {
     targets.weekly.filter(function (t) { return t.month === month; })
   );
 
+  // Seri grafik: Tahunan -> per bulan (kolom Month) dalam AY; Bulanan/Mingguan -> W1..W5 bulan terpilih.
+  var chart = buildTargetChart_(norm, targets, mode, ay, ayMonths, month, weeks, weekNo, rg, latest, latestWeek);
+
   return {
     academicYear: ay,
     region: rg,
@@ -440,6 +443,7 @@ function buildTargetSection_(norm, targets, filters) {
     month: month,
     week: weekNo,
     period: period,
+    chart: chart,
     latestDate: latest,
     elapsed: elapsed,
     options: {
@@ -452,6 +456,62 @@ function buildTargetSection_(norm, targets, filters) {
     weeklyIssues: issues,
     missingSheets: targets.missingSheets
   };
+}
+
+/**
+ * Revenue vs target per sub-periode untuk grafik di kartu Pencapaian Target.
+ * Sub-periode yang belum dimulai (setelah tanggal data terakhir) -> revenue null.
+ */
+function buildTargetChart_(norm, targets, mode, ay, ayMonths, month, weeks, weekNo, rg, latest, latestWeek) {
+  var inRegion = function (branch) { return !rg || norm.regionOf[branch] === rg; };
+  var labels = [];
+  var sublabels = [];
+  var revenue = [];
+  var target = [];
+  var highlight = -1;
+
+  if (mode === 'annual') {
+    var idx = {};
+    ayMonths.forEach(function (mk, i) {
+      idx[mk] = i;
+      labels.push(WEB_MONTHS[Number(mk.substring(5, 7)) - 1]);
+      sublabels.push(WEB_MONTHS[Number(mk.substring(5, 7)) - 1] + ' ' + mk.substring(0, 4));
+      revenue.push(mk <= latestWeek.month ? 0 : null);
+      target.push(null);
+    });
+    norm.rows.forEach(function (x) {
+      if (!inRegion(x.branch) || !Object.prototype.hasOwnProperty.call(idx, x.month)) return;
+      var i = idx[x.month];
+      if (revenue[i] !== null) revenue[i] += x.revenue;
+    });
+    targets.monthly.forEach(function (t) {
+      if (t.target === null || !inRegion(t.branch) || !Object.prototype.hasOwnProperty.call(idx, t.month)) return;
+      target[idx[t.month]] = (target[idx[t.month]] || 0) + t.target;
+    });
+  } else {
+    weeks.forEach(function (w) {
+      labels.push('W' + w.week);
+      sublabels.push('Week ' + w.week + ' · ' + w.start + ' – ' + w.end);
+      revenue.push(w.start <= latest ? 0 : null);
+      target.push(null);
+    });
+    norm.rows.forEach(function (x) {
+      if (!x.date || !inRegion(x.branch)) return;
+      for (var i = 0; i < weeks.length; i++) {
+        if (x.date >= weeks[i].start && x.date <= weeks[i].end) {
+          if (revenue[i] !== null) revenue[i] += x.revenue;
+          return;
+        }
+      }
+    });
+    targets.weekly.forEach(function (t) {
+      if (t.target === null || t.month !== month || !inRegion(t.branch)) return;
+      var i = t.week - 1;
+      if (i >= 0 && i < weeks.length) target[i] = (target[i] || 0) + t.target;
+    });
+    if (mode === 'week') highlight = weekNo - 1;
+  }
+  return { labels: labels, sublabels: sublabels, revenue: revenue, target: target, highlight: highlight, unit: mode === 'annual' ? 'Bulan' : 'Minggu' };
 }
 
 /**

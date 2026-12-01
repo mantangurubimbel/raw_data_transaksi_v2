@@ -104,10 +104,14 @@
       .swatch-tick { width: 3px; height: 14px; border-radius: 1px; background: var(--series-2); }
       .swatch-line { width: 16px; height: 2px; border-radius: 1px; }
 
-      /* Trend chart */
+      /* Chart (Chart.js) */
       .chart { position: relative; }
-      .chart svg { display: block; width: 100%; height: 260px; overflow: visible; }
-      .chart text { font-size: 11px; fill: var(--text-secondary); font-variant-numeric: tabular-nums; }
+      .chart-box { height: 280px; }
+      .chart-box.small { height: 220px; }
+      .chart-box canvas { display: block; }
+      .swatch-dash { width: 16px; height: 2px; background: repeating-linear-gradient(90deg, var(--text-secondary) 0 4px, transparent 4px 7px); }
+      .tg-chart-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; margin: 16px 0 6px; }
+      .tg-chart-head .tg-sub { margin: 0; }
       .tooltip {
         position: absolute; pointer-events: none; display: none; z-index: 2;
         background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px;
@@ -205,7 +209,6 @@
       body, .card, .kpi, .banner, .theme-toggle, .filters input, .filters select, .filters button, .tooltip, td, th {
         transition: background-color .35s ease, color .35s ease, border-color .35s ease;
       }
-      .chart line, .chart text, .chart circle { transition: stroke .35s ease, fill .35s ease, opacity .4s ease; }
 
       /* ---------- Loading ---------- */
       #progress {
@@ -235,12 +238,6 @@
       .bar .val { opacity: 0; transition: opacity .35s ease .35s; }
       .bar.grown .tick, .bar.grown .val { opacity: 1; }
 
-      .chart path.line { transition: stroke-dashoffset 1s cubic-bezier(.4,.1,.2,1), stroke .35s ease; }
-      .chart circle.dot { opacity: 0; }
-      .chart.drawn circle.dot, .chart.drawn text.end { opacity: 1; }
-      .chart text.end { opacity: 0; transition: opacity .4s ease .9s, fill .35s ease; }
-      #xhair { opacity: 0; transition: transform .18s cubic-bezier(.2,.7,.2,1), opacity .2s ease; }
-      #xhair.on { opacity: 1; }
 
       .tooltip {
         display: block !important; opacity: 0; transform: translateY(4px) scale(.98);
@@ -277,6 +274,8 @@
 
       @media (max-width: 760px) {
         .kpis { grid-template-columns: 1fr; }
+        .chart-box { height: 230px; }
+        .chart-box.small { height: 190px; }
         .tg-summary { grid-template-columns: 1fr; gap: 10px; }
         td.cap { min-width: 92px; }
         .mini .track { min-width: 36px; }
@@ -294,6 +293,7 @@
         tfoot td { white-space: normal; }
       }
     </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
   </head>
   <body>
     <div id="progress"></div>
@@ -347,6 +347,14 @@
           <div class="skeleton" style="height:60px"></div>
           <div class="skeleton" style="height:22px;width:80%"></div><div class="skeleton" style="height:22px;width:70%"></div>
         </div>
+        <div id="tgChartWrap" style="display:none">
+          <div class="tg-chart-head">
+            <div class="tg-sub" id="tgChartTitle"></div>
+            <div class="legend" id="tgLegend"></div>
+          </div>
+          <div class="chart chart-box small" id="tgChart"></div>
+        </div>
+        <div id="targetTables"></div>
       </div>
 
       <div class="card dim">
@@ -354,7 +362,7 @@
           <h2>Tren revenue bulanan <span style="font-weight:400;color:var(--text-secondary);font-size:12px">(berdasarkan kolom Month)</span></h2>
           <div class="legend" id="trendLegend"></div>
         </div>
-        <div class="chart" id="trend"><div class="skeleton" style="height:240px"></div></div>
+        <div class="chart chart-box" id="trend"><div class="skeleton" style="height:260px"></div></div>
       </div>
 
       <div class="card dim">
@@ -392,6 +400,7 @@
           b.setAttribute('aria-pressed', String(b.getAttribute('data-theme-opt') === t));
         });
         try { localStorage.setItem(THEME_KEY, t); } catch (e) { /* storage tidak tersedia */ }
+        if (typeof refreshChartColors === 'function') refreshChartColors();
       }
       (function initTheme() {
         var saved = 'auto';
@@ -531,6 +540,8 @@
             if (seq !== targetSeq) return;
             el('targetCard').classList.remove('tg-loading');
             el('targetBody').innerHTML = '<div class="status error">' + esc((err && err.message) || err) + '</div>';
+            el('targetTables').innerHTML = '';
+            el('tgChartWrap').style.display = 'none';
           })
           .getTargetData({
             academicYear: el('academicYear').value,
@@ -576,7 +587,12 @@
         mSel.style.display = targetState.mode === 'annual' ? 'none' : '';
         wSel.style.display = targetState.mode === 'week' ? '' : 'none';
 
-        if (d.empty) { el('targetBody').innerHTML = '<div class="status">Belum ada data transaksi.</div>'; return; }
+        if (d.empty) {
+          el('targetBody').innerHTML = '<div class="status">Belum ada data transaksi.</div>';
+          el('targetTables').innerHTML = '';
+          el('tgChartWrap').style.display = 'none';
+          return;
+        }
 
         var t = d.totals;
         var a = t.achievement;
@@ -618,6 +634,10 @@
             (d.weeklyIssues.length > 3 ? ', …' : '') + '). Cek lewat menu Target → Cek Target Mingguan vs Bulanan.</div>';
         }
 
+        el('targetBody').innerHTML = html;
+        renderTargetChart(d);
+        html = '';
+
         // Tabel region
         if (d.regions.length > 1 || !d.region) {
           html += '<div class="tg-sub">Per region, urut dari capaian tertinggi</div><div class="table-scroll"><table><thead><tr>' +
@@ -648,12 +668,12 @@
         });
         html += '</tbody></table></div>';
 
-        el('targetBody').innerHTML = html;
+        el('targetTables').innerHTML = html;
 
         // Animasi: progress & mini bar tumbuh, persen menghitung naik.
         requestAnimationFrame(function () {
           requestAnimationFrame(function () {
-            el('targetBody').querySelectorAll('.fill[data-w]').forEach(function (f) { f.style.width = f.getAttribute('data-w') + '%'; });
+            el('targetCard').querySelectorAll('.fill[data-w]').forEach(function (f) { f.style.width = f.getAttribute('data-w') + '%'; });
             var pg = el('tgProgress'); if (pg) pg.classList.add('grown');
           });
         });
@@ -743,7 +763,7 @@
         el('kpiBranchesNote').textContent = on ? 'dengan transaksi di ' + cmp.academicYear : '';
         ['kpiRevenueDelta', 'kpiTxnDelta', 'kpiBranchesNote'].forEach(function (id) { replay(el(id), 'fade-in'); });
 
-        renderTrend(data, true);
+        renderTrend(data);
         renderTable(data);
 
         var range = data.options.minDate ? ' Data tersedia ' + fmtDate(data.options.minDate) + ' s/d ' + fmtDate(data.options.maxDate) + '.' : '';
@@ -813,166 +833,288 @@
         });
       }
 
-      /* ---------------- Trend chart (SVG) ---------------- */
+      /* ---------------- Chart (Chart.js) ---------------- */
+      // Chart dibuat sekali lalu di-update, sehingga garis "bergeser" halus dari nilai lama ke nilai baru.
+      var charts = {};
+      var hasChartJs = typeof Chart !== 'undefined';
 
-      function niceMax(v) {
-        if (v <= 0) return 1;
-        var p = Math.pow(10, Math.floor(Math.log10(v)));
-        var steps = [1, 2, 2.5, 5, 10];
-        for (var i = 0; i < steps.length; i++) if (steps[i] * p >= v) return steps[i] * p;
-        return 10 * p;
+      function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+      function rgba(hex, a) {
+        hex = hex.replace('#', '');
+        if (hex.length === 3) hex = hex.split('').map(function (c) { return c + c; }).join('');
+        var n = parseInt(hex, 16);
+        return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+      }
+      /** Gradasi area di bawah garis: warna seri memudar ke transparan. */
+      function areaGradient(varName) {
+        return function (ctx) {
+          var area = ctx.chart.chartArea;
+          if (!area) return 'transparent';
+          var col = cssVar(varName);
+          var g = ctx.chart.ctx.createLinearGradient(0, area.top, 0, area.bottom);
+          g.addColorStop(0, rgba(col, 0.28));
+          g.addColorStop(1, rgba(col, 0));
+          return g;
+        };
       }
 
-      function renderTrend(data, animate) {
+      if (hasChartJs) {
+        Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+        Chart.defaults.font.size = 11;
+        // Garis bantu vertikal mengikuti posisi tooltip (ikut teranimasi).
+        Chart.register({
+          id: 'crosshair',
+          afterDatasetsDraw: function (chart) {
+            var t = chart.tooltip;
+            if (!t || !t.getActiveElements().length || t.opacity === 0) return;
+            var a = chart.chartArea, c = chart.ctx;
+            c.save();
+            c.globalAlpha = t.opacity;
+            c.beginPath();
+            c.moveTo(t.caretX, a.top);
+            c.lineTo(t.caretX, a.bottom);
+            c.lineWidth = 1;
+            c.strokeStyle = cssVar('--axis');
+            c.stroke();
+            c.restore();
+          }
+        });
+      }
+
+      /** Tooltip HTML (kartu) yang muncul dengan fade dan bergeser halus antartitik. */
+      function htmlTooltip(build) {
+        return function (context) {
+          var chart = context.chart, tt = context.tooltip, box = chart.canvas.parentNode;
+          var tip = box.querySelector('.tooltip');
+          if (!tip) { tip = document.createElement('div'); tip.className = 'tooltip'; box.appendChild(tip); }
+          if (tt.opacity === 0 || !tt.dataPoints || !tt.dataPoints.length) { tip.classList.remove('on'); return; }
+          var i = tt.dataPoints[0].dataIndex;
+          if (tip.getAttribute('data-i') !== String(i)) {
+            tip.innerHTML = build(chart, i);
+            tip.setAttribute('data-i', i);
+          }
+          var first = !tip.classList.contains('on');
+          var w = tip.offsetWidth;
+          var x = tt.caretX + 14;
+          if (x + w > box.clientWidth) x = tt.caretX - w - 14;
+          x = Math.max(0, x);
+          if (first) {
+            tip.style.transition = 'none';
+            tip.style.left = x + 'px';
+            tip.style.top = '6px';
+            void tip.offsetWidth;
+            tip.style.transition = '';
+          } else {
+            tip.style.left = x + 'px';
+          }
+          tip.classList.add('on');
+        };
+      }
+
+      function tipRow(name, swatch, value) {
+        return '<div class="t-row"><span class="t-name">' + swatch + esc(name) + '</span><span>' + value + '</span></div>';
+      }
+      function lineSwatch(varName, dashed) {
+        return dashed ? '<span class="swatch-line swatch-dash"></span>'
+                      : '<span class="swatch-line" style="background:var(' + varName + ')"></span>';
+      }
+
+      function baseOptions(tooltipBuilder) {
+        return {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          animation: reduceMotion ? false : { duration: 900, easing: 'easeOutQuart' },
+          animations: reduceMotion ? {} : {
+            // Muncul pertama: garis "naik" dari dasar, bergelombang dari kiri ke kanan.
+            y: {
+              from: function (ctx) {
+                if (ctx.type === 'data' && ctx.chart.$intro) return ctx.chart.scales.y.getPixelForValue(0);
+                return undefined;
+              },
+              delay: function (ctx) {
+                if (ctx.type !== 'data' || !ctx.chart.$intro) return 0;
+                return ctx.dataIndex * 55 + ctx.datasetIndex * 140;
+              }
+            }
+          },
+          transitions: { active: { animation: { duration: 180 } } },
+          layout: { padding: { top: 6, right: 10, left: 2 } },
+          plugins: {
+            legend: { display: false },
+            tooltip: { enabled: false, external: htmlTooltip(tooltipBuilder) }
+          },
+          elements: {
+            line: { cubicInterpolationMode: 'monotone', borderWidth: 2.5, borderCapStyle: 'round', borderJoinStyle: 'round' },
+            point: { radius: 0, hoverRadius: 5, hoverBorderWidth: 2, hitRadius: 14, borderColor: function () { return cssVar('--surface-1'); } }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              border: { color: function () { return cssVar('--axis'); } },
+              ticks: { color: function () { return cssVar('--text-secondary'); }, maxRotation: 0, autoSkipPadding: 14 }
+            },
+            y: {
+              beginAtZero: true,
+              border: { display: false },
+              grid: { color: function () { return cssVar('--grid'); } },
+              ticks: {
+                color: function () { return cssVar('--text-secondary'); },
+                maxTicksLimit: 5, padding: 8,
+                callback: function (v) { return fmtAxis.format(v); }
+              }
+            }
+          }
+        };
+      }
+
+      /**
+       * Buat chart sekali; panggilan berikutnya hanya mengganti data (dataset dicocokkan lewat `key`)
+       * sehingga Chart.js menganimasikan perubahan bentuk garis.
+       */
+      function upsertChart(id, box, labels, datasets, tooltipBuilder) {
+        var chart = charts[id];
+        if (chart && box.contains(chart.canvas)) {
+          chart.data.labels = labels;
+          var old = chart.data.datasets;
+          chart.data.datasets = datasets.map(function (nd) {
+            var od = old.filter(function (o) { return o.key === nd.key; })[0];
+            if (!od) return nd;
+            Object.keys(nd).forEach(function (k) { od[k] = nd[k]; });
+            return od;
+          });
+          chart.options.plugins.tooltip.external = htmlTooltip(tooltipBuilder);
+          chart.update();
+          return chart;
+        }
+        if (chart) chart.destroy();
+        box.innerHTML = '<canvas></canvas>';
+        chart = new Chart(box.querySelector('canvas'), {
+          type: 'line',
+          data: { labels: labels, datasets: datasets },
+          options: baseOptions(tooltipBuilder)
+        });
+        chart.$intro = true;
+        setTimeout(function () { chart.$intro = false; }, 1600);
+        charts[id] = chart;
+        return chart;
+      }
+
+      function noChart(box, msg) {
+        var id = box.id === 'trend' ? 'trend' : 'tg';
+        if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+        box.innerHTML = '<div class="status fade-in">' + esc(msg) + '</div>';
+      }
+
+      /** Warna chart mengikuti tema (dipanggil saat tema diganti). */
+      function refreshChartColors() {
+        if (!charts) return; // tema diterapkan sebelum chart dibuat
+        Object.keys(charts).forEach(function (k) { charts[k].update('none'); });
+      }
+      if (window.matchMedia) {
+        var mq = window.matchMedia('(prefers-color-scheme: dark)');
+        var onScheme = function () { refreshChartColors(); };
+        if (mq.addEventListener) mq.addEventListener('change', onScheme); else if (mq.addListener) mq.addListener(onScheme);
+      }
+
+      /* ---- Tren revenue bulanan ---- */
+      function renderTrend(data) {
         var box = el('trend');
         var tr = data.trend;
         var cmp = data.comparison;
-        var series = [{ name: cmp.enabled ? cmp.academicYear : 'Revenue', values: tr.current, color: 'var(--series-1)' }];
-        if (tr.previous) series.push({ name: cmp.prevAcademicYear + ' (periode sama)', short: cmp.prevAcademicYear, values: tr.previous, color: 'var(--series-2)' });
-        // Target bulanan: garis referensi putus-putus (bukan seri data).
-        if (tr.target) series.push({ name: 'Target bulanan', short: 'Target', values: tr.target, color: 'var(--text-secondary)', dashed: true });
+        var series = [{ key: 'cur', name: cmp.enabled ? cmp.academicYear : 'Revenue', short: cmp.enabled ? cmp.academicYear : 'Revenue', values: tr.current, varName: '--series-1' }];
+        if (tr.previous) series.push({ key: 'prev', name: cmp.prevAcademicYear + ' (periode sama)', short: cmp.prevAcademicYear, values: tr.previous, varName: '--series-2' });
+        if (tr.target) series.push({ key: 'target', name: 'Target bulanan', short: 'Target', values: tr.target, varName: '--text-secondary', dashed: true });
 
         el('trendLegend').innerHTML = series.length > 1 ? series.map(function (s) {
-          var sw = s.dashed
-            ? '<span class="swatch-line" style="background:repeating-linear-gradient(90deg,' + s.color + ' 0 4px,transparent 4px 7px)"></span>'
-            : '<span class="swatch-line" style="background:' + s.color + '"></span>';
-          return '<span class="key">' + sw + esc(s.name) + '</span>';
+          return '<span class="key">' + lineSwatch(s.varName, s.dashed) + esc(s.name) + '</span>';
         }).join('') : '';
 
-        var n = tr.labels.length;
-        if (!n) { box.innerHTML = '<div class="status fade-in">Tidak ada data untuk filter ini.</div>'; return; }
+        if (!tr.labels.length) { noChart(box, 'Tidak ada data untuk filter ini.'); return; }
+        if (!hasChartJs) { noChart(box, 'Grafik tidak dapat dimuat (library Chart.js gagal diunduh).'); return; }
 
-        var W = Math.max(box.clientWidth, 280);
-        var H = 260;
-        var m = { l: 52, r: 44, t: 12, b: 28 };
-        var pw = W - m.l - m.r;
-        var ph = H - m.t - m.b;
-        var maxV = 0;
-        series.forEach(function (s) { s.values.forEach(function (v) { if (v != null && v > maxV) maxV = v; }); });
-        var yMax = niceMax(maxV);
-        function x(i) { return m.l + (n === 1 ? pw / 2 : i * pw / (n - 1)); }
-        function y(v) { return m.t + ph - v / yMax * ph; }
-
-        var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Tren revenue bulanan">';
-        // grid + y labels
-        for (var g = 0; g <= 4; g++) {
-          var gv = yMax * g / 4;
-          var gy = y(gv);
-          svg += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + gy + '" y2="' + gy + '" stroke="' + (g === 0 ? 'var(--axis)' : 'var(--grid)') + '" stroke-width="1"/>';
-          svg += '<text x="' + (m.l - 8) + '" y="' + (gy + 4) + '" text-anchor="end">' + esc(fmtAxis.format(gv)) + '</text>';
-        }
-        // x labels (thin out when crowded)
-        var every = Math.ceil(n / Math.max(1, Math.floor(pw / 44)));
-        tr.labels.forEach(function (lab, i) {
-          if (i % every === 0 || i === n - 1) {
-            svg += '<text x="' + x(i) + '" y="' + (H - 8) + '" text-anchor="middle">' + esc(lab) + '</text>';
-          }
+        var datasets = series.map(function (s, si) {
+          var color = function () { return cssVar(s.varName); };
+          return {
+            key: s.key,
+            label: s.short,
+            data: s.values,
+            borderColor: color,
+            pointBackgroundColor: color,
+            pointHoverBackgroundColor: color,
+            backgroundColor: si === 0 ? areaGradient(s.varName) : 'transparent',
+            fill: si === 0 ? 'origin' : false,
+            borderDash: s.dashed ? [6, 5] : [],
+            borderWidth: s.dashed ? 1.75 : 2.5,
+            pointHoverRadius: s.dashed ? 0 : 5,
+            spanGaps: false,
+            order: s.dashed ? 0 : si + 1
+          };
         });
-        // lines + markers
-        var ends = [];
-        series.forEach(function (s) {
-          var d = '';
-          var pen = false;
-          var last = -1;
-          s.values.forEach(function (v, i) {
-            if (v == null) { pen = false; return; }
-            d += (pen ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1);
-            pen = true;
-            last = i;
-          });
-          if (s.dashed) {
-            svg += '<path class="line target" d="' + d + '" fill="none" stroke="' + s.color + '" stroke-width="1.5" stroke-dasharray="5 4"/>';
-          } else {
-            svg += '<path class="line" d="' + d + '" fill="none" stroke="' + s.color + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
-          }
-          s.values.forEach(function (v, i) {
-            if (v == null || s.dashed) return;
-            // Titik muncul berurutan mengikuti garis yang sedang tergambar.
-            var dly = animate ? Math.round(150 + i / Math.max(1, n - 1) * 850) : 0;
-            svg += '<circle class="dot" cx="' + x(i) + '" cy="' + y(v) + '" r="4" fill="' + s.color + '" stroke="var(--surface-1)" stroke-width="2"' +
-              ' style="transition: opacity .3s ease ' + dly + 'ms, fill .35s ease, stroke .35s ease"/>';
-          });
-          if (last >= 0) ends.push({ x: x(last), y: y(s.values[last]), label: s.short || s.name });
-        });
-        // direct labels di ujung garis (hindari tumpang tindih)
-        if (series.length > 1) {
-          ends.sort(function (a, b) { return a.y - b.y; });
-          for (var k = 1; k < ends.length; k++) if (ends[k].y - ends[k - 1].y < 14) ends[k].y = ends[k - 1].y + 14;
-          ends.forEach(function (e) {
-            svg += '<text class="end" x="' + (e.x + 8) + '" y="' + (e.y + 4) + '">' + esc(e.label) + '</text>';
-          });
-        }
-        // hover layer
-        svg += '<line id="xhair" x1="0" x2="0" y1="' + m.t + '" y2="' + (m.t + ph) + '" stroke="var(--axis)" stroke-width="1"/>';
-        svg += '<rect id="hit" x="' + (m.l - 10) + '" y="0" width="' + (pw + 20) + '" height="' + H + '" fill="transparent"/>';
-        svg += '</svg><div class="tooltip" id="tip"></div>';
-        box.classList.remove('drawn');
-        box.innerHTML = svg;
-        if (animate && !reduceMotion) {
-          replay(box.querySelector('svg'), 'fade-in');
-          // Garis "tergambar" dari kiri ke kanan.
-          var paths = box.querySelectorAll('path.line:not(.target)');
-          paths.forEach(function (p) {
-            var len = p.getTotalLength();
-            p.style.transition = 'none';
-            p.style.strokeDasharray = len;
-            p.style.strokeDashoffset = len;
-          });
-          requestAnimationFrame(function () {
-            requestAnimationFrame(function () {
-              paths.forEach(function (p) { p.style.transition = ''; p.style.strokeDashoffset = 0; });
-              box.classList.add('drawn');
-            });
-          });
-        } else {
-          box.classList.add('drawn');
-        }
 
-        var hit = el('hit'), tip = el('tip'), xh = el('xhair');
-        function show(evt) {
-          var rect = box.getBoundingClientRect();
-          var px = (evt.touches ? evt.touches[0].clientX : evt.clientX) - rect.left;
-          var i = n === 1 ? 0 : Math.round((px - m.l) / (pw / (n - 1)));
-          i = Math.max(0, Math.min(n - 1, i));
-          var first = !xh.classList.contains('on');
-          if (first) { xh.style.transition = 'none'; tip.style.transition = 'none'; }
-          xh.style.transform = 'translateX(' + x(i) + 'px)';
+        upsertChart('trend', box, tr.labels, datasets, function (chart, i) {
           var html = '<div class="t-title">' + esc(tr.labels[i]) + '</div>';
           series.forEach(function (s) {
             var v = s.values[i];
-            html += '<div class="t-row"><span class="t-name"><span class="swatch-line" style="background:' + s.color + '"></span>' +
-              esc(s.short || s.name) + '</span><span>' + (v == null ? '–' : esc(fmtRp.format(v))) + '</span></div>';
+            html += tipRow(s.short, lineSwatch(s.varName, s.dashed), v == null ? '–' : esc(fmtRp.format(v)));
           });
-          if (tr.previous && series[0].values[i] != null && series[1].values[i] != null) {
-            html += '<div class="t-row"><span class="t-name">Growth</span><span>' + growthHtml(series[0].values[i], series[1].values[i]) + '</span></div>';
+          if (tr.previous && tr.current[i] != null && tr.previous[i] != null) {
+            html += tipRow('Growth', '', growthHtml(tr.current[i], tr.previous[i]));
           }
-          if (tr.target && series[0].values[i] != null && tr.target[i]) {
-            html += '<div class="t-row"><span class="t-name">Capaian</span><span>' + achievementHtml(series[0].values[i] / tr.target[i]) + '</span></div>';
+          if (tr.target && tr.current[i] != null && tr.target[i]) {
+            html += tipRow('Capaian', '', achievementHtml(tr.current[i] / tr.target[i]));
           }
-          tip.innerHTML = html;
-          var tx = x(i) + 12;
-          if (tx + tip.offsetWidth > W) tx = x(i) - tip.offsetWidth - 12;
-          tip.style.left = tx + 'px';
-          tip.style.top = m.t + 'px';
-          if (first) {
-            // Posisi awal dipasang tanpa transisi, lalu baru fade in.
-            void tip.offsetWidth;
-            xh.style.transition = ''; tip.style.transition = '';
-          }
-          xh.classList.add('on');
-          tip.classList.add('on');
-        }
-        function hide() { tip.classList.remove('on'); xh.classList.remove('on'); }
-        hit.addEventListener('mousemove', show);
-        hit.addEventListener('touchstart', show, { passive: true });
-        hit.addEventListener('mouseleave', hide);
+          return html;
+        });
       }
 
-      var resizeTimer;
-      window.addEventListener('resize', function () {
-        clearTimeout(resizeTimer);
-        resizeTimer = setTimeout(function () { if (lastData) renderTrend(lastData, false); }, 150);
-      });
+      /* ---- Grafik di kartu Pencapaian Target ---- */
+      function renderTargetChart(d) {
+        var wrap = el('tgChartWrap');
+        var c = d.chart;
+        if (!c || !c.labels.length) { wrap.style.display = 'none'; return; }
+        wrap.style.display = '';
+        el('tgChartTitle').textContent = c.unit === 'Bulan'
+          ? 'Revenue vs target per bulan · AY ' + d.academicYear
+          : 'Revenue vs target per minggu · ' + monthLabel(d.month);
+        el('tgLegend').innerHTML =
+          '<span class="key">' + lineSwatch('--series-1') + 'Revenue</span>' +
+          '<span class="key">' + lineSwatch('--text-secondary', true) + 'Target</span>';
+        var box = el('tgChart');
+        if (!hasChartJs) { noChart(box, 'Grafik tidak dapat dimuat (library Chart.js gagal diunduh).'); return; }
+
+        var blue = function () { return cssVar('--series-1'); };
+        var titles = c.unit === 'Bulan'
+          ? (c.sublabels || c.labels)
+          : (d.options.weeks || []).map(function (w) { return 'Week ' + w.week + ' · ' + shortDate(w.start) + ' – ' + shortDate(w.end); });
+        var datasets = [
+          {
+            key: 'rev', label: 'Revenue', data: c.revenue,
+            borderColor: blue, pointBackgroundColor: blue, pointHoverBackgroundColor: blue,
+            backgroundColor: areaGradient('--series-1'), fill: 'origin', spanGaps: false,
+            // Titik terlihat karena jumlah titiknya sedikit; minggu terpilih diperbesar.
+            pointRadius: function (ctx) { return ctx.dataIndex === c.highlight ? 6 : 3; },
+            borderWidth: 2.5, order: 1
+          },
+          {
+            key: 'target', label: 'Target', data: c.target,
+            borderColor: function () { return cssVar('--text-secondary'); },
+            backgroundColor: 'transparent', fill: false, borderDash: [6, 5], borderWidth: 1.75,
+            pointRadius: 0, pointHoverRadius: 0, spanGaps: false, order: 0
+          }
+        ];
+        upsertChart('tg', box, c.labels, datasets, function (chart, i) {
+          var rev = c.revenue[i], tgt = c.target[i];
+          var html = '<div class="t-title">' + esc(titles[i] || c.labels[i]) + '</div>';
+          html += tipRow('Revenue', lineSwatch('--series-1'), rev == null ? 'belum berjalan' : esc(fmtRp.format(rev)));
+          html += tipRow('Target', lineSwatch('--text-secondary', true), tgt == null ? '–' : esc(fmtRp.format(tgt)));
+          if (rev != null && tgt) {
+            html += tipRow('Capaian', '', achievementHtml(rev / tgt));
+            html += tipRow('Gap', '', gapHtml(rev, tgt));
+          }
+          return html;
+        });
+      }
 
       ['from', 'to', 'academicYear', 'region', 'productType'].forEach(function (id) {
         el(id).addEventListener('change', load);
