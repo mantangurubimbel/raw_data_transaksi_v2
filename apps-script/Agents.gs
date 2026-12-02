@@ -15,6 +15,7 @@ var AGENT_HEADER = 'Agent Name';
 
 /** Dipanggil dari Dashboard.html. filters: {academicYear, region, branch, month} */
 function getAgentData(filters) {
+  requireSession_(filters); // Auth.gs
   var ss = SpreadsheetApp.openById(WEB_CONFIG.SPREADSHEET_ID);
   var src = readSource_(ss);
   var sheet = ss.getSheetByName(WEB_CONFIG.SHEET);

@@ -86,9 +86,26 @@ function onOpen() {
     .addToUi();
 }
 
+/**
+ * Kunci sekali pakai untuk dialog impor. Fungsi impor juga bisa dipanggil lewat google.script.run dari
+ * web app (yang berjalan sebagai pemilik), jadi impor hanya diizinkan dari dialog yang dibuka lewat menu
+ * spreadsheet (dialog menerima kunci ini; pengguna web app tidak).
+ */
+function issueDialogNonce_() {
+  var nonce = Utilities.getUuid();
+  CacheService.getScriptCache().put('dlg:' + nonce, '1', 6 * 3600);
+  return nonce;
+}
+function checkDialogNonce_(nonce) {
+  if (!nonce || !CacheService.getScriptCache().get('dlg:' + nonce)) {
+    throw new Error('Impor hanya bisa dijalankan dari menu di spreadsheet. Tutup dialog lalu buka lagi lewat menu.');
+  }
+}
+
 function showUploadDialog() {
   var html = HtmlService.createTemplateFromFile('Upload');
   html.columns = CONFIG.CSV_COLUMNS;
+  html.nonce = issueDialogNonce_();
   SpreadsheetApp.getUi().showModalDialog(
     html.evaluate().setWidth(520).setHeight(400),
     'Upload CSV ke Raw Txn'
@@ -104,7 +121,8 @@ function showUploadDialog() {
  *                           CONFIG.CSV_COLUMNS, semua bernilai string.
  * @param {string} fileName  Nama file, hanya untuk pesan ringkasan.
  */
-function importRawTxn(rows, fileName) {
+function importRawTxn(rows, fileName, nonce) {
+  checkDialogNonce_(nonce);
   if (!rows || !rows.length) throw new Error('CSV tidak berisi data.');
 
   var lock = LockService.getDocumentLock();

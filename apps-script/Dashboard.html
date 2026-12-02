@@ -127,7 +127,40 @@
       .nav-head[aria-expanded="false"] .chev { transform: rotate(180deg); }
       .nav-children { margin: 2px 0 4px 19px; padding-left: 12px; border-left: 1px solid var(--border); display: grid; gap: 2px; }
       .nav-head[aria-expanded="false"] + .nav-children { display: none; }
-      .sidebar-foot { border-top: 1px solid var(--border); padding: 10px 14px; display: flex; justify-content: flex-end; }
+      .sidebar-foot { border-top: 1px solid var(--border); padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+      .user-box { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+      .avatar { width: 34px; height: 34px; flex: none; border-radius: 50%; background: var(--accent-soft); color: var(--accent-text);
+        display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+      .user-meta { min-width: 0; line-height: 1.3; }
+      .user-name { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .user-email, .user-access { font-size: 11px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .link-btn.inline { padding: 0; font-size: 11px; }
+
+      /* Login */
+      body.locked .app, body.locked #progress { display: none; }
+      .auth-screen { display: none; min-height: 100vh; place-items: center; padding: 16px; }
+      body.locked .auth-screen { display: grid; }
+      .auth-card { width: 100%; max-width: 420px; background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px;
+        padding: 30px 26px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.06); animation: fadeUp .4s ease both; }
+      .auth-logo { margin: 0 auto 14px; width: 48px; height: 48px; }
+      .auth-card h1 { font-size: 21px; margin: 0 0 6px; }
+      .auth-step[hidden] { display: none; }
+      .auth-muted { color: var(--text-secondary); margin: 0 0 16px; font-size: 14px; }
+      .auth-muted .spin { vertical-align: -3px; margin-right: 6px; }
+      .auth-small { font-size: 12px; margin-top: 16px; }
+      .auth-input { width: 100%; height: 42px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px;
+        background: var(--surface-1); color: var(--text-primary); font: inherit; font-size: 15px; margin-bottom: 12px; }
+      .auth-input:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+      .auth-code { text-align: center; letter-spacing: 10px; font-size: 22px; font-weight: 700; }
+      .auth-btn { width: 100%; height: 42px; border: 0; border-radius: 8px; background: var(--accent); color: #fff;
+        font: inherit; font-weight: 600; cursor: pointer; }
+      .auth-btn:disabled { opacity: .6; cursor: default; }
+      .auth-msg { min-height: 20px; margin-top: 10px; font-size: 13px; color: var(--critical); }
+      .auth-msg.ok { color: var(--text-secondary); }
+      .auth-links { display: flex; justify-content: space-between; margin-top: 6px; }
+      .auth-denied { color: var(--critical); }
+      .auth-email-box { display: inline-block; padding: 8px 14px; border-radius: 8px; background: var(--surface-0);
+        border: 1px solid var(--border); font-weight: 600; word-break: break-all; margin-bottom: 16px; }
       .icon-btn {
         width: 36px; height: 36px; display: grid; place-items: center; border-radius: 8px; cursor: pointer;
         border: 1px solid var(--border); background: var(--surface-1); color: var(--text-secondary);
@@ -147,7 +180,9 @@
         .app.collapsed .nav-children { margin-left: 0; padding-left: 0; border-left: 0; }
         .app.collapsed .nav-head[aria-expanded="false"] + .nav-children { display: grid; }
         .app.collapsed .nav-head { margin-top: 10px; border-top: 1px solid var(--border); border-radius: 0; color: var(--text-secondary); pointer-events: none; }
-        .app.collapsed .sidebar-foot { justify-content: center; }
+        .app.collapsed .sidebar-foot { justify-content: center; flex-direction: column; }
+        .app.collapsed .user-meta { display: none; }
+        .app.collapsed .user-box { flex: none; }
         .app.collapsed #collapseBtn .ic { transform: scaleX(-1); }
       }
 
@@ -528,9 +563,9 @@
     </style>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
   </head>
-  <body>
+  <body class="locked">
     <div id="progress"></div>
-    <div id="spinner" class="spinner-badge on" role="status" aria-live="polite">
+    <div id="spinner" class="spinner-badge" role="status" aria-live="polite">
       <span class="spin" aria-hidden="true"></span><span>Memuat data…</span>
     </div>
 
@@ -566,6 +601,44 @@
         <symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M6 3h12M6 21h12"/><path d="M7 3c0 5 10 5 10 9s-10 4-10 9"/><path d="M17 3c0 5-10 5-10 9s10 4 10 9"/></symbol>
       </defs>
     </svg>
+
+    <!-- ============ Login (kode email) ============ -->
+    <div class="auth-screen" id="authScreen">
+      <div class="auth-card">
+        <div class="logo auth-logo">JT</div>
+        <div id="authChecking" class="auth-step">
+          <h1>Jawa Timur Dashboard</h1>
+          <p class="auth-muted"><span class="spin" aria-hidden="true"></span> Memeriksa sesi…</p>
+        </div>
+        <form id="authStepEmail" class="auth-step" hidden>
+          <h1>Masuk</h1>
+          <p class="auth-muted">Masukkan email Anda. Kami akan mengirim kode login 6 digit ke email tersebut.</p>
+          <input type="email" id="authEmail" class="auth-input" placeholder="nama@contoh.com" autocomplete="email" required>
+          <button type="submit" class="auth-btn" id="authSendBtn">Kirim kode</button>
+          <div class="auth-msg" id="authEmailMsg" role="alert"></div>
+        </form>
+        <form id="authStepCode" class="auth-step" hidden>
+          <h1>Masukkan kode</h1>
+          <p class="auth-muted">Kode dikirim ke <b id="authCodeEmail"></b>. Periksa juga folder spam.</p>
+          <input type="text" id="authCode" class="auth-input auth-code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}"
+                 autocomplete="one-time-code" placeholder="••••••" required>
+          <button type="submit" class="auth-btn" id="authVerifyBtn">Masuk</button>
+          <div class="auth-msg" id="authCodeMsg" role="alert"></div>
+          <div class="auth-links">
+            <button type="button" class="link-btn" id="authResend">Kirim ulang kode</button>
+            <button type="button" class="link-btn" id="authChange">Ganti email</button>
+          </div>
+        </form>
+        <div id="authDenied" class="auth-step" hidden>
+          <h1 class="auth-denied">Akses ditolak</h1>
+          <p class="auth-muted">Email berikut belum terdaftar sebagai pengguna Jawa Timur Dashboard:</p>
+          <div class="auth-email-box" id="authDeniedEmail"></div>
+          <button type="button" class="auth-btn" id="authOther">Gunakan email lain</button>
+          <p class="auth-muted auth-small">Jika seharusnya Anda memiliki akses, kirimkan email di atas kepada admin dashboard
+            agar didaftarkan di tab <b>User Access</b>.</p>
+        </div>
+      </div>
+    </div>
 
     <div class="app" id="app">
       <aside class="sidebar" id="sidebar" aria-label="Menu utama">
@@ -627,6 +700,15 @@
             <svg class="ic"><use href="#i-sliders"/></svg><span class="label">Settings</span></a>
         </nav>
         <div class="sidebar-foot">
+          <div class="user-box" id="userBox">
+            <div class="avatar" id="userAvatar"></div>
+            <div class="user-meta">
+              <div class="user-name" id="userName"></div>
+              <div class="user-email" id="userEmail"></div>
+              <div class="user-access" id="userAccess"></div>
+              <button type="button" class="link-btn inline" id="logoutBtn">Keluar</button>
+            </div>
+          </div>
           <button type="button" class="icon-btn" id="collapseBtn" title="Ciutkan menu" aria-label="Ciutkan menu"><svg class="ic"><use href="#i-collapse"/></svg></button>
         </div>
       </aside>
@@ -986,6 +1068,7 @@
       var initialLoad = true; // muat pertama: server memilih Academic Year default
 
       function load() {
+        if (!SESSION) { revenueStale = true; return; } // belum login
         var seq = ++requestSeq;
         var f = currentFilters();
         if (initialLoad) f.initial = true;
@@ -999,6 +1082,7 @@
             render(data);
           })
           .withFailureHandler(function (err) {
+            checkAuthError(err);
             spinner(-1);
             if (seq !== requestSeq) return;
             setLoading(false);
@@ -1007,7 +1091,7 @@
             el('content').innerHTML = msg;
             el('trend').innerHTML = '';
           })
-          .getDashboardData(f);
+          .getDashboardData(tok(f));
       }
 
       /* ---------------- Pencapaian target ---------------- */
@@ -1019,6 +1103,7 @@
       function shortDate(iso) { return Number(iso.substring(8, 10)) + ' ' + MONTHS_ID[Number(iso.substring(5, 7)) - 1]; }
 
       function loadTarget() {
+        if (!SESSION) return;
         var seq = ++targetSeq;
         el('targetCard').classList.add('tg-loading');
         spinner(1);
@@ -1030,6 +1115,7 @@
             renderTarget(d);
           })
           .withFailureHandler(function (err) {
+            checkAuthError(err);
             spinner(-1);
             if (seq !== targetSeq) return;
             el('targetCard').classList.remove('tg-loading');
@@ -1037,13 +1123,13 @@
             el('targetTables').innerHTML = '';
             el('tgChartWrap').style.display = 'none';
           })
-          .getTargetData({
+          .getTargetData(tok({
             academicYear: el('academicYear').value,
             region: el('region').value,
             mode: targetState.mode,
             month: targetState.month,
             week: targetState.week
-          });
+          }));
       }
 
       function achievementHtml(a) {
@@ -1802,6 +1888,7 @@
       var scShowAll = false;
 
       function loadStudents() {
+        if (!SESSION) { studentState.stale = true; return; }
         var seq = ++studentState.seq;
         studentState.stale = false;
         studentState.rendered = {};
@@ -1819,6 +1906,7 @@
             if (ROUTES[currentRoute] && ROUTES[currentRoute].extra === 'students') renderEsStudents();
           })
           .withFailureHandler(function (err) {
+            checkAuthError(err);
             spinner(-1);
             if (seq !== studentState.seq) return;
             el('wrap').classList.remove('st-loading');
@@ -1828,8 +1916,8 @@
               b.innerHTML = '<span class="down">' + esc((err && err.message) || err) + '</span>';
             });
           })
-          .getStudentData({ academicYear: el('academicYear').value, region: el('region').value, from: el('from').value, to: el('to').value,
-                            schoolBranch: el('scBranch').value });
+          .getStudentData(tok({ academicYear: el('academicYear').value, region: el('region').value, from: el('from').value, to: el('to').value,
+                            schoolBranch: el('scBranch').value }));
       }
 
       /** Tambahkan opsi yang belum ada ke dropdown (urut), tanpa mengubah pilihan. */
@@ -2283,6 +2371,7 @@
       ];
 
       function loadAgents() {
+        if (!SESSION) { agentState.stale = true; return; }
         var seq = ++agentState.seq;
         agentState.stale = false;
         el('wrap').classList.add('st-loading');
@@ -2296,16 +2385,17 @@
             if (currentRoute === 'agent-productivity') renderAgents();
           })
           .withFailureHandler(function (err) {
+            checkAuthError(err);
             spinner(-1);
             if (seq !== agentState.seq) return;
             el('wrap').classList.remove('st-loading');
             agentState.stale = true;
             el('agTable').innerHTML = '<div class="status error">' + esc((err && err.message) || err) + '</div>';
           })
-          .getAgentData({
+          .getAgentData(tok({
             academicYear: el('academicYear').value, region: el('region').value,
             branch: el('agBranch').value, month: el('agMonth').value
-          });
+          }));
       }
 
       function setSelectOptions(id, values, allLabel, current, labelFn) {
@@ -2401,6 +2491,183 @@
       el('agSearch').addEventListener('input', function () {
         clearTimeout(agSearchTimer);
         agSearchTimer = setTimeout(renderAgentTable, 150);
+      });
+
+      /* ---------------- Login dengan kode email (Auth.gs) ---------------- */
+      var SESSION = null;                 // { token, user: { email, name, label } }
+      var TOKEN_KEY = 'jt-dashboard-session';
+      var EMAIL_KEY = 'jt-dashboard-email';
+      var resendTimer = null;
+
+      /** Sertakan token sesi pada setiap permintaan data. */
+      function tok(o) { o = o || {}; o._token = SESSION ? SESSION.token : ''; return o; }
+
+      function authStep(id) {
+        ['authChecking', 'authStepEmail', 'authStepCode', 'authDenied'].forEach(function (x) { el(x).hidden = x !== id; });
+        document.body.classList.add('locked');
+        el('spinner').classList.remove('on');
+      }
+      function showLogin(msg) {
+        authStep('authStepEmail');
+        el('authEmail').value = el('authEmail').value || storeGet(EMAIL_KEY, '');
+        el('authEmailMsg').textContent = msg || '';
+        el('authEmailMsg').className = 'auth-msg';
+        setTimeout(function () { el('authEmail').focus(); }, 50);
+      }
+      function showDenied(email) {
+        authStep('authDenied');
+        el('authDeniedEmail').textContent = email || '(email tidak diketahui)';
+      }
+      function showCodeStep(email, info) {
+        authStep('authStepCode');
+        el('authCodeEmail').textContent = email;
+        el('authCode').value = '';
+        el('authCodeMsg').className = 'auth-msg ok';
+        el('authCodeMsg').textContent = info || '';
+        startResendCountdown(60);
+        setTimeout(function () { el('authCode').focus(); }, 50);
+      }
+      function startResendCountdown(sec) {
+        clearInterval(resendTimer);
+        var b = el('authResend'), left = sec;
+        b.disabled = true;
+        b.textContent = 'Kirim ulang kode (' + left + ')';
+        resendTimer = setInterval(function () {
+          left--;
+          if (left <= 0) { clearInterval(resendTimer); b.disabled = false; b.textContent = 'Kirim ulang kode'; }
+          else b.textContent = 'Kirim ulang kode (' + left + ')';
+        }, 1000);
+      }
+
+      /** Kesalahan sesi dari server berformat "AUTH:<alasan>|<email>|<pesan>". */
+      function checkAuthError(err) {
+        var m = /AUTH:(\w+)\|([^|]*)\|(.*)/.exec((err && err.message) || String(err));
+        if (!m) return false;
+        endSession();
+        if (m[1] === 'DENIED') showDenied(m[2]); else showLogin(m[3]);
+        return true;
+      }
+
+      function endSession() {
+        SESSION = null;
+        try { localStorage.removeItem(TOKEN_KEY); } catch (e) { /* abaikan */ }
+        // Bersihkan data & pilihan filter milik pengguna sebelumnya.
+        ['academicYear', 'region', 'productType', 'agBranch', 'agMonth', 'scBranch', 'scLevel'].forEach(function (id) {
+          var sel = el(id);
+          while (sel.options.length > 1) sel.remove(1);
+          sel.value = '';
+        });
+        ['from', 'to'].forEach(function (id) { el(id).value = ''; });
+        optionsLoaded = false;
+        studentState.data = null; studentState.stale = true;
+        agentState.data = null; agentState.stale = true;
+        targetState.month = ''; targetState.week = '';
+      }
+
+      function sendCode(email) {
+        var btn = el('authSendBtn');
+        btn.disabled = true;
+        el('authEmailMsg').className = 'auth-msg ok';
+        el('authEmailMsg').textContent = 'Mengirim kode…';
+        google.script.run
+          .withSuccessHandler(function (r) {
+            btn.disabled = false;
+            if (r.ok) { storeSet(EMAIL_KEY, r.email); showCodeStep(r.email, 'Kode berlaku ' + r.ttlMinutes + ' menit.'); return; }
+            if (r.reason === 'DENIED') { showDenied(r.email); return; }
+            if (r.reason === 'COOLDOWN') {
+              showCodeStep(r.email, 'Kode sudah dikirim. Tunggu sebentar sebelum meminta kode baru.');
+              return;
+            }
+            el('authEmailMsg').className = 'auth-msg';
+            el('authEmailMsg').textContent = r.reason === 'INVALID_EMAIL' ? 'Format email tidak valid.' : 'Gagal mengirim kode.';
+          })
+          .withFailureHandler(function (err) {
+            btn.disabled = false;
+            el('authEmailMsg').className = 'auth-msg';
+            el('authEmailMsg').textContent = 'Gagal mengirim kode: ' + ((err && err.message) || err);
+          })
+          .requestLoginCode(email);
+      }
+
+      function verifyCode() {
+        var code = el('authCode').value.replace(/\D/g, '');
+        if (code.length !== 6) { el('authCodeMsg').className = 'auth-msg'; el('authCodeMsg').textContent = 'Kode terdiri dari 6 angka.'; return; }
+        var btn = el('authVerifyBtn');
+        btn.disabled = true;
+        el('authCodeMsg').className = 'auth-msg ok';
+        el('authCodeMsg').textContent = 'Memeriksa kode…';
+        google.script.run
+          .withSuccessHandler(function (r) {
+            btn.disabled = false;
+            if (r.ok) { startApp(r.token, r.user); return; }
+            if (r.reason === 'DENIED') { showDenied(r.email); return; }
+            el('authCodeMsg').className = 'auth-msg';
+            el('authCodeMsg').textContent =
+              r.reason === 'WRONG' ? 'Kode salah. Sisa percobaan: ' + r.left + '.'
+              : r.reason === 'TOO_MANY' ? 'Terlalu banyak percobaan. Minta kode baru.'
+              : 'Kode sudah kedaluwarsa. Minta kode baru.';
+            if (r.reason !== 'WRONG') { clearInterval(resendTimer); el('authResend').disabled = false; el('authResend').textContent = 'Kirim ulang kode'; }
+          })
+          .withFailureHandler(function (err) {
+            btn.disabled = false;
+            el('authCodeMsg').className = 'auth-msg';
+            el('authCodeMsg').textContent = 'Gagal memeriksa kode: ' + ((err && err.message) || err);
+          })
+          .verifyLoginCode(el('authCodeEmail').textContent, code);
+      }
+
+      /** Login berhasil (atau sesi tersimpan masih berlaku): tampilkan dashboard dan muat data. */
+      function startApp(token, user) {
+        SESSION = { token: token, user: user };
+        storeSet(TOKEN_KEY, token);
+        var name = user.name || user.email;
+        el('userName').textContent = name;
+        el('userEmail').textContent = user.email;
+        el('userAccess').textContent = 'Akses: ' + (user.label || '–');
+        el('userBox').title = user.email + ' · Akses: ' + (user.label || '–');
+        var parts = name.split('@')[0].split(/[\s._-]+/).filter(Boolean);
+        el('userAvatar').textContent = ((parts[0] || '?').charAt(0) + (parts[1] || '').charAt(0)).toUpperCase();
+        document.body.classList.remove('locked');
+        studentState.stale = true;
+        agentState.stale = true;
+        revenueStale = false;
+        initialLoad = true;
+        load();
+        go(currentRoute || location.hash, false);
+      }
+
+      function authInit() {
+        var token = storeGet(TOKEN_KEY, '');
+        if (!token) { showLogin(); return; }
+        authStep('authChecking');
+        google.script.run
+          .withSuccessHandler(function (r) {
+            if (r.ok) { startApp(token, r.user); return; }
+            endSession();
+            if (r.reason === 'DENIED') showDenied(r.email); else showLogin();
+          })
+          .withFailureHandler(function () { showLogin('Tidak dapat memeriksa sesi. Silakan masuk kembali.'); })
+          .getSession(token);
+      }
+
+      el('authStepEmail').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var email = el('authEmail').value.trim();
+        if (email) sendCode(email);
+      });
+      el('authStepCode').addEventListener('submit', function (e) { e.preventDefault(); verifyCode(); });
+      el('authCode').addEventListener('input', function () {
+        this.value = this.value.replace(/\D/g, '').slice(0, 6);
+        if (this.value.length === 6) verifyCode();
+      });
+      el('authResend').addEventListener('click', function () { sendCode(el('authCodeEmail').textContent); });
+      el('authChange').addEventListener('click', function () { clearInterval(resendTimer); showLogin(); });
+      el('authOther').addEventListener('click', function () { el('authEmail').value = ''; showLogin(); });
+      el('logoutBtn').addEventListener('click', function () {
+        var t = SESSION && SESSION.token;
+        endSession();
+        if (t) google.script.run.logout(t);
+        showLogin('Anda telah keluar.');
       });
 
       /* ---------------- Navigasi: sidebar & halaman ---------------- */
@@ -2532,7 +2799,7 @@
         }
       })();
 
-      load();
+      authInit();
     </script>
   </body>
 </html>

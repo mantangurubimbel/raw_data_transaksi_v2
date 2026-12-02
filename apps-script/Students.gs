@@ -33,6 +33,7 @@ var STUDENT_CONFIG = {
 
 /** Dipanggil dari Dashboard.html. filters: {academicYear, region, from, to, schoolBranch} */
 function getStudentData(filters) {
+  requireSession_(filters); // Auth.gs
   var ss = SpreadsheetApp.openById(WEB_CONFIG.SPREADSHEET_ID);
   var tz = ss.getSpreadsheetTimeZone();
   var sheet = ss.getSheetByName(STUDENT_CONFIG.SHEET);
@@ -70,7 +71,11 @@ function getStudentData(filters) {
 
   filters = filters || {};
   filters.today = todayIso_(ss);
-  return buildStudents_(rows, readRegionMap_(ss), filters);
+  var regionMap = readRegionMap_(ss);
+  // Hak akses (Api.gs): hitungan hanya untuk branch yang diizinkan. Daftar lengkap tetap dipakai sebagai
+  // acuan "terdaftar di AY lalu / terdaftar lagi" (siswa yang pindah branch tetap terhitung loyal/renew).
+  var visible = rows.filter(function (r) { return allowsBranch_(r.branch, regionMap[r.branch]); });
+  return buildStudents_(visible, regionMap, filters, rows);
 }
 
 /** Peta Cluster -> Region dari "[Use] Raw Txn" (hanya 2 kolom yang dibaca). */
@@ -98,7 +103,8 @@ function readRegionMap_(ss) {
 /* Agregasi (pure, tanpa akses Spreadsheet)                            */
 /* ------------------------------------------------------------------ */
 
-function buildStudents_(rows, regionOf, filters) {
+function buildStudents_(rows, regionOf, filters, refRows) {
+  refRows = refRows || rows;
   var ayOpts = {};
   var ayMax = {}; // tanggal pendaftaran terakhir per AY
   var maxDate = '';
@@ -108,8 +114,8 @@ function buildStudents_(rows, regionOf, filters) {
     ayOpts[r.ay] = true;
     if (r.date && r.date > maxDate) maxDate = r.date;
     if (r.date && (!ayMax[r.ay] || r.date > ayMax[r.ay])) ayMax[r.ay] = r.date;
-    (fullSet[r.ay] || (fullSet[r.ay] = {}))[r.user] = true;
   });
+  refRows.forEach(function (r) { (fullSet[r.ay] || (fullSet[r.ay] = {}))[r.user] = true; });
   var ayList = Object.keys(ayOpts).sort();
   var regionOpts = {};
   rows.forEach(function (r) { if (r.region) regionOpts[r.region] = true; });
@@ -271,7 +277,7 @@ function buildStudents_(rows, regionOf, filters) {
   }
   // AY terpilih: renew dihitung dari pendaftaran AY ini dalam periode filter (semua region).
   var curAll = {};
-  rows.forEach(function (r) { if (r.ay === ay && inRange_(r.date, from, cutoff)) curAll[r.user] = true; });
+  refRows.forEach(function (r) { if (r.ay === ay && inRange_(r.date, from, cutoff)) curAll[r.user] = true; });
   var renewal = renewalOf(ay, curAll);
 
   // Riwayat semua AY (setahun penuh, region terfilter).

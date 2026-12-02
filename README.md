@@ -184,3 +184,46 @@ File: `apps-script/Agents.gs`. Sumber `[Use] Raw Txn` (butuh kolom `Agent Name`)
 - **Level** = jenjang (kolom `grade`) terbanyak di sekolah tersebut; bisa difilter lewat *School level*.
 - Hover/ketuk **NPSN**: rincian siswa per kelas (10/11/12 SMA + Gapyear, 7/8/9 SMP, …) untuk AY terpilih + 3 AY
   sebelumnya. Kelas di luar jenjang sekolah tetap ditampilkan sebagai kolom tambahan.
+
+---
+
+# Login & Hak Akses Pengguna (kode email)
+
+Tetap **satu web app** (project spreadsheet, *Execute as: Me*). Pengguna masuk dengan **kode 6 digit yang dikirim ke
+email**-nya, jadi semua domain bisa dipakai (ruangguru.com, ruangguru.id, brainacademy.id, gmail.com, …) tanpa layar izin
+Google dan tanpa akses ke spreadsheet. File: `apps-script/Auth.gs`.
+
+## Alur
+1. Pengguna membuka dashboard → mengetik email.
+2. Email terdaftar & aktif di tab **User Access** → kode 6 digit dikirim (berlaku 10 menit, maks. 5 kali salah,
+   kirim ulang setelah 60 detik). Email tidak terdaftar → layar **Akses ditolak** + email yang dipakai.
+3. Kode benar → dashboard terbuka; login diingat di browser itu.
+4. **Sesi sliding 30 hari tanpa batas maksimum**: setiap kali dashboard dipakai, masa berlaku dihitung ulang 30 hari.
+   Kode baru hanya diminta bila tidak dipakai 30 hari berturut-turut, menekan **Keluar**, atau ganti browser/perangkat.
+5. Setiap permintaan data memeriksa ulang tab **User Access** → mencabut akses (Aktif = FALSE / hapus baris) atau
+   mengubah branch berlaku ≤ 1 menit, walaupun sesi masih berlaku.
+
+## Tab `User Access`
+| Email | Akses | Nama | Aktif |
+|---|---|---|---|
+| budi@ruangguru.com | ALL | Budi | TRUE |
+| sari@brainacademy.id | Regional - Malang Raya | Sari | TRUE |
+| andi@gmail.com | Malang - Klojen | Andi | TRUE |
+| andi@gmail.com | Batu - Agus Salim | Andi | TRUE |
+
+- **Akses**: `ALL`, nama **Region**, atau nama **Branch** (Cluster); satu email boleh banyak baris; tidak peka huruf besar/kecil.
+- **Aktif** `FALSE` = akses dicabut (kosong dianggap aktif).
+- Semua data (revenue, target, siswa, agent, sekolah) disaring **di server** sesuai akses.
+
+## Keamanan tambahan
+- Fungsi impor (`importRawTxn`, `importMasterTarget`) hanya bisa dijalankan dari dialog yang dibuka lewat **menu
+  spreadsheet** (kunci sekali pakai), sehingga tidak bisa dipanggil dari web app.
+
+## Pemasangan
+1. Tambahkan file script **`Auth`** (`apps-script/Auth.gs`). Salin ulang: `WebApp.gs`, `Students.gs`, `Agents.gs`,
+   `Code.gs`, `TargetImport.gs`, serta file HTML `Dashboard`, `Upload`, `TargetUpload`.
+2. Di editor pilih fungsi **`authorizeOnce`** → **Run** → setujui izin (kirim email atas nama Anda).
+3. **Deploy → Manage deployments → Edit** → *Execute as*: **Me**, *Who has access*: **Anyone**
+   (login sudah ditangani kode email; pilih *Anyone with Google account* bila pengguna juga harus login Google) →
+   **New version** → Deploy.
+4. Kuota kirim email Google Workspace ± 1.500/hari (kode hanya dikirim saat login).

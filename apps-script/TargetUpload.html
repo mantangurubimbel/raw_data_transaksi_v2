@@ -29,6 +29,8 @@
     <div id="status"></div>
 
     <script>
+      var NONCE = <?!= JSON.stringify(nonce) ?>;
+
       function setStatus(msg, cls) {
         var el = document.getElementById('status');
         el.className = cls || '';
@@ -60,7 +62,7 @@
               btn.disabled = false;
               setStatus((err && err.message) || String(err), 'error');
             })
-            .importMasterTarget(table, file.name);
+            .importMasterTarget(table, file.name, NONCE);
         };
         reader.readAsText(file, 'UTF-8');
       }

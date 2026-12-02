@@ -19,6 +19,7 @@ var MASTER_HEADERS = ['Branch', 'Bulan', 'Target Bulanan', 'Target W1', 'Target 
 function showTargetImportDialog() {
   var html = HtmlService.createTemplateFromFile('TargetUpload');
   html.headers = MASTER_HEADERS;
+  html.nonce = issueDialogNonce_(); // Code.gs
   SpreadsheetApp.getUi().showModalDialog(
     html.evaluate().setWidth(560).setHeight(440),
     'Import Master Target (CSV)'
@@ -30,7 +31,8 @@ function showTargetImportDialog() {
  * @param {string[][]} table  isi CSV termasuk baris header
  * @param {string} fileName
  */
-function importMasterTarget(table, fileName) {
+function importMasterTarget(table, fileName, nonce) {
+  checkDialogNonce_(nonce);
   var lock = LockService.getDocumentLock();
   if (!lock.tryLock(30000)) throw new Error('Sedang ada proses lain. Coba lagi sebentar.');
   try {

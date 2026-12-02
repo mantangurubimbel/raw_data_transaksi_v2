@@ -35,7 +35,7 @@ var WEB_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep',
 function doGet() {
   return HtmlService.createTemplateFromFile('Dashboard')
     .evaluate()
-    .setTitle('Revenue per Branch')
+    .setTitle('Jawa Timur Dashboard')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
@@ -45,11 +45,12 @@ function doGet() {
  *        from/to format yyyy-mm-dd (inklusif). String kosong = semua.
  */
 function getDashboardData(filters) {
+  requireSession_(filters); // Auth.gs: login + hak akses branch
   var ss = SpreadsheetApp.openById(WEB_CONFIG.SPREADSHEET_ID);
   var src = readSource_(ss);
   var targets = null;
   try {
-    targets = readTargetTables_(ss);
+    targets = filterTargetsByAccess_(readTargetTables_(ss), readRegionMap_(ss));
   } catch (e) {
     targets = null; // tabel target bermasalah: dashboard tetap jalan tanpa garis target
   }
@@ -64,12 +65,13 @@ function getDashboardData(filters) {
  *        mode: 'annual' | 'month' | 'week'. Nilai kosong = default (periode berjalan).
  */
 function getTargetData(filters) {
+  requireSession_(filters);
   var ss = SpreadsheetApp.openById(WEB_CONFIG.SPREADSHEET_ID);
   var src = readSource_(ss);
   var norm = normalizeRows_(src.values, src.col, ss.getSpreadsheetTimeZone());
   filters = filters || {};
   filters.today = todayIso_(ss);
-  return buildTargetSection_(norm, readTargetTables_(ss), filters);
+  return buildTargetSection_(norm, filterTargetsByAccess_(readTargetTables_(ss), readRegionMap_(ss)), filters);
 }
 
 function readSource_(ss) {
@@ -78,10 +80,13 @@ function readSource_(ss) {
   var lastRow = sheet.getLastRow();
   var lastCol = sheet.getLastColumn();
   var header = sheet.getRange(1, 1, 1, lastCol).getDisplayValues()[0];
-  return {
-    col: resolveColumns_(header),
-    values: lastRow >= 2 ? sheet.getRange(2, 1, lastRow - 1, lastCol).getValues() : []
-  };
+  var col = resolveColumns_(header);
+  var values = lastRow >= 2 ? sheet.getRange(2, 1, lastRow - 1, lastCol).getValues() : [];
+  // Hak akses pengguna (Api.gs): hanya baris branch yang diizinkan.
+  if (typeof ACCESS_ !== 'undefined' && ACCESS_ && !ACCESS_.all) {
+    values = values.filter(function (v) { return allowsBranch_(String(v[col.branch]).trim(), String(v[col.region]).trim()); });
+  }
+  return { col: col, values: values };
 }
 
 /** Cari index kolom berdasarkan nama header (case-insensitive). */

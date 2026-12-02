@@ -24,6 +24,7 @@
 
     <script>
       var COLUMNS = <?!= JSON.stringify(columns) ?>;
+      var NONCE = <?!= JSON.stringify(nonce) ?>;
 
       function setStatus(msg, cls) {
         var el = document.getElementById('status');
@@ -73,7 +74,7 @@
               btn.disabled = false;
               setStatus((err && err.message) || String(err), 'error');
             })
-            .importRawTxn(rows, file.name);
+            .importRawTxn(rows, file.name, NONCE);
         };
         reader.readAsText(file, 'UTF-8');
       }
