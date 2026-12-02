@@ -250,6 +250,7 @@
       }
       .pv-table .pv-total { font-weight: 700; color: var(--accent-text); border-right: 1px solid var(--border); }
       .pv-table td.nil { color: var(--text-secondary); opacity: .6; }
+      .pv-table th.pv-extra { font-style: italic; color: var(--text-secondary); }
       .pv-table tbody tr:hover td { background: var(--hover); }
       .pv-table tfoot td { font-weight: 700; border-top: 1px solid var(--border); border-bottom: 0; }
 
@@ -2432,7 +2433,9 @@
           return v ? '<td title="' + esc(fmtRp.format(v)) + '">' + esc(fmtCompact1.format(v)) + '</td>' : '<td class="nil">–</td>';
         }
         var html = '<div class="wk-scroll pv-scroll"><table class="pv-table"><thead><tr><th>Branch</th><th class="pv-total">Total Retail</th>' +
-          d.products.map(function (pr) { return '<th title="' + esc(pr.key) + '">' + esc(pr.key) + '</th>'; }).join('') + '</tr></thead><tbody>';
+          d.products.map(function (pr) {
+            return '<th' + (pr.unmapped ? ' class="pv-extra" title="Belum termasuk daftar kolom produk"' : ' title="' + esc(pr.key) + '"') + '>' + esc(pr.key) + '</th>';
+          }).join('') + '</tr></thead><tbody>';
         d.branches.forEach(function (b, i) {
           html += '<tr class="fade-up" style="animation-delay:' + Math.min(i * 20, 400) + 'ms"><td>' + esc(b.branch) + '</td>' +
             '<td class="pv-total" title="' + esc(fmtRp.format(b.total)) + '">' + esc(fmtCompact1.format(b.total)) + '</td>' +
@@ -2442,7 +2445,8 @@
           d.products.map(function (pr) { return '<td title="' + esc(fmtRp.format(pr.total)) + '">' + esc(fmtCompact1.format(pr.total)) + '</td>'; }).join('') +
           '</tr></tfoot></table></div>' +
           '<div class="note">Retail revenue = Payment Category selain BULK_BUYING. Angka dalam rupiah (jt = juta, M = miliar); arahkan kursor ke sel untuk nilai lengkap. ' +
-          'Kolom produk diurutkan dari total terbesar; baris branch dari Total Retail terbesar.</div>';
+          'Others = Others + Roboguru + Kalananti. Baris branch diurutkan dari Total Retail terbesar.' +
+          (d.products.some(function (pr) { return pr.unmapped; }) ? ' Kolom bergaris miring di kanan = New Product Type yang belum masuk daftar kolom produk.' : '') + '</div>';
         el('ppTable').innerHTML = html;
       }
 
