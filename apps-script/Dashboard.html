@@ -657,7 +657,7 @@
             <div class="kpi"><div class="label">Siswa BAC</div><div class="value" id="sgStudents">–</div><div class="delta" id="sgStudentsDelta"></div></div>
             <div class="kpi"><div class="label">Siswa Baru</div><div class="value" id="sgNew">–</div><div class="delta" id="sgNewDelta"></div></div>
             <div class="kpi"><div class="label">Siswa Loyal</div><div class="value" id="sgLoyal">–</div><div class="delta" id="sgLoyalDelta"></div></div>
-            <div class="kpi"><div class="label">Retensi dari AY lalu</div><div class="value" id="sgRetention">–</div><div class="delta" id="sgRetentionNote"></div></div>
+            <div class="kpi"><div class="label">Renewal Rate</div><div class="value" id="sgRetention">–</div><div class="delta" id="sgRetentionNote"></div></div>
           </div>
           <div class="card dim">
             <div class="card-head">
@@ -685,7 +685,7 @@
             <div class="kpi"><div class="label">Siswa Loyal</div><div class="value" id="lyLoyal">–</div><div class="delta" id="lyLoyalDelta"></div></div>
             <div class="kpi"><div class="label">Siswa Baru</div><div class="value" id="lyNew">–</div><div class="delta" id="lyNewDelta"></div></div>
             <div class="kpi"><div class="label">% Loyal</div><div class="value" id="lyShare">–</div><div class="delta" id="lyShareDelta"></div></div>
-            <div class="kpi"><div class="label">Retensi dari AY lalu</div><div class="value" id="lyRetention">–</div><div class="delta" id="lyRetentionNote"></div></div>
+            <div class="kpi"><div class="label">Renewal Rate</div><div class="value" id="lyRetention">–</div><div class="delta" id="lyRetentionNote"></div></div>
           </div>
           <div class="duo">
             <div class="card dim">
@@ -1733,6 +1733,16 @@
         else if (route === 'school-bac') renderSchools(d);
       }
 
+      /** KPI Renewal Rate = Renew ÷ Renewal Leads (siswa AY lalu non 12 SMA & non Gapyear). */
+      function setRenewalKpi(valueId, noteId, d) {
+        var rn = d.renewal || {};
+        var rate = rn.hasPrev ? rn.rate : null;
+        countTo(el(valueId), rate || 0, function (x) { return rate === null || rate === undefined ? '–' : fmtPct.format(x); });
+        el(noteId).textContent = rn.hasPrev && rn.leads
+          ? fmtInt.format(rn.renew) + ' renew dari ' + fmtInt.format(rn.leads) + ' renewal leads ' + d.prevAcademicYear
+          : 'Data ' + d.prevAcademicYear + ' tidak tersedia';
+      }
+
       function setInt(id, v) { countTo(el(id), v || 0, function (x) { return v === null || v === undefined ? '–' : fmtInt.format(Math.round(x)); }); }
 
       /* ---- Student Growth ---- */
@@ -1744,8 +1754,7 @@
         el('sgNewDelta').innerHTML = d.hasPrev && k.prevNew !== null ? ratioHtml(k.newStudents, k.prevNew) + ' vs ' + esc(prevAy) + ' (' + fmtInt.format(k.prevNew) + ')' : '';
         setInt('sgLoyal', k.loyal);
         el('sgLoyalDelta').innerHTML = pctOrDash(k.loyalShare) + ' dari siswa' + (d.hasPrev && k.prevLoyal !== null ? ' · ' + ratioHtml(k.loyal, k.prevLoyal) + ' vs ' + esc(prevAy) : '');
-        countTo(el('sgRetention'), k.retention || 0, function (x) { return k.retention === null ? '–' : fmtPct.format(x); });
-        el('sgRetentionNote').textContent = k.prevFullStudents ? fmtInt.format(k.returning) + ' dari ' + fmtInt.format(k.prevFullStudents) + ' siswa ' + prevAy + ' kembali' : '';
+        setRenewalKpi('sgRetention', 'sgRetentionNote', d);
         ['sgStudentsDelta', 'sgNewDelta', 'sgLoyalDelta', 'sgRetentionNote'].forEach(function (id) { replay(el(id), 'fade-in'); });
 
         renderSgChart(d);
@@ -1823,8 +1832,7 @@
         el('lyNewDelta').innerHTML = d.hasPrev && k.prevNew !== null ? ratioHtml(k.newStudents, k.prevNew) + ' vs ' + esc(prevAy) + ' (' + fmtInt.format(k.prevNew) + ')' : '';
         countTo(el('lyShare'), k.loyalShare || 0, function (x) { return k.loyalShare === null ? '–' : fmtPct.format(x); });
         el('lyShareDelta').textContent = d.hasPrev && k.prevLoyalShare !== null ? prevAy + ' periode sama: ' + fmtPct.format(k.prevLoyalShare) : '';
-        countTo(el('lyRetention'), k.retention || 0, function (x) { return k.retention === null ? '–' : fmtPct.format(x); });
-        el('lyRetentionNote').textContent = k.prevFullStudents ? fmtInt.format(k.returning) + ' dari ' + fmtInt.format(k.prevFullStudents) + ' siswa ' + prevAy + ' kembali' : '';
+        setRenewalKpi('lyRetention', 'lyRetentionNote', d);
 
         // Pie Loyal vs Baru
         var parts = [{ name: 'Loyal', value: k.loyal, v: LOYAL_VAR }, { name: 'Baru', value: k.newStudents, v: NEW_VAR }];
