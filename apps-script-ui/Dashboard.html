@@ -127,7 +127,14 @@
       .nav-head[aria-expanded="false"] .chev { transform: rotate(180deg); }
       .nav-children { margin: 2px 0 4px 19px; padding-left: 12px; border-left: 1px solid var(--border); display: grid; gap: 2px; }
       .nav-head[aria-expanded="false"] + .nav-children { display: none; }
-      .sidebar-foot { border-top: 1px solid var(--border); padding: 10px 14px; display: flex; justify-content: flex-end; }
+      .sidebar-foot { border-top: 1px solid var(--border); padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+      .user-box { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+      .avatar { width: 34px; height: 34px; flex: none; border-radius: 50%; background: var(--accent-soft); color: var(--accent-text);
+        display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+      .user-meta { min-width: 0; line-height: 1.3; }
+      .user-name { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .user-email, .user-access { font-size: 11px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .user-access a { color: var(--accent-text); }
       .icon-btn {
         width: 36px; height: 36px; display: grid; place-items: center; border-radius: 8px; cursor: pointer;
         border: 1px solid var(--border); background: var(--surface-1); color: var(--text-secondary);
@@ -147,7 +154,9 @@
         .app.collapsed .nav-children { margin-left: 0; padding-left: 0; border-left: 0; }
         .app.collapsed .nav-head[aria-expanded="false"] + .nav-children { display: grid; }
         .app.collapsed .nav-head { margin-top: 10px; border-top: 1px solid var(--border); border-radius: 0; color: var(--text-secondary); pointer-events: none; }
-        .app.collapsed .sidebar-foot { justify-content: center; }
+        .app.collapsed .sidebar-foot { justify-content: center; flex-direction: column; }
+        .app.collapsed .user-meta { display: none; }
+        .app.collapsed .user-box { flex: none; }
         .app.collapsed #collapseBtn .ic { transform: scaleX(-1); }
       }
 
@@ -627,6 +636,14 @@
             <svg class="ic"><use href="#i-sliders"/></svg><span class="label">Settings</span></a>
         </nav>
         <div class="sidebar-foot">
+          <div class="user-box" title="<?= user.email ?> · Akses: <?= user.label ?>">
+            <div class="avatar" id="userAvatar"></div>
+            <div class="user-meta">
+              <div class="user-name"><?= user.name || user.email ?></div>
+              <div class="user-email"><?= user.email ?></div>
+              <div class="user-access">Akses: <?= user.label ?> · <a href="<?= switchUrl ?>">Ganti akun</a></div>
+            </div>
+          </div>
           <button type="button" class="icon-btn" id="collapseBtn" title="Ciutkan menu" aria-label="Ciutkan menu"><svg class="ic"><use href="#i-collapse"/></svg></button>
         </div>
       </aside>
@@ -2402,6 +2419,14 @@
         clearTimeout(agSearchTimer);
         agSearchTimer = setTimeout(renderAgentTable, 150);
       });
+
+      /* ---------------- Pengguna yang login ---------------- */
+      (function initUser() {
+        var name = document.querySelector('.user-name');
+        var t = name ? name.textContent.trim() : '';
+        var parts = t.split('@')[0].split(/[\s._-]+/).filter(Boolean);
+        el('userAvatar').textContent = ((parts[0] || '?').charAt(0) + (parts[1] || '').charAt(0)).toUpperCase();
+      })();
 
       /* ---------------- Navigasi: sidebar & halaman ---------------- */
       // Halaman yang belum dibuat memakai template "Segera hadir" beserta rencana isinya.
