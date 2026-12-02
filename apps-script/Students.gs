@@ -1,0 +1,284 @@
+/**
+ * Data siswa (Students Overview & School Partner › By BAC Students).
+ *
+ * Sumber: tab "Raw User" — 1 baris = 1 siswa BAC per Academic Year.
+ *   Kolom (dicari berdasarkan nama header): nis, payment_date, academic_year, User ID,
+ *   branch, class, grade, npsn, school_name.
+ * Region diambil dari pasangan Cluster -> Region di "[Use] Raw Txn" (branch = Cluster).
+ *
+ * Definisi:
+ *   - Siswa      = User ID unik dalam satu Academic Year.
+ *   - Loyal      = User ID juga terdaftar di Academic Year sebelumnya (di branch mana pun).
+ *   - Baru       = selain Loyal.
+ *   - Retensi    = siswa AY lalu yang terdaftar lagi di AY ini ÷ siswa AY lalu.
+ *   - Periode sama tahun lalu: payment_date digeser 1 tahun (seperti perbandingan revenue).
+ */
+
+var STUDENT_CONFIG = {
+  SHEET: 'Raw User',
+  HEADERS: {
+    date: 'payment_date',
+    academicYear: 'academic_year',
+    user: 'User ID',
+    branch: 'branch',
+    grade: 'grade',
+    npsn: 'npsn',
+    school: 'school_name'
+  }
+};
+
+/** Dipanggil dari Dashboard.html. filters: {academicYear, region, from, to} */
+function getStudentData(filters) {
+  var ss = SpreadsheetApp.openById(WEB_CONFIG.SPREADSHEET_ID);
+  var tz = ss.getSpreadsheetTimeZone();
+  var sheet = ss.getSheetByName(STUDENT_CONFIG.SHEET);
+  if (!sheet) throw new Error('Sheet "' + STUDENT_CONFIG.SHEET + '" tidak ditemukan.');
+  var lastRow = sheet.getLastRow();
+  var lastCol = sheet.getLastColumn();
+  var header = sheet.getRange(1, 1, 1, lastCol).getDisplayValues()[0]
+    .map(function (h) { return String(h).trim().toLowerCase(); });
+  var col = {};
+  var missing = [];
+  Object.keys(STUDENT_CONFIG.HEADERS).forEach(function (k) {
+    col[k] = header.indexOf(STUDENT_CONFIG.HEADERS[k].toLowerCase());
+    if (col[k] < 0) missing.push(STUDENT_CONFIG.HEADERS[k]);
+  });
+  if (missing.length) throw new Error('Kolom tidak ditemukan di "' + STUDENT_CONFIG.SHEET + '": ' + missing.join(', '));
+  var values = lastRow >= 2 ? sheet.getRange(2, 1, lastRow - 1, lastCol).getValues() : [];
+
+  var cache = {};
+  var rows = [];
+  values.forEach(function (v) {
+    var user = String(v[col.user]).trim();
+    var ay = String(v[col.academicYear]).trim();
+    if (!user || !ay) return;
+    rows.push({
+      user: user,
+      ay: ay,
+      date: toIsoDate_(v[col.date], tz, cache),
+      branch: String(v[col.branch]).trim(),
+      grade: String(v[col.grade]).trim(),
+      npsn: String(v[col.npsn]).trim(),
+      school: String(v[col.school]).trim()
+    });
+  });
+
+  filters = filters || {};
+  filters.today = todayIso_(ss);
+  return buildStudents_(rows, readRegionMap_(ss), filters);
+}
+
+/** Peta Cluster -> Region dari "[Use] Raw Txn" (hanya 2 kolom yang dibaca). */
+function readRegionMap_(ss) {
+  var sheet = ss.getSheetByName(WEB_CONFIG.SHEET);
+  if (!sheet || sheet.getLastRow() < 2) return {};
+  var lastCol = sheet.getLastColumn();
+  var header = sheet.getRange(1, 1, 1, lastCol).getDisplayValues()[0]
+    .map(function (h) { return String(h).trim().toLowerCase(); });
+  var cb = header.indexOf(WEB_CONFIG.HEADERS.branch.toLowerCase());
+  var cr = header.indexOf(WEB_CONFIG.HEADERS.region.toLowerCase());
+  if (cb < 0 || cr < 0) return {};
+  var n = sheet.getLastRow() - 1;
+  var b = sheet.getRange(2, cb + 1, n, 1).getDisplayValues();
+  var r = sheet.getRange(2, cr + 1, n, 1).getDisplayValues();
+  var map = {};
+  for (var i = 0; i < n; i++) {
+    var k = String(b[i][0]).trim(), v = String(r[i][0]).trim();
+    if (k && v) map[k] = v;
+  }
+  return map;
+}
+
+/* ------------------------------------------------------------------ */
+/* Agregasi (pure, tanpa akses Spreadsheet)                            */
+/* ------------------------------------------------------------------ */
+
+function buildStudents_(rows, regionOf, filters) {
+  var ayOpts = {};
+  var ayMax = {}; // tanggal pendaftaran terakhir per AY
+  var maxDate = '';
+  var fullSet = {}; // AY -> { user: true } (semua branch, tanpa batas tanggal)
+  rows.forEach(function (r) {
+    r.region = regionOf[r.branch] || '';
+    ayOpts[r.ay] = true;
+    if (r.date && r.date > maxDate) maxDate = r.date;
+    if (r.date && (!ayMax[r.ay] || r.date > ayMax[r.ay])) ayMax[r.ay] = r.date;
+    (fullSet[r.ay] || (fullSet[r.ay] = {}))[r.user] = true;
+  });
+  var ayList = Object.keys(ayOpts).sort();
+  var regionOpts = {};
+  rows.forEach(function (r) { if (r.region) regionOpts[r.region] = true; });
+
+  var ay = filters.academicYear && ayOpts[filters.academicYear] ? filters.academicYear
+    : defaultAcademicYear_(filters.today, ayOpts);
+  var ayFallback = !!filters.academicYear && !ayOpts[filters.academicYear];
+  var prevAy = previousAcademicYear_(ay);
+  var prevPrevAy = previousAcademicYear_(prevAy);
+  var rg = filters.region || '';
+  var from = filters.from || '';
+  // Tanpa filter "Sampai tanggal": batas = pendaftaran terakhir AY tersebut
+  // (AY yang sudah selesai dihitung setahun penuh; AY berjalan s/d data terakhir).
+  var cutoff = filters.to || ayMax[ay] || maxDate;
+  var complete = !filters.to && !!ayMax[ay] && ayMax[ay] < maxDate;
+  var prevFrom = from ? shiftYear_(from, -1) : '';
+  var prevCutoff = cutoff ? shiftYear_(cutoff, -1) : '';
+  var hasPrev = !!ayOpts[prevAy];
+
+  var inRegion = function (r) { return !rg || r.region === rg; };
+  var cur = {}, prev = {};
+  rows.forEach(function (r) {
+    if (!inRegion(r)) return;
+    if (r.ay === ay && inRange_(r.date, from, cutoff)) { if (!cur[r.user]) cur[r.user] = r; }
+    else if (hasPrev && r.ay === prevAy && inRange_(r.date, prevFrom, prevCutoff)) { if (!prev[r.user]) prev[r.user] = r; }
+  });
+
+  var prevFull = fullSet[prevAy] || {};
+  var prevPrevFull = fullSet[prevPrevAy] || {};
+  function isLoyal(user, refSet) { return Object.prototype.hasOwnProperty.call(refSet, user); }
+
+  // Siswa AY lalu (setahun penuh, region terfilter) untuk retensi.
+  var prevFullRegion = {};
+  rows.forEach(function (r) { if (r.ay === prevAy && inRegion(r)) prevFullRegion[r.user] = true; });
+
+  var curUsers = Object.keys(cur), prevUsers = Object.keys(prev);
+  var curLoyal = curUsers.filter(function (u) { return isLoyal(u, prevFull); }).length;
+  var prevLoyal = prevUsers.filter(function (u) { return isLoyal(u, prevPrevFull); }).length;
+  var prevFullCount = Object.keys(prevFullRegion).length;
+  var returning = Object.keys(prevFullRegion).filter(function (u) { return Object.prototype.hasOwnProperty.call(cur, u); }).length;
+
+  var kpi = {
+    students: curUsers.length,
+    prevStudents: hasPrev ? prevUsers.length : null,
+    loyal: curLoyal,
+    newStudents: curUsers.length - curLoyal,
+    loyalShare: curUsers.length ? curLoyal / curUsers.length : null,
+    prevLoyal: hasPrev ? prevLoyal : null,
+    prevNew: hasPrev ? prevUsers.length - prevLoyal : null,
+    prevLoyalShare: hasPrev && prevUsers.length ? prevLoyal / prevUsers.length : null,
+    retention: prevFullCount ? returning / prevFullCount : null,
+    returning: returning,
+    prevFullStudents: prevFullCount,
+    prevHasHistory: !!ayOpts[prevPrevAy]
+  };
+
+  // Pendaftaran per bulan (payment_date), disejajarkan terhadap Juli awal AY.
+  var startCur = academicYearStart_(ay), startPrev = academicYearStart_(prevAy);
+  function offset(r, start) {
+    if (!r.date || start === null) return null;
+    return (Number(r.date.substring(0, 4)) - start) * 12 + (Number(r.date.substring(5, 7)) - 1) - 6;
+  }
+  var mCur = {}, mPrev = {};
+  curUsers.forEach(function (u) { var o = offset(cur[u], startCur); if (o !== null) mCur[o] = (mCur[o] || 0) + 1; });
+  prevUsers.forEach(function (u) { var o = offset(prev[u], startPrev); if (o !== null) mPrev[o] = (mPrev[o] || 0) + 1; });
+  var offs = Object.keys(mCur).concat(Object.keys(mPrev)).map(Number);
+  var monthly = { labels: [], prevLabels: [], current: [], previous: [], cumCurrent: [], cumPrevious: [] };
+  if (offs.length && startCur !== null) {
+    var lo = Math.min.apply(null, offs), hi = Math.max.apply(null, offs);
+    var cutOff = cutoff ? (Number(cutoff.substring(0, 4)) - startCur) * 12 + Number(cutoff.substring(5, 7)) - 1 - 6 : hi;
+    var cc = 0, cp = 0;
+    for (var o = lo; o <= hi; o++) {
+      var m = ((o + 6) % 12 + 12) % 12;
+      var y = startCur + Math.floor((o + 6) / 12);
+      monthly.labels.push(WEB_MONTHS[m] + ' ' + String(y).substring(2));
+      monthly.prevLabels.push(WEB_MONTHS[m] + ' ' + String(y - 1).substring(2));
+      var future = o > cutOff;
+      cc += mCur[o] || 0;
+      cp += mPrev[o] || 0;
+      monthly.current.push(future ? null : (mCur[o] || 0));
+      monthly.cumCurrent.push(future ? null : cc);
+      monthly.previous.push(hasPrev ? (mPrev[o] || 0) : null);
+      monthly.cumPrevious.push(hasPrev ? cp : null);
+    }
+  }
+
+  // Per branch & region.
+  function group(keyFn) {
+    var g = {};
+    function slot(k) { return g[k] || (g[k] = { key: k, students: 0, prevStudents: 0, loyal: 0, newStudents: 0 }); }
+    curUsers.forEach(function (u) {
+      var s = slot(keyFn(cur[u]));
+      s.students++;
+      if (isLoyal(u, prevFull)) s.loyal++; else s.newStudents++;
+    });
+    prevUsers.forEach(function (u) { slot(keyFn(prev[u])).prevStudents++; });
+    return Object.keys(g).map(function (k) {
+      var s = g[k];
+      s.loyalShare = s.students ? s.loyal / s.students : null;
+      return s;
+    }).sort(function (a, b) { return b.students - a.students || a.key.localeCompare(b.key); });
+  }
+  var branches = group(function (r) { return r.branch || '(tanpa branch)'; });
+  branches.forEach(function (b) { b.region = regionOf[b.key] || ''; });
+  var regions = group(function (r) { return r.region || '(tanpa region)'; });
+
+  // Riwayat semua AY (setahun penuh, region terfilter).
+  var history = ayList.map(function (a) {
+    var set = {};
+    rows.forEach(function (r) { if (r.ay === a && inRegion(r)) set[r.user] = true; });
+    var users = Object.keys(set);
+    var pAy = previousAcademicYear_(a);
+    var pSet = fullSet[pAy];
+    var loyal = pSet ? users.filter(function (u) { return isLoyal(u, pSet); }).length : null;
+    var pRegion = {};
+    if (pSet) rows.forEach(function (r) { if (r.ay === pAy && inRegion(r)) pRegion[r.user] = true; });
+    var pCount = Object.keys(pRegion).length;
+    var back = pCount ? Object.keys(pRegion).filter(function (u) { return Object.prototype.hasOwnProperty.call(set, u); }).length : 0;
+    return {
+      ay: a, students: users.length,
+      loyal: loyal, newStudents: loyal === null ? null : users.length - loyal,
+      loyalShare: loyal === null || !users.length ? null : loyal / users.length,
+      retention: pCount ? back / pCount : null,
+      hasPrev: !!pSet
+    };
+  });
+
+  // Sekolah (By BAC Students).
+  var sch = {};
+  function schoolKey(r) { return r.npsn || ('nama:' + (r.school || '')); }
+  curUsers.forEach(function (u) {
+    var r = cur[u];
+    var k = schoolKey(r);
+    var s = sch[k] || (sch[k] = { npsn: r.npsn, school: r.school || '(tanpa sekolah)', students: 0, prevStudents: 0, loyal: 0, grades: {}, branches: {} });
+    s.students++;
+    if (isLoyal(u, prevFull)) s.loyal++;
+    var gr = r.grade || 'Lainnya';
+    s.grades[gr] = (s.grades[gr] || 0) + 1;
+    s.branches[r.branch] = (s.branches[r.branch] || 0) + 1;
+  });
+  prevUsers.forEach(function (u) {
+    var r = prev[u];
+    var k = schoolKey(r);
+    var s = sch[k] || (sch[k] = { npsn: r.npsn, school: r.school || '(tanpa sekolah)', students: 0, prevStudents: 0, loyal: 0, grades: {}, branches: {} });
+    s.prevStudents++;
+    s.prevBranches = s.prevBranches || {};
+    s.prevBranches[r.branch] = (s.prevBranches[r.branch] || 0) + 1;
+  });
+  var schools = Object.keys(sch).map(function (k) {
+    var s = sch[k];
+    var bs = Object.keys(s.branches).length ? s.branches : (s.prevBranches || {});
+    var topBranch = Object.keys(bs).sort(function (a, b) { return bs[b] - bs[a]; })[0] || '';
+    return {
+      npsn: s.npsn, school: s.school, students: s.students, prevStudents: s.prevStudents, loyal: s.loyal,
+      sma: s.grades.SMA || 0, smp: s.grades.SMP || 0, sd: s.grades.SD || 0,
+      other: s.students - (s.grades.SMA || 0) - (s.grades.SMP || 0) - (s.grades.SD || 0),
+      branch: topBranch, branchCount: Object.keys(bs).length
+    };
+  }).sort(function (a, b) { return b.students - a.students || b.prevStudents - a.prevStudents || a.school.localeCompare(b.school); });
+
+  return {
+    academicYear: ay,
+    ayFallback: ayFallback,
+    prevAcademicYear: prevAy,
+    hasPrev: hasPrev,
+    region: rg,
+    period: { from: from, to: cutoff, toIsLatestData: !filters.to && !complete, complete: complete, prevFrom: prevFrom, prevTo: prevCutoff },
+    latestDate: maxDate,
+    options: { academicYears: ayList, regions: Object.keys(regionOpts).sort() },
+    kpi: kpi,
+    monthly: monthly,
+    branches: branches,
+    regions: regions,
+    history: history,
+    schools: schools
+  };
+}

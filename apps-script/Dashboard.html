@@ -159,6 +159,13 @@
       .placeholder p { max-width: 560px; margin: 0 auto; line-height: 1.6; }
       .ic.big { width: 44px; height: 44px; color: var(--accent); }
       .filters[hidden] { display: none; }
+      .filters label[hidden] { display: none; }
+      .chart-box.tall { height: 460px; }
+      .search {
+        height: 32px; padding: 0 10px; min-width: 220px; border: 1px solid var(--border); border-radius: 6px;
+        background: var(--surface-1); color: var(--text-primary); font: inherit; font-size: 13px;
+      }
+      .st-loading .st-page .dim { opacity: .45; filter: saturate(.6); pointer-events: none; }
 
       .filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 16px; }
       .filters label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-secondary); }
@@ -640,6 +647,91 @@
               <div class="skeleton" style="height:22px;width:68%"></div>
             </div>
             <div class="meta" id="meta"></div>
+          </div>
+        </section>
+
+        <!-- ============ Students Overview · Student Growth ============ -->
+        <section class="page st-page" data-page="student-growth" hidden>
+          <div class="banner dim st-banner"></div>
+          <div class="kpis dim">
+            <div class="kpi"><div class="label">Siswa BAC</div><div class="value" id="sgStudents">–</div><div class="delta" id="sgStudentsDelta"></div></div>
+            <div class="kpi"><div class="label">Siswa Baru</div><div class="value" id="sgNew">–</div><div class="delta" id="sgNewDelta"></div></div>
+            <div class="kpi"><div class="label">Siswa Loyal</div><div class="value" id="sgLoyal">–</div><div class="delta" id="sgLoyalDelta"></div></div>
+            <div class="kpi"><div class="label">Retensi dari AY lalu</div><div class="value" id="sgRetention">–</div><div class="delta" id="sgRetentionNote"></div></div>
+          </div>
+          <div class="card dim">
+            <div class="card-head">
+              <div><h2>Pendaftaran siswa</h2><div class="card-sub">Berdasarkan payment_date, disejajarkan per bulan dengan AY lalu</div></div>
+              <div class="tg-controls">
+                <div class="legend" id="sgLegend"></div>
+                <div class="seg" role="group" aria-label="Tampilan grafik">
+                  <button type="button" data-sg-view="cum" aria-pressed="true">Kumulatif</button>
+                  <button type="button" data-sg-view="month" aria-pressed="false">Per bulan</button>
+                </div>
+              </div>
+            </div>
+            <div class="chart chart-box" id="sgChart"><div class="skeleton" style="height:260px"></div></div>
+          </div>
+          <div class="card dim">
+            <div class="card-head"><h2>Siswa per branch</h2></div>
+            <div id="sgBranches"><div class="skeleton" style="height:22px"></div><div class="skeleton" style="height:22px;width:80%"></div></div>
+          </div>
+        </section>
+
+        <!-- ============ Students Overview · Loyal Students ============ -->
+        <section class="page st-page" data-page="loyal-students" hidden>
+          <div class="banner dim st-banner"></div>
+          <div class="kpis dim">
+            <div class="kpi"><div class="label">Siswa Loyal</div><div class="value" id="lyLoyal">–</div><div class="delta" id="lyLoyalDelta"></div></div>
+            <div class="kpi"><div class="label">Siswa Baru</div><div class="value" id="lyNew">–</div><div class="delta" id="lyNewDelta"></div></div>
+            <div class="kpi"><div class="label">% Loyal</div><div class="value" id="lyShare">–</div><div class="delta" id="lyShareDelta"></div></div>
+            <div class="kpi"><div class="label">Retensi dari AY lalu</div><div class="value" id="lyRetention">–</div><div class="delta" id="lyRetentionNote"></div></div>
+          </div>
+          <div class="duo">
+            <div class="card dim">
+              <div class="card-head"><div><h2>Loyal vs Baru</h2><div class="card-sub st-period"></div></div></div>
+              <div class="chart chart-box pie" id="lyPie"><div class="skeleton" style="height:200px;border-radius:50%;width:200px;margin:10px auto"></div></div>
+              <div class="pie-legend" id="lyPieLegend"></div>
+            </div>
+            <div class="card dim">
+              <div class="card-head">
+                <div><h2>Loyal vs Baru per Region</h2><div class="card-sub st-period"></div></div>
+                <div class="legend" id="lyRegionLegend"></div>
+              </div>
+              <div class="chart chart-box" id="lyRegion"><div class="skeleton" style="height:260px"></div></div>
+            </div>
+          </div>
+          <div class="card dim">
+            <div class="card-head"><h2>Per branch, urut dari % Loyal tertinggi</h2></div>
+            <div id="lyBranches"></div>
+          </div>
+          <div class="card dim">
+            <div class="card-head"><div><h2>Riwayat per Academic Year</h2><div class="card-sub">Setahun penuh per AY (tanpa batas tanggal)</div></div></div>
+            <div id="lyHistory"></div>
+          </div>
+        </section>
+
+        <!-- ============ School Partner · By BAC Students ============ -->
+        <section class="page st-page" data-page="school-bac" hidden>
+          <div class="banner dim st-banner"></div>
+          <div class="kpis dim">
+            <div class="kpi"><div class="label">Sekolah</div><div class="value" id="scSchools">–</div><div class="delta" id="scSchoolsNote"></div></div>
+            <div class="kpi"><div class="label">Siswa BAC</div><div class="value" id="scStudents">–</div><div class="delta" id="scStudentsDelta"></div></div>
+            <div class="kpi"><div class="label">Porsi 10 sekolah teratas</div><div class="value" id="scTop10">–</div><div class="delta" id="scTop10Note"></div></div>
+          </div>
+          <div class="card dim">
+            <div class="card-head">
+              <div><h2>15 sekolah dengan siswa BAC terbanyak</h2><div class="card-sub st-period"></div></div>
+              <div class="legend" id="scLegend"></div>
+            </div>
+            <div class="chart chart-box tall" id="scChart"><div class="skeleton" style="height:420px"></div></div>
+          </div>
+          <div class="card dim">
+            <div class="card-head">
+              <h2>Semua sekolah</h2>
+              <input type="search" id="scSearch" class="search" placeholder="Cari sekolah atau NPSN…" aria-label="Cari sekolah">
+            </div>
+            <div id="scTable"></div>
           </div>
         </section>
 
@@ -1537,8 +1629,18 @@
         ], opts);
       }
 
+      // Perubahan filter: muat ulang data halaman yang sedang dibuka; halaman lain ditandai perlu dimuat ulang.
+      var revenueStale = false;
       ['from', 'to', 'academicYear', 'region', 'productType'].forEach(function (id) {
-        el(id).addEventListener('change', load);
+        el(id).addEventListener('change', function () {
+          studentState.stale = true;
+          if (ROUTES[currentRoute] && ROUTES[currentRoute].data === 'students') {
+            revenueStale = true;
+            if (id !== 'productType') loadStudents();
+          } else {
+            load();
+          }
+        });
       });
       // Kartu target hanya bergantung pada Academic Year & Region.
       ['academicYear', 'region'].forEach(function (id) {
@@ -1551,26 +1653,361 @@
         ['from', 'to', 'academicYear', 'region', 'productType'].forEach(function (id) { el(id).value = ''; });
         targetState.month = ''; targetState.week = '';
         initialLoad = true; // Reset kembali ke Academic Year default
+        studentState.stale = true;
         load();
+        if (ROUTES[currentRoute] && ROUTES[currentRoute].data === 'students') loadStudents();
+      });
+
+      /* ---------------- Students Overview & School Partner (tab Raw User) ---------------- */
+      var LOYAL_VAR = '--series-1', NEW_VAR = '--series-3';
+      var studentState = { data: null, stale: true, seq: 0, rendered: {} };
+      var sgView = 'cum';
+      var scShowAll = false;
+
+      function loadStudents() {
+        var seq = ++studentState.seq;
+        studentState.stale = false;
+        studentState.rendered = {};
+        el('wrap').classList.add('st-loading');
+        spinner(1);
+        google.script.run
+          .withSuccessHandler(function (d) {
+            spinner(-1);
+            if (seq !== studentState.seq) return;
+            el('wrap').classList.remove('st-loading');
+            studentState.data = d;
+            addOptions('academicYear', d.options.academicYears);
+            addOptions('region', d.options.regions);
+            if (ROUTES[currentRoute] && ROUTES[currentRoute].data === 'students') renderStudentPage(currentRoute);
+          })
+          .withFailureHandler(function (err) {
+            spinner(-1);
+            if (seq !== studentState.seq) return;
+            el('wrap').classList.remove('st-loading');
+            studentState.stale = true;
+            document.querySelectorAll('.st-banner').forEach(function (b) {
+              b.className = 'banner dim st-banner';
+              b.innerHTML = '<span class="down">' + esc((err && err.message) || err) + '</span>';
+            });
+          })
+          .getStudentData({ academicYear: el('academicYear').value, region: el('region').value, from: el('from').value, to: el('to').value });
+      }
+
+      /** Tambahkan opsi yang belum ada ke dropdown (urut), tanpa mengubah pilihan. */
+      function addOptions(id, values) {
+        var sel = el(id);
+        var have = {};
+        Array.prototype.forEach.call(sel.options, function (o) { have[o.value] = true; });
+        (values || []).forEach(function (v) {
+          if (have[v]) return;
+          var o = document.createElement('option');
+          o.value = v; o.textContent = v;
+          var before = null;
+          Array.prototype.forEach.call(sel.options, function (x) { if (!before && x.value && x.value > v) before = x; });
+          sel.insertBefore(o, before);
+        });
+      }
+
+      function ratioHtml(cur, prev) { return prev === null || prev === undefined ? '' : growthHtml(cur, prev); }
+      function pctOrDash(v) { return v === null || v === undefined ? '–' : fmtPct.format(v); }
+
+      function renderStudentPage(route) {
+        var d = studentState.data;
+        if (!d || studentState.rendered[route]) return;
+        studentState.rendered[route] = true;
+
+        // Banner & periode (sama untuk ketiga halaman)
+        var p = d.period;
+        var curTxt = p.complete ? 'AY ' + d.academicYear + ' (setahun penuh)'
+          : 'AY ' + d.academicYear + ' ' + (p.from ? fmtDate(p.from) + ' – ' : 's/d ') + fmtDate(p.to) + (p.toIsLatestData ? ' (data terakhir)' : '');
+        var prevTxt = p.complete ? d.prevAcademicYear + ' (setahun penuh)'
+          : d.prevAcademicYear + ' ' + (p.prevFrom ? fmtDate(p.prevFrom) + ' – ' : 's/d ') + fmtDate(p.prevTo);
+        var bannerHtml = (d.ayFallback || !el('academicYear').value ? 'Menampilkan <b>AY ' + esc(d.academicYear) + '</b> (pilih Academic Year untuk mengganti). ' : '') +
+          (d.hasPrev ? 'Membandingkan <b>' + esc(curTxt) + '</b> dengan <b>' + esc(prevTxt) + '</b>.' : esc(curTxt) + '. Data ' + esc(d.prevAcademicYear) + ' tidak tersedia, perbandingan tidak ditampilkan.') +
+          ' <span class="flat">Sumber: tab Raw User.</span>';
+        document.querySelectorAll('.st-banner').forEach(function (b) { b.className = 'banner dim st-banner'; b.innerHTML = bannerHtml; replay(b, 'fade-in'); });
+        document.querySelectorAll('.st-period').forEach(function (e) { e.textContent = curTxt; });
+
+        if (route === 'student-growth') renderStudentGrowth(d);
+        else if (route === 'loyal-students') renderLoyal(d);
+        else if (route === 'school-bac') renderSchools(d);
+      }
+
+      function setInt(id, v) { countTo(el(id), v || 0, function (x) { return v === null || v === undefined ? '–' : fmtInt.format(Math.round(x)); }); }
+
+      /* ---- Student Growth ---- */
+      function renderStudentGrowth(d) {
+        var k = d.kpi, prevAy = d.prevAcademicYear;
+        setInt('sgStudents', k.students);
+        el('sgStudentsDelta').innerHTML = d.hasPrev ? ratioHtml(k.students, k.prevStudents) + ' vs ' + esc(prevAy) + ' (' + fmtInt.format(k.prevStudents) + ')' : '';
+        setInt('sgNew', k.newStudents);
+        el('sgNewDelta').innerHTML = d.hasPrev && k.prevNew !== null ? ratioHtml(k.newStudents, k.prevNew) + ' vs ' + esc(prevAy) + ' (' + fmtInt.format(k.prevNew) + ')' : '';
+        setInt('sgLoyal', k.loyal);
+        el('sgLoyalDelta').innerHTML = pctOrDash(k.loyalShare) + ' dari siswa' + (d.hasPrev && k.prevLoyal !== null ? ' · ' + ratioHtml(k.loyal, k.prevLoyal) + ' vs ' + esc(prevAy) : '');
+        countTo(el('sgRetention'), k.retention || 0, function (x) { return k.retention === null ? '–' : fmtPct.format(x); });
+        el('sgRetentionNote').textContent = k.prevFullStudents ? fmtInt.format(k.returning) + ' dari ' + fmtInt.format(k.prevFullStudents) + ' siswa ' + prevAy + ' kembali' : '';
+        ['sgStudentsDelta', 'sgNewDelta', 'sgLoyalDelta', 'sgRetentionNote'].forEach(function (id) { replay(el(id), 'fade-in'); });
+
+        renderSgChart(d);
+
+        // Tabel per branch (+ per region bila lebih dari satu)
+        var html = '';
+        if (d.regions.length > 1) html += studentTable('Region', d.regions, d) + '<div style="height:14px"></div>';
+        html += studentTable('Branch', d.branches, d);
+        el('sgBranches').innerHTML = html;
+        animateFills(el('sgBranches'));
+      }
+
+      function studentTable(label, list, d) {
+        var on = d.hasPrev;
+        var html = '<div class="table-scroll"><table><thead><tr><th>' + label + '</th>' + (label === 'Branch' ? '<th class="hide-sm">Region</th>' : '') +
+          '<th class="num">Siswa</th>' + (on ? '<th class="num hide-sm">' + esc(d.prevAcademicYear) + '</th><th class="num">Growth</th>' : '') +
+          '<th class="num hide-sm">Baru</th><th class="num hide-sm">Loyal</th><th class="cap">% Loyal</th></tr></thead><tbody>';
+        list.forEach(function (r, i) {
+          html += '<tr class="fade-up" style="animation-delay:' + Math.min(i * 25, 500) + 'ms"><td class="branch">' + esc(r.key) + '</td>' +
+            (label === 'Branch' ? '<td class="hide-sm" style="color:var(--text-secondary)">' + esc((r.region || '').replace(/^Regional - /, '')) + '</td>' : '') +
+            '<td class="num">' + fmtInt.format(r.students) + '</td>' +
+            (on ? '<td class="num hide-sm">' + fmtInt.format(r.prevStudents) + '</td><td class="num">' + growthHtml(r.students, r.prevStudents) + '</td>' : '') +
+            '<td class="num hide-sm">' + fmtInt.format(r.newStudents) + '</td><td class="num hide-sm">' + fmtInt.format(r.loyal) + '</td>' +
+            '<td class="cap">' + shareBar(r.loyalShare, LOYAL_VAR) + '</td></tr>';
+        });
+        return html + '</tbody></table></div>';
+      }
+
+      function shareBar(v, colorVar) {
+        var w = v === null || v === undefined ? 0 : Math.min(v, 1) * 100;
+        return '<div class="mini"><div class="track"><div class="fill" data-w="' + w.toFixed(1) + '" style="background:var(' + colorVar + ')"></div></div><span class="pct">' + pctOrDash(v) + '</span></div>';
+      }
+      function animateFills(root) {
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            root.querySelectorAll('.fill[data-w]').forEach(function (f) { f.style.width = f.getAttribute('data-w') + '%'; });
+          });
+        });
+      }
+
+      function renderSgChart(d) {
+        var m = d.monthly, box = el('sgChart');
+        document.querySelectorAll('[data-sg-view]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-sg-view') === sgView)); });
+        var cur = sgView === 'cum' ? m.cumCurrent : m.current;
+        var prev = sgView === 'cum' ? m.cumPrevious : m.previous;
+        el('sgLegend').innerHTML = '<span class="key">' + lineSwatch('--series-1') + 'AY ' + esc(d.academicYear) + '</span>' +
+          (d.hasPrev ? '<span class="key">' + lineSwatch('--series-2') + 'AY ' + esc(d.prevAcademicYear) + ' (periode sama)</span>' : '');
+        if (!m.labels.length) { noChart(box, 'Tidak ada data untuk filter ini.', 'sg'); return; }
+        if (!hasChartJs) { noChart(box, 'Grafik tidak dapat dimuat (library Chart.js gagal diunduh).', 'sg'); return; }
+        var blue = function () { return cssVar('--series-1'); }, orange = function () { return cssVar('--series-2'); };
+        var ds = [{
+          key: 'cur', label: d.academicYear, data: cur, borderColor: blue, pointBackgroundColor: blue, pointHoverBackgroundColor: blue,
+          backgroundColor: areaGradient('--series-1'), fill: 'origin', spanGaps: false, order: 1
+        }];
+        if (d.hasPrev) ds.push({
+          key: 'prev', label: d.prevAcademicYear, data: prev, borderColor: orange, pointBackgroundColor: orange, pointHoverBackgroundColor: orange,
+          backgroundColor: 'transparent', fill: false, spanGaps: false, order: 2
+        });
+        upsertChart('sg', box, m.labels, ds, function (chart, i) {
+          var title = sgView === 'cum' ? 'Kumulatif s/d ' : 'Pendaftaran ';
+          var html = '<div class="t-title">' + title + esc(m.labels[i]) + '</div>';
+          html += tipRow('AY ' + d.academicYear, lineSwatch('--series-1'), cur[i] === null ? '–' : fmtInt.format(cur[i]) + ' siswa');
+          if (d.hasPrev) html += tipRow('AY ' + d.prevAcademicYear + ' (' + m.prevLabels[i] + ')', lineSwatch('--series-2'), prev[i] === null ? '–' : fmtInt.format(prev[i]) + ' siswa');
+          if (d.hasPrev && cur[i] !== null && prev[i] !== null) html += tipRow('Growth', '', growthHtml(cur[i], prev[i]));
+          return html;
+        });
+      }
+
+      /* ---- Loyal Students ---- */
+      function renderLoyal(d) {
+        var k = d.kpi, prevAy = d.prevAcademicYear;
+        setInt('lyLoyal', k.loyal);
+        el('lyLoyalDelta').innerHTML = d.hasPrev && k.prevLoyal !== null ? ratioHtml(k.loyal, k.prevLoyal) + ' vs ' + esc(prevAy) + ' (' + fmtInt.format(k.prevLoyal) + ')' : '';
+        setInt('lyNew', k.newStudents);
+        el('lyNewDelta').innerHTML = d.hasPrev && k.prevNew !== null ? ratioHtml(k.newStudents, k.prevNew) + ' vs ' + esc(prevAy) + ' (' + fmtInt.format(k.prevNew) + ')' : '';
+        countTo(el('lyShare'), k.loyalShare || 0, function (x) { return k.loyalShare === null ? '–' : fmtPct.format(x); });
+        el('lyShareDelta').textContent = d.hasPrev && k.prevLoyalShare !== null ? prevAy + ' periode sama: ' + fmtPct.format(k.prevLoyalShare) : '';
+        countTo(el('lyRetention'), k.retention || 0, function (x) { return k.retention === null ? '–' : fmtPct.format(x); });
+        el('lyRetentionNote').textContent = k.prevFullStudents ? fmtInt.format(k.returning) + ' dari ' + fmtInt.format(k.prevFullStudents) + ' siswa ' + prevAy + ' kembali' : '';
+
+        // Pie Loyal vs Baru
+        var parts = [{ name: 'Loyal', value: k.loyal, v: LOYAL_VAR }, { name: 'Baru', value: k.newStudents, v: NEW_VAR }];
+        var total = k.students;
+        el('lyPieLegend').innerHTML = total ? parts.map(function (p) {
+          return '<div class="pie-row fade-in"><span class="seg-key"><span class="seg-dot" style="background:var(' + p.v + ')"></span>' + esc(p.name) + '</span>' +
+            '<span class="pie-val">' + fmtInt.format(p.value) + ' siswa</span><span class="pie-pct">' + fmtPct.format(p.value / total) + '</span></div>';
+        }).join('') : '';
+        var pieBox = el('lyPie');
+        if (!total) noChart(pieBox, 'Tidak ada data untuk filter ini.', 'lyPie');
+        else if (hasChartJs) {
+          upsertTyped('lyPie', pieBox, 'pie', parts.map(function (p) { return p.name; }), [{
+            key: 'mix', data: parts.map(function (p) { return p.value; }),
+            backgroundColor: function (ctx) { return cssVar(parts[ctx.dataIndex].v); },
+            borderColor: function () { return cssVar('--surface-1'); }, borderWidth: 2, hoverOffset: 6
+          }], {
+            responsive: true, maintainAspectRatio: false,
+            animation: reduceMotion ? false : { duration: 1000, easing: 'easeOutQuart', animateRotate: true, animateScale: true },
+            layout: { padding: 8 }, interaction: { mode: 'nearest', intersect: true },
+            plugins: { legend: { display: false }, tooltip: { enabled: false, external: htmlTooltip(function (c, i) {
+              var p = parts[i];
+              return '<div class="t-title">' + p.name + '</div>' +
+                tipRow('Siswa', '<span class="seg-dot" style="background:var(' + p.v + ')"></span>', fmtInt.format(p.value)) +
+                tipRow('Porsi', '', fmtPct.format(p.value / total));
+            }) } }
+          });
+        }
+
+        // Stacked bar per region: Loyal (bawah) + Baru (atas)
+        var regions = d.regions;
+        el('lyRegionLegend').innerHTML = '<span class="key"><span class="seg-dot" style="background:var(' + NEW_VAR + ')"></span>Baru</span>' +
+          '<span class="key"><span class="seg-dot" style="background:var(' + LOYAL_VAR + ')"></span>Loyal</span>';
+        var barBox = el('lyRegion');
+        if (!regions.length) noChart(barBox, 'Tidak ada data untuk filter ini.', 'lyRegion');
+        else if (hasChartJs) {
+          var loyalVals = regions.map(function (r) { return r.loyal; }), newVals = regions.map(function (r) { return r.newStudents; });
+          var opts = baseOptions(function (c, i) {
+            var r = regions[i];
+            return '<div class="t-title">' + esc(r.key) + '</div>' +
+              tipRow('Baru', '<span class="seg-dot" style="background:var(' + NEW_VAR + ')"></span>', fmtInt.format(r.newStudents)) +
+              tipRow('Loyal', '<span class="seg-dot" style="background:var(' + LOYAL_VAR + ')"></span>', fmtInt.format(r.loyal)) +
+              tipRow('Total', '', '<b>' + fmtInt.format(r.students) + '</b>') + tipRow('% Loyal', '', pctOrDash(r.loyalShare));
+          });
+          opts.scales.x.stacked = true; opts.scales.y.stacked = true; opts.scales.x.ticks.autoSkip = false;
+          opts.scales.y.ticks.callback = function (v) { return Number.isInteger(v) ? fmtInt.format(v) : ''; };
+          upsertTyped('lyRegion', barBox, 'bar', regions.map(function (r) { return r.key.replace(/^Regional - /, '').split(' '); }), [
+            { key: 'loyal', label: 'Loyal', data: loyalVals, stack: 's', order: 1,
+              backgroundColor: function () { return cssVar(LOYAL_VAR); },
+              borderRadius: function (ctx) { return newVals[ctx.dataIndex] ? 0 : { topLeft: 4, topRight: 4 }; }, borderSkipped: false, maxBarThickness: 56 },
+            { key: 'new', label: 'Baru', data: newVals, stack: 's', order: 2,
+              backgroundColor: function () { return cssVar(NEW_VAR); },
+              borderColor: function () { return cssVar('--surface-1'); }, borderWidth: { bottom: 2 },
+              borderRadius: { topLeft: 4, topRight: 4 }, borderSkipped: false, maxBarThickness: 56 }
+          ], opts);
+        }
+
+        // Per branch, urut % Loyal
+        var list = d.branches.slice().sort(function (a, b) { return (b.loyalShare || 0) - (a.loyalShare || 0) || b.students - a.students; });
+        var html = '<div class="table-scroll"><table><thead><tr><th class="rank">#</th><th>Branch</th><th class="hide-sm">Region</th>' +
+          '<th class="num">Siswa</th><th class="num hide-sm">Loyal</th><th class="num hide-sm">Baru</th><th class="cap">% Loyal</th></tr></thead><tbody>';
+        list.forEach(function (r, i) {
+          html += '<tr class="fade-up" style="animation-delay:' + Math.min(i * 25, 500) + 'ms"><td class="rank">' + (i + 1) + '</td><td class="branch">' + esc(r.key) + '</td>' +
+            '<td class="hide-sm" style="color:var(--text-secondary)">' + esc((r.region || '').replace(/^Regional - /, '')) + '</td>' +
+            '<td class="num">' + fmtInt.format(r.students) + '</td><td class="num hide-sm">' + fmtInt.format(r.loyal) + '</td>' +
+            '<td class="num hide-sm">' + fmtInt.format(r.newStudents) + '</td><td class="cap">' + shareBar(r.loyalShare, LOYAL_VAR) + '</td></tr>';
+        });
+        el('lyBranches').innerHTML = html + '</tbody></table></div>';
+        animateFills(el('lyBranches'));
+
+        // Riwayat per AY
+        var h = '<div class="table-scroll"><table><thead><tr><th>Academic Year</th><th class="num">Siswa</th><th class="num hide-sm">Loyal</th>' +
+          '<th class="num hide-sm">Baru</th><th class="cap">% Loyal</th><th class="cap hide-sm">Retensi</th></tr></thead><tbody>';
+        d.history.slice().reverse().forEach(function (r, i) {
+          h += '<tr class="fade-up" style="animation-delay:' + i * 40 + 'ms' + (r.ay === d.academicYear ? ';font-weight:600' : '') + '"><td>' + esc(r.ay) +
+            (r.ay === d.academicYear ? ' <span class="flat">(dipilih)</span>' : '') + '</td><td class="num">' + fmtInt.format(r.students) + '</td>' +
+            '<td class="num hide-sm">' + (r.loyal === null ? '–' : fmtInt.format(r.loyal)) + '</td><td class="num hide-sm">' + (r.newStudents === null ? '–' : fmtInt.format(r.newStudents)) + '</td>' +
+            '<td class="cap">' + (r.hasPrev ? shareBar(r.loyalShare, LOYAL_VAR) : '<span class="flat" title="Data AY sebelumnya tidak ada">–</span>') + '</td>' +
+            '<td class="cap hide-sm">' + (r.retention === null ? '<span class="flat">–</span>' : shareBar(r.retention, '--series-2')) + '</td></tr>';
+        });
+        el('lyHistory').innerHTML = h + '</tbody></table></div>';
+        animateFills(el('lyHistory'));
+      }
+
+      /* ---- School Partner › By BAC Students ---- */
+      function renderSchools(d) {
+        var list = d.schools.filter(function (s) { return s.students > 0; });
+        var totalStudents = list.reduce(function (a, s) { return a + s.students; }, 0);
+        var top10 = list.slice(0, 10).reduce(function (a, s) { return a + s.students; }, 0);
+        setInt('scSchools', list.length);
+        var prevSchools = d.schools.filter(function (s) { return s.prevStudents > 0; }).length;
+        el('scSchoolsNote').innerHTML = d.hasPrev ? ratioHtml(list.length, prevSchools) + ' vs ' + esc(d.prevAcademicYear) + ' (' + fmtInt.format(prevSchools) + ')' : '';
+        setInt('scStudents', totalStudents);
+        var noSchool = list.filter(function (s) { return !s.npsn && s.school === '(tanpa sekolah)'; }).reduce(function (a, s) { return a + s.students; }, 0);
+        el('scStudentsDelta').textContent = noSchool ? fmtInt.format(noSchool) + ' siswa tanpa data sekolah' : 'semua siswa punya data sekolah';
+        countTo(el('scTop10'), totalStudents ? top10 / totalStudents : 0, function (x) { return totalStudents ? fmtPct.format(x) : '–'; });
+        el('scTop10Note').textContent = fmtInt.format(top10) + ' siswa dari 10 sekolah';
+
+        // Bar horizontal: 15 sekolah teratas, AY ini vs AY lalu
+        var top = list.slice(0, 15), box = el('scChart');
+        el('scLegend').innerHTML = '<span class="key"><span class="seg-dot" style="background:var(--series-1)"></span>AY ' + esc(d.academicYear) + '</span>' +
+          (d.hasPrev ? '<span class="key"><span class="seg-dot" style="background:var(--series-2)"></span>AY ' + esc(d.prevAcademicYear) + ' (periode sama)</span>' : '');
+        if (!top.length) noChart(box, 'Tidak ada data untuk filter ini.', 'sc');
+        else if (hasChartJs) {
+          var opts = baseOptions(function (c, i) {
+            var s = top[i];
+            return '<div class="t-title">' + esc(s.school) + '</div>' +
+              tipRow('NPSN', '', esc(s.npsn || '–')) +
+              tipRow('AY ' + d.academicYear, '<span class="seg-dot" style="background:var(--series-1)"></span>', fmtInt.format(s.students) + ' siswa') +
+              (d.hasPrev ? tipRow('AY ' + d.prevAcademicYear, '<span class="seg-dot" style="background:var(--series-2)"></span>', fmtInt.format(s.prevStudents) + ' siswa') +
+                tipRow('Growth', '', growthHtml(s.students, s.prevStudents)) : '') +
+              tipRow('Loyal', '', fmtInt.format(s.loyal)) + tipRow('Branch', '', esc(s.branch));
+          });
+          opts.indexAxis = 'y';
+          opts.animations = {};
+          opts.interaction = { mode: 'index', intersect: false, axis: 'y' };
+          opts.scales = {
+            x: { beginAtZero: true, border: { display: false }, grid: { color: function () { return cssVar('--grid'); } },
+                 ticks: { color: function () { return cssVar('--text-secondary'); }, precision: 0 } },
+            y: { grid: { display: false }, border: { color: function () { return cssVar('--axis'); } },
+                 ticks: { color: function () { return cssVar('--text-primary'); }, autoSkip: false,
+                          callback: function (v, i) { var n = top[i] ? top[i].school : ''; return n.length > 28 ? n.substring(0, 27) + '…' : n; } } }
+          };
+          var ds = [{ key: 'cur', label: 'AY ' + d.academicYear, data: top.map(function (s) { return s.students; }),
+            backgroundColor: function () { return cssVar('--series-1'); }, borderRadius: { topRight: 4, bottomRight: 4 }, borderSkipped: false, maxBarThickness: 12 }];
+          if (d.hasPrev) ds.push({ key: 'prev', label: 'AY ' + d.prevAcademicYear, data: top.map(function (s) { return s.prevStudents; }),
+            backgroundColor: function () { return cssVar('--series-2'); }, borderRadius: { topRight: 4, bottomRight: 4 }, borderSkipped: false, maxBarThickness: 12 });
+          upsertTyped('sc', box, 'bar', top.map(function (s) { return s.school; }), ds, opts);
+        }
+        renderSchoolTable(d);
+      }
+
+      function renderSchoolTable(d) {
+        var q = el('scSearch').value.trim().toLowerCase();
+        var all = d.schools.filter(function (s) {
+          return !q || s.school.toLowerCase().indexOf(q) >= 0 || (s.npsn || '').indexOf(q) >= 0;
+        });
+        var rows = scShowAll || q ? all : all.slice(0, 50);
+        var on = d.hasPrev;
+        var html = '<div class="table-scroll"><table><thead><tr><th class="rank">#</th><th>Sekolah</th><th class="hide-sm">NPSN</th><th class="hide-sm">Branch</th>' +
+          '<th class="num">Siswa</th>' + (on ? '<th class="num hide-sm">' + esc(d.prevAcademicYear) + '</th><th class="num">Growth</th>' : '') +
+          '<th class="num hide-sm">Loyal</th><th class="num hide-sm">SMA</th><th class="num hide-sm">SMP</th><th class="num hide-sm">SD</th></tr></thead><tbody>';
+        rows.forEach(function (s, i) {
+          html += '<tr' + (i < 40 ? ' class="fade-up" style="animation-delay:' + i * 15 + 'ms"' : '') + '><td class="rank">' + (i + 1) + '</td>' +
+            '<td class="branch" style="max-width:320px">' + esc(s.school) + '</td><td class="hide-sm code">' + esc(s.npsn || '–') + '</td>' +
+            '<td class="hide-sm" style="color:var(--text-secondary)">' + esc(s.branch) + (s.branchCount > 1 ? ' +' + (s.branchCount - 1) : '') + '</td>' +
+            '<td class="num">' + fmtInt.format(s.students) + '</td>' +
+            (on ? '<td class="num hide-sm">' + fmtInt.format(s.prevStudents) + '</td><td class="num">' + growthHtml(s.students, s.prevStudents) + '</td>' : '') +
+            '<td class="num hide-sm">' + fmtInt.format(s.loyal) + '</td><td class="num hide-sm">' + (s.sma || '') + '</td>' +
+            '<td class="num hide-sm">' + (s.smp || '') + '</td><td class="num hide-sm">' + (s.sd || '') + '</td></tr>';
+        });
+        if (!rows.length) html += '<tr><td colspan="11" class="status">Tidak ada sekolah yang cocok.</td></tr>';
+        html += '</tbody></table></div>';
+        if (!q && all.length > 50) {
+          html += '<button type="button" class="link-btn" id="scToggle">' + (scShowAll ? 'Tampilkan 50 teratas' : 'Tampilkan semua (' + all.length + ' sekolah)') + '</button>';
+        }
+        el('scTable').innerHTML = html;
+        var t = el('scToggle');
+        if (t) t.addEventListener('click', function () { scShowAll = !scShowAll; renderSchoolTable(d); });
+      }
+
+      document.querySelectorAll('[data-sg-view]').forEach(function (b) {
+        b.addEventListener('click', function () { sgView = b.getAttribute('data-sg-view'); if (studentState.data) renderSgChart(studentState.data); });
+      });
+      var scSearchTimer;
+      el('scSearch').addEventListener('input', function () {
+        clearTimeout(scSearchTimer);
+        scSearchTimer = setTimeout(function () { if (studentState.data) renderSchoolTable(studentState.data); }, 150);
       });
 
       /* ---------------- Navigasi: sidebar & halaman ---------------- */
       // Halaman yang belum dibuat memakai template "Segera hadir" beserta rencana isinya.
       var ROUTES = {
-        'executive-summary': { title: 'Executive Summary', page: 'executive-summary', filters: true },
-        'branch-performance': { title: 'Branch Performance', group: 'revenue', page: 'branch-performance', filters: true },
+        'executive-summary': { title: 'Executive Summary', page: 'executive-summary', data: 'revenue', filters: ['academicYear', 'from', 'to', 'region', 'productType'] },
+        'branch-performance': { title: 'Branch Performance', group: 'revenue', page: 'branch-performance', data: 'revenue', filters: ['academicYear', 'from', 'to', 'region', 'productType'] },
         'product-performance': { title: 'Product Performance', group: 'revenue',
           desc: 'Revenue per New Product Type: perbandingan dengan tahun lalu, porsi, dan tren bulanan.' },
         'agent-productivity': { title: 'Agent Productivity', group: 'revenue',
           desc: 'Revenue, jumlah invoice, dan rata-rata per agent, termasuk peringkat per branch.' },
-        'student-growth': { title: 'Student Growth', group: 'students',
-          desc: 'Jumlah siswa unik per Academic Year dan per bulan dari tab Raw User, dibandingkan dengan periode yang sama tahun lalu.' },
-        'loyal-students': { title: 'Loyal Students', group: 'students',
-          desc: 'Siswa Loyal (User ID juga terdaftar di Academic Year sebelumnya) vs siswa Baru, dari tab Raw User, per branch dan region.' },
+        'student-growth': { title: 'Student Growth', group: 'students', page: 'student-growth', data: 'students', filters: ['academicYear', 'from', 'to', 'region'] },
+        'loyal-students': { title: 'Loyal Students', group: 'students', page: 'loyal-students', data: 'students', filters: ['academicYear', 'from', 'to', 'region'] },
         'school-revenue': { title: 'School Partner · By Revenue', group: 'school',
           desc: 'Revenue per sekolah (NPSN). Menunggu kolom School Name / master NPSN.' },
-        'school-bac': { title: 'School Partner · By BAC Students', group: 'school',
-          desc: 'Jumlah siswa BAC per sekolah dari tab Raw User.' },
+        'school-bac': { title: 'School Partner · By BAC Students', group: 'school', page: 'school-bac', data: 'students', filters: ['academicYear', 'from', 'to', 'region'] },
         'alltime-branch': { title: 'All Time Performance · Branch', group: 'alltime',
           desc: 'Revenue setiap branch di semua Academic Year.' },
         'alltime-agent': { title: 'All Time Performance · Agent', group: 'alltime',
@@ -1601,7 +2038,19 @@
         }
         el('pageTitle').textContent = r.title;
         el('filters').hidden = !r.filters;
-        el('pageSub').innerHTML = r.page ? 'Sumber: sheet <b>[Use] Raw Txn</b>' : 'Segera hadir';
+        document.querySelectorAll('#filters label').forEach(function (l) {
+          var f = l.querySelector('select, input');
+          l.hidden = !!r.filters && r.filters.indexOf(f.id) < 0;
+        });
+        el('pageSub').innerHTML = r.data === 'students' ? 'Sumber: sheet <b>Raw User</b> (siswa BAC)'
+          : r.page ? 'Sumber: sheet <b>[Use] Raw Txn</b>' : 'Segera hadir';
+        // Data dimuat saat dibutuhkan halaman.
+        if (r.data === 'students') {
+          if (studentState.stale) loadStudents(); else renderStudentPage(route);
+        } else if (r.data === 'revenue' && revenueStale) {
+          revenueStale = false;
+          load();
+        }
         document.title = r.title + ' · Jawa Timur Dashboard';
 
         document.querySelectorAll('.nav-item[data-route]').forEach(function (a) {
