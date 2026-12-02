@@ -47,11 +47,12 @@ Menambahkan menu **Import Transaksi → Upload CSV ke Raw Txn** di Google Sheet.
 |---|---|
 | Executive Summary | Banner periode, KPI (+ tile Capaian Target), tren revenue bulanan, Bulk Buying vs Retail, Revenue per Region, Siswa BAC per region (Raw User) |
 | Revenue Overview › Branch Performance | Pencapaian Target (Tahunan/Bulanan/Mingguan) + tabel revenue per branch |
+| Revenue Overview › Product Performance | Tabel pivot: baris Branch, kolom setiap New Product Type (+ Total Retail), isi retail revenue (selain BULK_BUYING); filter AY, tanggal, Region |
 | Revenue Overview › Agent Productivity | Filter Branch & Bulan, tabel agent yang bisa diurutkan per kolom: Retail Revenue, Retail New Txn, AOV New Txn, Productivity |
 | Students Overview › Student Growth | KPI siswa/baru/loyal/Renewal Rate + YoY, grafik pendaftaran mulai Desember (kumulatif / per bulan) vs AY lalu, tabel **Forecast Pertumbuhan Siswa Mingguan** (8 minggu Senin–Minggu, minggu berjalan paling kanan), card tabel per branch: Students, vs LY (SP), vs L2Y (SP), Students LY/L2Y (SP & EOAY) |
 | Students Overview › Loyal Students | KPI loyal/baru/% loyal/Renewal Rate, pie Loyal vs Baru, stacked bar per region, tabel **Renewal** per branch, riwayat Renewal (AY terakhir di data + 3 AY sebelumnya) |
 | School Partner › By BAC Students | KPI sekolah/siswa/porsi 10 teratas, tabel ranking sekolah (NPSN, level, students, vs LY, vs L2Y) dengan filter Branch & School level; tooltip NPSN = siswa per kelas 4 AY |
-| Product Performance, School Partner › By Revenue, All Time Performance, Settings | *Segera hadir* |
+| School Partner › By Revenue, All Time Performance, Settings | *Segera hadir* |
 | Other Links | Data Bayar, Bedah chat Agent (tab baru) |
 
 
@@ -220,7 +221,7 @@ Google dan tanpa akses ke spreadsheet. File: `apps-script/Auth.gs`.
   spreadsheet** (kunci sekali pakai), sehingga tidak bisa dipanggil dari web app.
 
 ## Pemasangan
-1. Tambahkan file script **`Auth`** (`apps-script/Auth.gs`). Salin ulang: `WebApp.gs`, `Students.gs`, `Agents.gs`,
+1. Tambahkan file script **`Auth`** (`apps-script/Auth.gs`) dan **`Products`** (`apps-script/Products.gs`). Salin ulang: `WebApp.gs`, `Students.gs`, `Agents.gs`,
    `Code.gs`, `TargetImport.gs`, serta file HTML `Dashboard`, `Upload`, `TargetUpload`.
 2. Di editor pilih fungsi **`authorizeOnce`** → **Run** → setujui izin (kirim email atas nama Anda).
 3. **Deploy → Manage deployments → Edit** → *Execute as*: **Me**, *Who has access*: **Anyone**

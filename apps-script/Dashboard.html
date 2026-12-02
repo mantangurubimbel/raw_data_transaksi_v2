@@ -239,6 +239,20 @@
       .wk-table th.now { color: var(--accent-text); }
       .wk-table tfoot td { font-weight: 600; }
 
+      /* Product Performance: pivot branch x produk */
+      .pv-table { border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
+      .pv-table th, .pv-table td { text-align: right; white-space: nowrap; padding: 7px 10px; border-bottom: 1px solid var(--grid); }
+      .pv-table th { font-size: 11px; text-transform: uppercase; letter-spacing: .2px; white-space: normal; vertical-align: bottom;
+        min-width: 92px; max-width: 120px; line-height: 1.3; border-bottom: 1px solid var(--border); }
+      .pv-table th:first-child, .pv-table td:first-child {
+        position: sticky; left: 0; z-index: 1; text-align: left; min-width: 200px; max-width: 220px;
+        background: var(--surface-1); border-right: 1px solid var(--border); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .pv-table .pv-total { font-weight: 700; color: var(--accent-text); border-right: 1px solid var(--border); }
+      .pv-table td.nil { color: var(--text-secondary); opacity: .6; }
+      .pv-table tbody tr:hover td { background: var(--hover); }
+      .pv-table tfoot td { font-weight: 700; border-top: 1px solid var(--border); border-bottom: 0; }
+
       /* Agent Productivity */
       .filter-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; }
       .fc-title { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 15px; }
@@ -533,6 +547,8 @@
         .fc-controls, .fc-controls select { width: 100%; }
         .fc-controls select { min-width: 0; flex: 1; }
         .ag-table th { white-space: normal; font-size: 10px; letter-spacing: 0; vertical-align: bottom; }
+        .pv-table th:first-child, .pv-table td:first-child { min-width: 120px; max-width: 130px; white-space: normal; font-size: 13px; }
+        .pv-table th { min-width: 78px; font-size: 10px; }
         /* Ponsel: lebar layar memuat kolom branch + 4 kolom minggu; sisanya digeser horizontal. */
         .wk-table { min-width: 0; width: calc(120px + (100vw - 32px - 32px - 120px) / 4 * 8); }
         .wk-table th:first-child, .wk-table td:first-child { width: 120px; white-space: normal; font-size: 13px; }
@@ -824,6 +840,19 @@
               <div class="skeleton" style="height:22px;width:68%"></div>
             </div>
             <div class="meta" id="meta"></div>
+          </div>
+        </section>
+
+        <!-- ============ Revenue Overview · Product Performance ============ -->
+        <section class="page st-page" data-page="product-performance" hidden>
+          <div class="card dim">
+            <div class="card-head">
+              <div><h2>Retail revenue per branch &amp; produk</h2><div class="card-sub" id="ppSub"></div></div>
+            </div>
+            <div id="ppTable">
+              <div class="skeleton" style="height:22px"></div><div class="skeleton" style="height:22px;width:92%"></div>
+              <div class="skeleton" style="height:22px;width:84%"></div><div class="skeleton" style="height:22px;width:76%"></div>
+            </div>
           </div>
         </section>
 
@@ -1846,11 +1875,15 @@
         el(id).addEventListener('change', function () {
           studentState.stale = true;
           agentState.stale = true;
+          productState.stale = true;
           var dataKind = ROUTES[currentRoute] && ROUTES[currentRoute].data;
           if (dataKind === 'students') {
             revenueStale = true;
             if (id === 'region') el('scBranch').value = '';
             if (id !== 'productType') loadStudents();
+          } else if (dataKind === 'products') {
+            revenueStale = true;
+            if (id !== 'productType') loadProducts();
           } else if (dataKind === 'agents') {
             revenueStale = true;
             if (id === 'academicYear') el('agMonth').value = '';
@@ -1879,6 +1912,8 @@
         load();
         if (ROUTES[currentRoute] && (ROUTES[currentRoute].data === 'students' || ROUTES[currentRoute].extra === 'students')) loadStudents();
         if (ROUTES[currentRoute] && ROUTES[currentRoute].data === 'agents') loadAgents();
+        productState.stale = true;
+        if (ROUTES[currentRoute] && ROUTES[currentRoute].data === 'products') loadProducts();
       });
 
       /* ---------------- Students Overview & School Partner (tab Raw User) ---------------- */
@@ -2356,6 +2391,61 @@
         scSearchTimer = setTimeout(function () { if (studentState.data) renderSchoolTable(studentState.data); }, 150);
       });
 
+      /* ---------------- Revenue Overview › Product Performance ---------------- */
+      var productState = { data: null, stale: true, seq: 0 };
+
+      function loadProducts() {
+        if (!SESSION) { productState.stale = true; return; }
+        var seq = ++productState.seq;
+        productState.stale = false;
+        el('wrap').classList.add('st-loading');
+        spinner(1);
+        google.script.run
+          .withSuccessHandler(function (d) {
+            spinner(-1);
+            if (seq !== productState.seq) return;
+            el('wrap').classList.remove('st-loading');
+            productState.data = d;
+            addOptions('academicYear', d.options.academicYears);
+            addOptions('region', d.options.regions);
+            if (currentRoute === 'product-performance') renderProducts();
+          })
+          .withFailureHandler(function (err) {
+            checkAuthError(err);
+            spinner(-1);
+            if (seq !== productState.seq) return;
+            el('wrap').classList.remove('st-loading');
+            productState.stale = true;
+            el('ppTable').innerHTML = '<div class="status error">' + esc((err && err.message) || err) + '</div>';
+          })
+          .getProductData(tok({ academicYear: el('academicYear').value, region: el('region').value, from: el('from').value, to: el('to').value }));
+      }
+
+      function renderProducts() {
+        var d = productState.data;
+        if (!d) return;
+        var p = d.period;
+        el('ppSub').textContent = 'AY ' + d.academicYear + (p.from || p.to ? ' · ' + (p.from ? fmtDate(p.from) : 'awal') + ' – ' + (p.to ? fmtDate(p.to) : 'data terakhir') : '') +
+          (p.latest ? ' · transaksi terakhir ' + fmtDate(p.latest) : '') + (d.region ? ' · ' + d.region : '');
+        if (!d.branches.length) { el('ppTable').innerHTML = '<div class="status fade-in">Tidak ada data untuk filter ini.</div>'; return; }
+        function cell(v) {
+          return v ? '<td title="' + esc(fmtRp.format(v)) + '">' + esc(fmtCompact1.format(v)) + '</td>' : '<td class="nil">–</td>';
+        }
+        var html = '<div class="wk-scroll pv-scroll"><table class="pv-table"><thead><tr><th>Branch</th><th class="pv-total">Total Retail</th>' +
+          d.products.map(function (pr) { return '<th title="' + esc(pr.key) + '">' + esc(pr.key) + '</th>'; }).join('') + '</tr></thead><tbody>';
+        d.branches.forEach(function (b, i) {
+          html += '<tr class="fade-up" style="animation-delay:' + Math.min(i * 20, 400) + 'ms"><td>' + esc(b.branch) + '</td>' +
+            '<td class="pv-total" title="' + esc(fmtRp.format(b.total)) + '">' + esc(fmtCompact1.format(b.total)) + '</td>' +
+            d.products.map(function (pr) { return cell(b.values[pr.key] || 0); }).join('') + '</tr>';
+        });
+        html += '</tbody><tfoot><tr><td>Total</td><td class="pv-total" title="' + esc(fmtRp.format(d.total)) + '">' + esc(fmtCompact1.format(d.total)) + '</td>' +
+          d.products.map(function (pr) { return '<td title="' + esc(fmtRp.format(pr.total)) + '">' + esc(fmtCompact1.format(pr.total)) + '</td>'; }).join('') +
+          '</tr></tfoot></table></div>' +
+          '<div class="note">Retail revenue = Payment Category selain BULK_BUYING. Angka dalam rupiah (jt = juta, M = miliar); arahkan kursor ke sel untuk nilai lengkap. ' +
+          'Kolom produk diurutkan dari total terbesar; baris branch dari Total Retail terbesar.</div>';
+        el('ppTable').innerHTML = html;
+      }
+
       /* ---------------- Revenue Overview › Agent Productivity ---------------- */
       var agentState = { data: null, stale: true, seq: 0 };
       var agSort = { key: 'retailRevenue', dir: -1 };
@@ -2561,6 +2651,7 @@
         optionsLoaded = false;
         studentState.data = null; studentState.stale = true;
         agentState.data = null; agentState.stale = true;
+        productState.data = null; productState.stale = true;
         targetState.month = ''; targetState.week = '';
       }
 
@@ -2630,6 +2721,7 @@
         document.body.classList.remove('locked');
         studentState.stale = true;
         agentState.stale = true;
+        productState.stale = true;
         revenueStale = false;
         initialLoad = true;
         load();
@@ -2675,8 +2767,7 @@
       var ROUTES = {
         'executive-summary': { title: 'Executive Summary', page: 'executive-summary', data: 'revenue', extra: 'students', filters: ['academicYear', 'from', 'to', 'region', 'productType'] },
         'branch-performance': { title: 'Branch Performance', group: 'revenue', page: 'branch-performance', data: 'revenue', filters: ['academicYear', 'from', 'to', 'region', 'productType'] },
-        'product-performance': { title: 'Product Performance', group: 'revenue',
-          desc: 'Revenue per New Product Type: perbandingan dengan tahun lalu, porsi, dan tren bulanan.' },
+        'product-performance': { title: 'Product Performance', group: 'revenue', page: 'product-performance', data: 'products', filters: ['academicYear', 'from', 'to', 'region'] },
         'agent-productivity': { title: 'Agent Productivity', group: 'revenue', page: 'agent-productivity', data: 'agents', filters: ['academicYear', 'region'] },
         'student-growth': { title: 'Student Growth', group: 'students', page: 'student-growth', data: 'students', filters: ['academicYear', 'from', 'to', 'region'] },
         'loyal-students': { title: 'Loyal Students', group: 'students', page: 'loyal-students', data: 'students', filters: ['academicYear', 'from', 'to', 'region'] },
@@ -2718,13 +2809,15 @@
           l.hidden = !!r.filters && r.filters.indexOf(f.id) < 0;
         });
         el('pageSub').innerHTML = r.data === 'students' ? 'Sumber: sheet <b>Raw User</b> (siswa BAC)'
-          : r.data === 'agents' ? 'Sumber: sheet <b>[Use] Raw Txn</b> · retail = selain Bulk Buying'
+          : r.data === 'agents' || r.data === 'products' ? 'Sumber: sheet <b>[Use] Raw Txn</b> · retail = selain Bulk Buying'
           : r.page ? 'Sumber: sheet <b>[Use] Raw Txn</b>' : 'Segera hadir';
         // Data dimuat saat dibutuhkan halaman.
         if (r.data === 'students') {
           if (studentState.stale) loadStudents(); else renderStudentPage(route);
         } else if (r.data === 'agents') {
           if (agentState.stale) loadAgents(); else renderAgents();
+        } else if (r.data === 'products') {
+          if (productState.stale) loadProducts(); else renderProducts();
         } else if (r.data === 'revenue' && revenueStale) {
           revenueStale = false;
           load();
