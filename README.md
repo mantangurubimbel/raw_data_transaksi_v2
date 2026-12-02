@@ -62,6 +62,9 @@ File: `apps-script/WebApp.gs` + `apps-script/Dashboard.html` (di project Apps Sc
 - Animasi halus: skeleton saat memuat, angka KPI menghitung naik, garis grafik tergambar, bar tumbuh,
   tooltip/crosshair bergeser halus. Otomatis nonaktif bila perangkat memakai *reduce motion*.
 
+- Dua card berdampingan (rasio 1:2) sebelum Analisis Pembayaran, mengikuti semua filter:
+  - **BULK_BUYING vs Retail** (pie): Retail = semua Payment Category selain `BULK_BUYING`.
+  - **Revenue per Region** (stacked bar): Retail di bawah, BULK_BUYING ditumpuk di atasnya.
 - Kartu **Analisis Pembayaran** (mengikuti semua filter & perbandingan YoY), dengan pilihan
   **Payment Category / Payment Option / Kombinasi**:
   - komposisi revenue tahun ini vs tahun lalu (bar 100%),

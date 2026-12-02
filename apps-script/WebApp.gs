@@ -556,7 +556,7 @@ var PAYMENT_CATEGORY_ORDER = ['NEW_TXN', 'INSTALLMENT', 'DOWN_PAYMENT', 'BULK_BU
 var PAYMENT_OPTION_ORDER = ['FULL_PAYMENT', 'INSTALLMENT'];
 
 function newPaymentAgg_() {
-  return { cur: {}, prev: {}, trend: {}, branches: {} };
+  return { cur: {}, prev: {}, trend: {}, branches: {}, regions: {} };
 }
 
 /** Akumulasi revenue & invoice unik per segmen. period: 'cur' | 'prev'. */
@@ -583,6 +583,10 @@ function addPayment_(pay, x, period, trendKey) {
     if (x.po === 'INSTALLMENT') b.installment += x.revenue;
     if (x.pc === 'BULK_BUYING') b.bulk += x.revenue;
     if (x.pc === 'DOWN_PAYMENT') b.downPayment += x.revenue;
+    // Bulk Buying vs Retail (= selain BULK_BUYING) per region.
+    var rk = x.region || '(tanpa region)';
+    var rg = pay.regions[rk] || (pay.regions[rk] = { region: rk, bulk: 0, retail: 0 });
+    if (x.pc === 'BULK_BUYING') rg.bulk += x.revenue; else rg.retail += x.revenue;
   }
 }
 
@@ -652,7 +656,9 @@ function buildPayment_(pay, trend, withPrev) {
       var parts = k.split(' · ');
       return seg('combo', k, { category: parts[0], option: parts[1] });
     }),
-    branches: branches
+    branches: branches,
+    regions: Object.keys(pay.regions).map(function (k) { return pay.regions[k]; })
+      .sort(function (a, b) { return (b.bulk + b.retail) - (a.bulk + a.retail); })
   };
 }
 

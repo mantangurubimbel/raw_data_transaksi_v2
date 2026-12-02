@@ -209,6 +209,16 @@
       .tg-loading #targetBody { opacity: .45; filter: saturate(.6); }
       #targetBody { transition: opacity .3s ease, filter .3s ease; }
 
+      /* ---------- BULK_BUYING vs Retail (2 card, rasio 1:2) ---------- */
+      .duo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; margin-bottom: 16px; }
+      .duo .card { margin-bottom: 0; display: flex; flex-direction: column; }
+      .card-sub { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+      .chart-box.pie { height: 230px; }
+      .pie-legend { margin-top: 10px; display: grid; gap: 6px; font-size: 13px; }
+      .pie-row { display: grid; grid-template-columns: 1fr auto 56px; gap: 10px; align-items: center; font-variant-numeric: tabular-nums; }
+      .pie-val { font-weight: 600; }
+      .pie-pct { text-align: right; color: var(--text-secondary); }
+
       /* ---------- Analisis pembayaran ---------- */
       .mix { display: grid; grid-template-columns: 56px 1fr; gap: 6px 10px; align-items: center; margin: 4px 0 14px; font-size: 12px; color: var(--text-secondary); }
       .mix-bar { display: flex; gap: 2px; height: 18px; border-radius: 5px; overflow: hidden; background: var(--surface-1); }
@@ -306,6 +316,7 @@
         .kpis { grid-template-columns: 1fr; }
         .chart-box { height: 230px; }
         .chart-box.small { height: 190px; }
+        .duo { grid-template-columns: 1fr; }
         .tg-summary { grid-template-columns: 1fr; gap: 10px; }
         td.cap { min-width: 92px; }
         th.wrap-sm { white-space: normal; }
@@ -403,6 +414,23 @@
           <div class="legend" id="trendLegend"></div>
         </div>
         <div class="chart chart-box" id="trend"><div class="skeleton" style="height:260px"></div></div>
+      </div>
+
+      <div class="duo">
+        <div class="card dim">
+          <div class="card-head">
+            <div><h2>BULK_BUYING vs Retail</h2><div class="card-sub" id="bulkPeriod"></div></div>
+          </div>
+          <div class="chart chart-box pie" id="bulkPie"><div class="skeleton" style="height:200px;border-radius:50%;width:200px;margin:10px auto"></div></div>
+          <div class="pie-legend" id="bulkLegend"></div>
+        </div>
+        <div class="card dim">
+          <div class="card-head">
+            <div><h2>Revenue per Region</h2><div class="card-sub" id="regionPeriod"></div></div>
+            <div class="legend" id="regionLegend"></div>
+          </div>
+          <div class="chart chart-box" id="regionBar"><div class="skeleton" style="height:260px"></div></div>
+        </div>
       </div>
 
       <div class="card dim" id="payCard">
@@ -828,6 +856,7 @@
         ['kpiRevenueDelta', 'kpiTxnDelta', 'kpiBranchesNote'].forEach(function (id) { replay(el(id), 'fade-in'); });
 
         renderTrend(data);
+        renderBulkRetail(data);
         renderPayment(data);
         renderTable(data);
 
@@ -930,6 +959,7 @@
         Chart.register({
           id: 'crosshair',
           afterDatasetsDraw: function (chart) {
+            if (chart.config.type !== 'line') return;
             var t = chart.tooltip;
             if (!t || !t.getActiveElements().length || t.opacity === 0) return;
             var a = chart.chartArea, c = chart.ctx;
@@ -1179,6 +1209,133 @@
           }
           return html;
         });
+      }
+
+      /* ---------------- Bulk Buying vs Retail ---------------- */
+      var BULK_VAR = '--series-4';   // sama dengan warna BULK_BUYING di Analisis Pembayaran
+      var RETAIL_VAR = '--series-1';
+
+      /** Buat chart (pie/bar) sekali, lalu update datanya agar perubahan teranimasi halus. */
+      function upsertTyped(id, box, type, labels, datasets, options) {
+        var chart = charts[id];
+        if (chart && box.contains(chart.canvas) && chart.config.type === type) {
+          chart.data.labels = labels;
+          var old = chart.data.datasets;
+          chart.data.datasets = datasets.map(function (nd) {
+            var od = old.filter(function (o) { return o.key === nd.key; })[0];
+            if (!od) return nd;
+            Object.keys(nd).forEach(function (k) { od[k] = nd[k]; });
+            return od;
+          });
+          chart.options.plugins.tooltip.external = options.plugins.tooltip.external;
+          chart.update();
+          return chart;
+        }
+        if (chart) chart.destroy();
+        box.innerHTML = '<canvas></canvas>';
+        chart = new Chart(box.querySelector('canvas'), { type: type, data: { labels: labels, datasets: datasets }, options: options });
+        chart.$intro = true;
+        setTimeout(function () { chart.$intro = false; }, 1600);
+        charts[id] = chart;
+        return chart;
+      }
+
+      function periodText(data) {
+        var cmp = data.comparison;
+        if (cmp.enabled) return 'AY ' + cmp.academicYear + ' s/d ' + fmtDate(cmp.to);
+        return el('academicYear').value ? 'AY ' + el('academicYear').value : 'Semua Academic Year';
+      }
+
+      function renderBulkRetail(data) {
+        var P = data.payment;
+        if (!P) return;
+        var regions = P.regions || [];
+        var bulk = 0, retail = 0;
+        regions.forEach(function (r) { bulk += r.bulk; retail += r.retail; });
+        var total = bulk + retail;
+        el('bulkPeriod').textContent = periodText(data);
+        el('regionPeriod').textContent = periodText(data);
+
+        // ---- Pie: Bulk vs Retail ----
+        var pieBox = el('bulkPie');
+        var parts = [
+          { key: 'retail', name: 'Retail (non BULK_BUYING)', value: retail, v: RETAIL_VAR },
+          { key: 'bulk', name: 'BULK_BUYING', value: bulk, v: BULK_VAR }
+        ];
+        el('bulkLegend').innerHTML = total ? parts.map(function (p) {
+          return '<div class="pie-row fade-in"><span class="seg-key"><span class="seg-dot" style="background:var(' + p.v + ')"></span>' + esc(p.name) + '</span>' +
+            '<span class="pie-val">' + esc(rpShort(p.value)) + '</span><span class="pie-pct">' + fmtPct.format(p.value / total) + '</span></div>';
+        }).join('') : '';
+        if (!total) { noChart(pieBox, 'Tidak ada data untuk filter ini.', 'pie'); }
+        else if (!hasChartJs) { noChart(pieBox, 'Grafik tidak dapat dimuat (library Chart.js gagal diunduh).', 'pie'); }
+        else {
+          upsertTyped('pie', pieBox, 'pie', parts.map(function (p) { return p.name; }), [{
+            key: 'mix',
+            data: parts.map(function (p) { return p.value; }),
+            backgroundColor: function (ctx) { return cssVar(parts[ctx.dataIndex].v); },
+            borderColor: function () { return cssVar('--surface-1'); },
+            borderWidth: 2,
+            hoverOffset: 6
+          }], {
+            responsive: true, maintainAspectRatio: false,
+            animation: reduceMotion ? false : { duration: 1000, easing: 'easeOutQuart', animateRotate: true, animateScale: true },
+            layout: { padding: 8 },
+            interaction: { mode: 'nearest', intersect: true },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                enabled: false,
+                external: htmlTooltip(function (chart, i) {
+                  var p = parts[i];
+                  return '<div class="t-title">' + esc(p.name) + '</div>' +
+                    tipRow('Revenue', '<span class="seg-dot" style="background:var(' + p.v + ')"></span>', esc(fmtRp.format(p.value))) +
+                    tipRow('Porsi', '', fmtPct.format(p.value / total));
+                })
+              }
+            }
+          });
+        }
+
+        // ---- Stacked bar: Retail (bawah) + BULK_BUYING (atas) per region ----
+        var barBox = el('regionBar');
+        el('regionLegend').innerHTML =
+          '<span class="key"><span class="seg-dot" style="background:var(' + BULK_VAR + ')"></span>BULK_BUYING</span>' +
+          '<span class="key"><span class="seg-dot" style="background:var(' + RETAIL_VAR + ')"></span>Retail (non BULK_BUYING)</span>';
+        if (!regions.length || !total) { noChart(barBox, 'Tidak ada data untuk filter ini.', 'regionBar'); return; }
+        if (!hasChartJs) { noChart(barBox, 'Grafik tidak dapat dimuat (library Chart.js gagal diunduh).', 'regionBar'); return; }
+
+        // Label dua baris ("Mojokerto" / "Raya") supaya semua region tetap tampil di layar sempit.
+        var labels = regions.map(function (r) { return r.region.replace(/^Regional - /, '').split(' '); });
+        var retailVals = regions.map(function (r) { return r.retail; });
+        var bulkVals = regions.map(function (r) { return r.bulk; });
+        var opts = baseOptions(function (chart, i) {
+          var r = regions[i], t = r.bulk + r.retail;
+          return '<div class="t-title">' + esc(r.region) + '</div>' +
+            tipRow('BULK_BUYING', '<span class="seg-dot" style="background:var(' + BULK_VAR + ')"></span>', esc(fmtRp.format(r.bulk))) +
+            tipRow('Retail', '<span class="seg-dot" style="background:var(' + RETAIL_VAR + ')"></span>', esc(fmtRp.format(r.retail))) +
+            tipRow('Total', '', '<b>' + esc(fmtRp.format(t)) + '</b>') +
+            tipRow('Porsi BULK_BUYING', '', t ? fmtPct.format(r.bulk / t) : '–');
+        });
+        opts.scales.x.stacked = true;
+        opts.scales.x.ticks.autoSkip = false;
+        opts.scales.y.stacked = true;
+        upsertTyped('regionBar', barBox, 'bar', labels, [
+          {
+            key: 'retail', label: 'Retail', data: retailVals, stack: 'rev', order: 1, // order kecil = tumpukan bawah
+            backgroundColor: function () { return cssVar(RETAIL_VAR); },
+            // Ujung atas membulat hanya bila tidak ada BULK_BUYING di atasnya.
+            borderRadius: function (ctx) { return bulkVals[ctx.dataIndex] ? 0 : { topLeft: 4, topRight: 4 }; },
+            borderSkipped: false, maxBarThickness: 56
+          },
+          {
+            key: 'bulk', label: 'BULK_BUYING', data: bulkVals, stack: 'rev', order: 2,
+            backgroundColor: function () { return cssVar(BULK_VAR); },
+            borderColor: function () { return cssVar('--surface-1'); },
+            borderWidth: { bottom: 2 },   // celah 2px antara dua tumpukan
+            borderRadius: { topLeft: 4, topRight: 4 },
+            borderSkipped: false, maxBarThickness: 56
+          }
+        ], opts);
       }
 
       /* ---------------- Analisis pembayaran ---------------- */
