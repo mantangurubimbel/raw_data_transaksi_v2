@@ -86,7 +86,11 @@ File: `apps-script/WebApp.gs` + `apps-script/Dashboard.html` (di project Apps Sc
     *Retail* = semua Payment Category selain `BULK_BUYING`.
   - **Revenue per Region** (stacked bar): Retail di bawah, Bulk Buying ditumpuk di atasnya.
 ## Deploy
-Lihat bagian **Hak Akses Pengguna & Deploy (2 web app)** di bawah.
+1. Di editor Apps Script tambahkan file script **`WebApp`** (isi dari `WebApp.gs`) dan file HTML **`Dashboard`** (isi dari `Dashboard.html`).
+2. **Deploy → New deployment → Select type: Web app**.
+   - *Execute as*: **Me**
+   - *Who has access*: **Anyone within ruangguru** (atau sesuai kebutuhan)
+3. Salin URL `/exec` yang muncul. Setelah mengubah kode, gunakan **Manage deployments → Edit → New version** agar URL tetap sama.
 
 ---
 
@@ -180,60 +184,3 @@ File: `apps-script/Agents.gs`. Sumber `[Use] Raw Txn` (butuh kolom `Agent Name`)
 - **Level** = jenjang (kolom `grade`) terbanyak di sekolah tersebut; bisa difilter lewat *School level*.
 - Hover/ketuk **NPSN**: rincian siswa per kelas (10/11/12 SMA + Gapyear, 7/8/9 SMP, …) untuk AY terpilih + 3 AY
   sebelumnya. Kelas di luar jenjang sekolah tetap ditampilkan sebagai kolom tambahan.
-
----
-
-# Hak Akses Pengguna & Deploy (2 web app)
-
-Pengguna bisa memakai akun Google domain apa pun (ruangguru.com, ruangguru.id, brainacademy.id, gmail.com, …)
-dan hanya melihat data branch yang diizinkan. Pengguna **tidak** diberi akses ke spreadsheet.
-
-| Project | Folder | Deploy web app | Fungsi |
-|---|---|---|---|
-| **Data** (project yang terikat ke spreadsheet) | `apps-script/` | Execute as **Me** · Who has access **Anyone** | `doPost` (Api.gs): verifikasi token login ke Google, cocokkan email dengan tab `User Access`, kirim data yang sudah disaring |
-| **Tampilan** (project Apps Script baru, berdiri sendiri) | `apps-script-ui/` | Execute as **User accessing the web app** · Who has access **Anyone with Google account** | Menampilkan dashboard; meneruskan permintaan data + token pengguna ke project Data |
-
-## Tab `User Access`
-| Email | Akses | Nama | Aktif |
-|---|---|---|---|
-| budi@ruangguru.com | ALL | Budi | TRUE |
-| sari@brainacademy.id | Regional - Malang Raya | Sari | TRUE |
-| andi@gmail.com | Malang - Klojen | Andi | TRUE |
-| andi@gmail.com | Batu - Agus Salim | Andi | TRUE |
-
-- **Akses**: `ALL`, nama **Region**, atau nama **Branch** (Cluster). Satu email boleh banyak baris. Tidak peka huruf besar/kecil.
-- **Aktif** `FALSE` = akses dicabut (kosong dianggap aktif). Perubahan berlaku ≤ 1 menit (cache).
-- Email yang tidak terdaftar melihat halaman **Akses ditolak** beserta email yang dipakainya.
-- Semua data (revenue, target, siswa, agent, sekolah) disaring di server sesuai akses.
-  Untuk status Loyal/Renew, pendaftaran di branch lain tetap dipakai sebagai acuan (siswa pindah branch tetap terhitung).
-
-## Langkah pemasangan
-**A. Project Data (spreadsheet)**
-1. Tambahkan file script **`Api`** (isi `apps-script/Api.gs`); salin ulang `WebApp.gs` dan `Students.gs`.
-2. Hapus file HTML **`Dashboard`** dari project ini (sekarang ada di project Tampilan).
-3. Di editor, pilih fungsi `doGet` → **Run** sekali untuk memberi izin baru (akses layanan eksternal, dipakai untuk verifikasi token).
-4. **Deploy → Manage deployments → Edit** deployment web app yang sudah ada → *Execute as*: **Me**,
-   *Who has access*: **Anyone** → *Version*: **New version** → Deploy. Salin URL `/exec`.
-   (URL lama kini hanya menampilkan pesan bahwa dashboard dibuka lewat aplikasi Tampilan.)
-
-**B. Project Tampilan (baru)**
-1. Buka script.google.com → **New project**, beri nama mis. *Jawa Timur Dashboard*.
-2. **Project Settings** → centang *Show "appsscript.json" manifest file* → isi `appsscript.json` dengan `apps-script-ui/appsscript.json`.
-3. Isi `Code.gs` dengan `apps-script-ui/Code.gs`, lalu ganti `DATA_API_URL` dengan URL `/exec` dari langkah A.4.
-4. Tambahkan file HTML **`Dashboard`**, **`AccessDenied`**, dan **`Authorize`** (dari folder `apps-script-ui/`).
-   Lalu pilih fungsi `doGet` → **Run** sekali dan setujui izin (agar akun pemilik juga sudah memberi izin).
-5. **Deploy → New deployment → Web app** → *Execute as*: **User accessing the web app**,
-   *Who has access*: **Anyone with Google account** → Deploy. **Bagikan URL ini ke pengguna.**
-6. Saat pertama membuka, pengguna diminta mengizinkan aplikasi melihat alamat email dan menghubungi layanan
-   eksternal (web app Data). Ini hanya sekali per pengguna.
-
-Setelah mengubah kode: project yang berubah → **Manage deployments → Edit → New version** (URL tetap).
-
-## Mengatasi "You do not have permission to call UrlFetchApp.fetch"
-Artinya akun yang membuka web app Tampilan belum memberi izin *menghubungi layanan eksternal*.
-1. Pastikan `appsscript.json` project Tampilan berisi kedua scope (`userinfo.email` dan `script.external_request`).
-2. Pastikan deployment Tampilan memakai *Execute as*: **User accessing the web app**, lalu **New version**.
-3. Di editor project Tampilan, pilih `doGet` → **Run** → setujui izin.
-4. Buka ulang web app. Bila izin belum lengkap, halaman **Izin akses diperlukan** muncul dengan tombol *Berikan izin*.
-5. Bila tetap gagal, buka di jendela samaran yang hanya login ke **satu** akun Google
-   (login banyak akun sekaligus sering membuat layar izin Apps Script tidak muncul).

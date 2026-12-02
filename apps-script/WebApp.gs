@@ -32,16 +32,11 @@ var WEB_CONFIG = {
 
 var WEB_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/**
- * Project spreadsheet ini sekarang hanya melayani API data (doPost di Api.gs).
- * Dashboard dibuka lewat web app tampilan (project apps-script-ui) yang memeriksa akses pengguna.
- */
 function doGet() {
-  return HtmlService.createHtmlOutput(
-    '<div style="font-family:Arial,sans-serif;max-width:520px;margin:60px auto;line-height:1.6">' +
-    '<h2>Jawa Timur Dashboard</h2><p>Alamat ini adalah layanan data dan tidak menampilkan dashboard. ' +
-    'Silakan buka dashboard melalui tautan aplikasi yang dibagikan oleh admin.</p></div>')
-    .setTitle('Jawa Timur Dashboard');
+  return HtmlService.createTemplateFromFile('Dashboard')
+    .evaluate()
+    .setTitle('Revenue per Branch')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
 /**
@@ -54,7 +49,7 @@ function getDashboardData(filters) {
   var src = readSource_(ss);
   var targets = null;
   try {
-    targets = filterTargetsByAccess_(readTargetTables_(ss), readRegionMap_(ss));
+    targets = readTargetTables_(ss);
   } catch (e) {
     targets = null; // tabel target bermasalah: dashboard tetap jalan tanpa garis target
   }
@@ -74,7 +69,7 @@ function getTargetData(filters) {
   var norm = normalizeRows_(src.values, src.col, ss.getSpreadsheetTimeZone());
   filters = filters || {};
   filters.today = todayIso_(ss);
-  return buildTargetSection_(norm, filterTargetsByAccess_(readTargetTables_(ss), readRegionMap_(ss)), filters);
+  return buildTargetSection_(norm, readTargetTables_(ss), filters);
 }
 
 function readSource_(ss) {
@@ -83,13 +78,10 @@ function readSource_(ss) {
   var lastRow = sheet.getLastRow();
   var lastCol = sheet.getLastColumn();
   var header = sheet.getRange(1, 1, 1, lastCol).getDisplayValues()[0];
-  var col = resolveColumns_(header);
-  var values = lastRow >= 2 ? sheet.getRange(2, 1, lastRow - 1, lastCol).getValues() : [];
-  // Hak akses pengguna (Api.gs): hanya baris branch yang diizinkan.
-  if (typeof ACCESS_ !== 'undefined' && ACCESS_ && !ACCESS_.all) {
-    values = values.filter(function (v) { return allowsBranch_(String(v[col.branch]).trim(), String(v[col.region]).trim()); });
-  }
-  return { col: col, values: values };
+  return {
+    col: resolveColumns_(header),
+    values: lastRow >= 2 ? sheet.getRange(2, 1, lastRow - 1, lastCol).getValues() : []
+  };
 }
 
 /** Cari index kolom berdasarkan nama header (case-insensitive). */
