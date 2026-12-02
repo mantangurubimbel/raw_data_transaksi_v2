@@ -50,7 +50,7 @@ Menambahkan menu **Import Transaksi → Upload CSV ke Raw Txn** di Google Sheet.
 | Revenue Overview › Agent Productivity | Filter Branch & Bulan, tabel agent yang bisa diurutkan per kolom: Retail Revenue, Retail New Txn, AOV New Txn, Productivity |
 | Students Overview › Student Growth | KPI siswa/baru/loyal/Renewal Rate + YoY, grafik pendaftaran (kumulatif / per bulan) vs AY lalu, tabel per branch & region |
 | Students Overview › Loyal Students | KPI loyal/baru/% loyal/Renewal Rate, pie Loyal vs Baru, stacked bar per region, tabel **Renewal** per branch, riwayat Renewal (AY terakhir di data + 3 AY sebelumnya) |
-| School Partner › By BAC Students | KPI sekolah/siswa/porsi 10 teratas, 15 sekolah teratas (AY ini vs AY lalu), tabel semua sekolah + pencarian |
+| School Partner › By BAC Students | KPI sekolah/siswa/porsi 10 teratas, 15 sekolah teratas, tabel ranking sekolah (NPSN, level, students, vs LY, vs L2Y) dengan filter Branch & School level; tooltip NPSN = siswa per kelas 4 AY |
 | Product Performance, School Partner › By Revenue, All Time Performance, Settings | *Segera hadir* |
 | Other Links | Data Bayar, Bedah chat Agent (tab baru) |
 
@@ -171,3 +171,11 @@ File: `apps-script/Agents.gs`. Sumber `[Use] Raw Txn` (butuh kolom `Agent Name`)
   Libur nasional tidak dikecualikan.
 - Branch agent = branch dengan retail revenue terbesar (`+n` bila agent bertransaksi di beberapa branch).
 - Filter: Academic Year & Region (bar atas), Branch & Bulan (Agent Filters).
+
+## School Partner › By BAC Students
+- **Students** = siswa BAC (User ID unik) yang berasal dari sekolah tersebut, di branch mana pun ia terdaftar
+  (dibatasi filter Region dan filter **Branch** bila dipilih).
+- **vs LY / vs L2Y** = dibandingkan 1 / 2 Academic Year sebelumnya, ditulis `periode sama / setahun penuh`.
+- **Level** = jenjang (kolom `grade`) terbanyak di sekolah tersebut; bisa difilter lewat *School level*.
+- Hover/ketuk **NPSN**: rincian siswa per kelas (10/11/12 SMA + Gapyear, 7/8/9 SMP, …) untuk AY terpilih + 3 AY
+  sebelumnya. Kelas di luar jenjang sekolah tetap ditampilkan sebagai kolom tambahan.

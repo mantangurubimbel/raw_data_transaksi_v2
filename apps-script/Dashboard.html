@@ -160,6 +160,30 @@
       .ic.big { width: 44px; height: 44px; color: var(--accent); }
       .filters[hidden] { display: none; }
       .filters label[hidden] { display: none; }
+      /* School Partner */
+      .inline-label { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); }
+      .sc-table th { text-transform: uppercase; letter-spacing: .3px; font-size: 11px; }
+      td.npsn { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; color: var(--text-secondary);
+        cursor: help; text-decoration: underline dotted var(--axis); text-underline-offset: 3px; }
+      td.npsn:hover { color: var(--accent-text); }
+      td.count { color: var(--accent-text); font-weight: 700; }
+      td.pair { white-space: nowrap; }
+      .npsn-tip {
+        position: fixed; z-index: 40; min-width: 360px; max-width: min(640px, calc(100vw - 24px));
+        background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px;
+        box-shadow: 0 10px 30px rgba(0,0,0,.18); pointer-events: none; overflow: hidden;
+        opacity: 0; transform: translateY(6px) scale(.98); transition: opacity .18s ease, transform .18s ease;
+      }
+      .npsn-tip.on { opacity: 1; transform: none; }
+      .npsn-tip .nt-head { padding: 14px 16px 10px; }
+      .npsn-tip .nt-title { font-weight: 700; font-size: 15px; }
+      .npsn-tip .nt-sub { color: var(--text-secondary); font-size: 12px; margin-top: 2px; }
+      .npsn-tip table { font-size: 13px; }
+      .npsn-tip th { background: var(--hover); text-transform: uppercase; font-size: 11px; letter-spacing: .3px; padding: 8px 12px; }
+      .npsn-tip td { padding: 7px 12px; }
+      .npsn-tip td.tot { color: var(--accent-text); font-weight: 700; }
+      .npsn-tip .nt-foot { padding: 8px 16px; color: var(--text-secondary); font-size: 12px; border-top: 1px solid var(--border); }
+
       /* Agent Productivity */
       .filter-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; }
       .fc-title { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 15px; }
@@ -453,6 +477,11 @@
         .fc-controls, .fc-controls select { width: 100%; }
         .fc-controls select { min-width: 0; flex: 1; }
         .ag-table th { white-space: normal; font-size: 10px; letter-spacing: 0; vertical-align: bottom; }
+        .sc-table td.pair { white-space: normal; font-size: 12px; min-width: 70px; }
+        .sc-table td.branch { max-width: 120px !important; white-space: normal; font-size: 13px; }
+        .sc-table th { font-size: 10px; letter-spacing: 0; }
+        .inline-label { width: 100%; }
+        .inline-label select { flex: 1; }
         .ag-table td { font-size: 13px; }
         .ag-table td.branch { max-width: 110px !important; }
         .ag-table tfoot td:nth-child(2) { white-space: normal; }
@@ -788,11 +817,18 @@
           </div>
           <div class="card dim">
             <div class="card-head">
-              <h2>Semua sekolah</h2>
-              <input type="search" id="scSearch" class="search" placeholder="Cari sekolah atau NPSN…" aria-label="Cari sekolah">
+              <div><h2>School Partner</h2><div class="card-sub">Ranking sekolah berdasarkan jumlah siswa BAC (dari sekolah tersebut, di branch mana pun terdaftar)</div></div>
+              <div class="fc-controls">
+                <label class="inline-label">Branch <select id="scBranch" aria-label="Branch"><option value="">Semua branch</option></select></label>
+                <label class="inline-label">School level <select id="scLevel" aria-label="School level"><option value="">Semua level</option></select></label>
+                <input type="search" id="scSearch" class="search" placeholder="Cari sekolah atau NPSN…" aria-label="Cari sekolah">
+              </div>
             </div>
             <div id="scTable"></div>
+            <div class="note">vs LY / vs L2Y = jumlah siswa dibandingkan AY lalu / 2 AY lalu, ditulis <b>periode sama / setahun penuh</b>.
+              Arahkan kursor ke NPSN untuk melihat rincian siswa per kelas.</div>
           </div>
+          <div class="npsn-tip" id="npsnTip" role="tooltip"></div>
         </section>
 
         <!-- ============ Halaman yang belum tersedia ============ -->
@@ -1698,6 +1734,7 @@
           var dataKind = ROUTES[currentRoute] && ROUTES[currentRoute].data;
           if (dataKind === 'students') {
             revenueStale = true;
+            if (id === 'region') el('scBranch').value = '';
             if (id !== 'productType') loadStudents();
           } else if (dataKind === 'agents') {
             revenueStale = true;
@@ -1760,7 +1797,8 @@
               b.innerHTML = '<span class="down">' + esc((err && err.message) || err) + '</span>';
             });
           })
-          .getStudentData({ academicYear: el('academicYear').value, region: el('region').value, from: el('from').value, to: el('to').value });
+          .getStudentData({ academicYear: el('academicYear').value, region: el('region').value, from: el('from').value, to: el('to').value,
+                            schoolBranch: el('scBranch').value });
       }
 
       /** Tambahkan opsi yang belum ada ke dropdown (urut), tanpa mengubah pilihan. */
@@ -2045,26 +2083,45 @@
         renderSchoolTable(d);
       }
 
+      var SC_CLASS_COLS = {
+        SMA: ['10 SMA', '11 SMA', '12 SMA', 'Gapyear'],
+        SMP: ['7 SMP', '8 SMP', '9 SMP'],
+        SD: ['1 SD', '2 SD', '3 SD', '4 SD', '5 SD', '6 SD']
+      };
+      var scRows = [];
+
+      function pairHtml(cur, same, full, hasData) {
+        if (!hasData) return '<span class="flat">–</span>';
+        return growthHtml(cur, same) + ' <span class="flat">/</span> ' + growthHtml(cur, full);
+      }
+
       function renderSchoolTable(d) {
+        // Opsi filter (branch dari server, level dari data)
+        setSelectOptions('scBranch', d.options.branches || [], 'Semua branch', d.schoolBranch || '');
+        var levels = {};
+        d.schools.forEach(function (s) { if (s.level) levels[s.level] = true; });
+        setSelectOptions('scLevel', Object.keys(levels).sort(), 'Semua level', el('scLevel').value);
+
         var q = el('scSearch').value.trim().toLowerCase();
+        var lv = el('scLevel').value;
         var all = d.schools.filter(function (s) {
-          return !q || s.school.toLowerCase().indexOf(q) >= 0 || (s.npsn || '').indexOf(q) >= 0;
+          return s.students > 0 && (!lv || s.level === lv) &&
+            (!q || s.school.toLowerCase().indexOf(q) >= 0 || (s.npsn || '').indexOf(q) >= 0);
         });
-        var rows = scShowAll || q ? all : all.slice(0, 50);
-        var on = d.hasPrev;
-        var html = '<div class="table-scroll"><table><thead><tr><th class="rank">#</th><th>Sekolah</th><th class="hide-sm">NPSN</th><th class="hide-sm">Branch</th>' +
-          '<th class="num">Siswa</th>' + (on ? '<th class="num hide-sm">' + esc(d.prevAcademicYear) + '</th><th class="num">Growth</th>' : '') +
-          '<th class="num hide-sm">Loyal</th><th class="num hide-sm">SMA</th><th class="num hide-sm">SMP</th><th class="num hide-sm">SD</th></tr></thead><tbody>';
-        rows.forEach(function (s, i) {
+        scRows = scShowAll || q ? all : all.slice(0, 50);
+        var html = '<div class="table-scroll"><table class="sc-table"><thead><tr><th class="rank">#</th><th>NPSN</th><th>School Name</th>' +
+          '<th class="hide-sm">Level</th><th class="num">Students</th>' +
+          '<th class="num" title="Periode sama / setahun penuh">vs LY</th><th class="num hide-sm" title="Periode sama / setahun penuh">vs L2Y</th></tr></thead><tbody>';
+        scRows.forEach(function (s, i) {
           html += '<tr' + (i < 40 ? ' class="fade-up" style="animation-delay:' + i * 15 + 'ms"' : '') + '><td class="rank">' + (i + 1) + '</td>' +
-            '<td class="branch" style="max-width:320px">' + esc(s.school) + '</td><td class="hide-sm code">' + esc(s.npsn || '–') + '</td>' +
-            '<td class="hide-sm" style="color:var(--text-secondary)">' + esc(s.branch) + (s.branchCount > 1 ? ' +' + (s.branchCount - 1) : '') + '</td>' +
-            '<td class="num">' + fmtInt.format(s.students) + '</td>' +
-            (on ? '<td class="num hide-sm">' + fmtInt.format(s.prevStudents) + '</td><td class="num">' + growthHtml(s.students, s.prevStudents) + '</td>' : '') +
-            '<td class="num hide-sm">' + fmtInt.format(s.loyal) + '</td><td class="num hide-sm">' + (s.sma || '') + '</td>' +
-            '<td class="num hide-sm">' + (s.smp || '') + '</td><td class="num hide-sm">' + (s.sd || '') + '</td></tr>';
+            '<td class="npsn" data-i="' + i + '" tabindex="0">' + esc(s.npsn || '–') + '</td>' +
+            '<td class="branch" style="max-width:360px">' + esc(s.school) + '</td>' +
+            '<td class="hide-sm">' + esc(s.level || '–') + '</td>' +
+            '<td class="num count">' + fmtInt.format(s.students) + '</td>' +
+            '<td class="num pair">' + pairHtml(s.students, s.prevStudents, s.lyFull, d.hasPrev) + '</td>' +
+            '<td class="num pair hide-sm">' + pairHtml(s.students, s.l2y, s.l2yFull, d.hasPrevPrev) + '</td></tr>';
         });
-        if (!rows.length) html += '<tr><td colspan="11" class="status">Tidak ada sekolah yang cocok.</td></tr>';
+        if (!scRows.length) html += '<tr><td colspan="7" class="status">Tidak ada sekolah yang cocok.</td></tr>';
         html += '</tbody></table></div>';
         if (!q && all.length > 50) {
           html += '<button type="button" class="link-btn" id="scToggle">' + (scShowAll ? 'Tampilkan 50 teratas' : 'Tampilkan semua (' + all.length + ' sekolah)') + '</button>';
@@ -2073,6 +2130,60 @@
         var t = el('scToggle');
         if (t) t.addEventListener('click', function () { scShowAll = !scShowAll; renderSchoolTable(d); });
       }
+
+      /* Tooltip NPSN: rincian siswa per kelas di AY terpilih + 3 AY sebelumnya. */
+      function npsnTipHtml(s) {
+        var base = SC_CLASS_COLS[s.level] ? SC_CLASS_COLS[s.level].slice() : [];
+        var present = {};
+        s.history.forEach(function (h) { Object.keys(h.classes).forEach(function (c) { present[c] = true; }); });
+        if (s.level === 'SD') base = base.filter(function (c) { return present[c]; });
+        // Kelas di luar jenjang sekolah (mis. data kelas sudah naik ke SMA) tetap ditampilkan.
+        var extra = Object.keys(present).filter(function (c) { return base.indexOf(c) < 0; }).sort();
+        var cols = base.concat(extra);
+        var html = '<div class="nt-head"><div class="nt-title">' + esc(s.school) + '</div><div class="nt-sub">' + esc(s.npsn || '–') + ' · ' + esc(s.level || '–') + '</div></div>' +
+          '<table><thead><tr><th>Academic Year</th>' + cols.map(function (c) { return '<th class="num">' + esc(c) + '</th>'; }).join('') +
+          '<th class="num">Total</th></tr></thead><tbody>';
+        s.history.forEach(function (h) {
+          html += '<tr><td>' + esc(h.ay) + '</td>' + cols.map(function (c) { return '<td class="num">' + fmtInt.format(h.classes[c] || 0) + '</td>'; }).join('') +
+            '<td class="num tot">' + fmtInt.format(h.total) + '</td></tr>';
+        });
+        return html + '</tbody></table><div class="nt-foot">' + s.history.length + ' Academic Year ditampilkan</div>';
+      }
+      function showNpsnTip(cell) {
+        var s = scRows[Number(cell.getAttribute('data-i'))];
+        if (!s) return;
+        var tip = el('npsnTip');
+        var wasOn = tip.classList.contains('on');
+        tip.innerHTML = npsnTipHtml(s);
+        var r = cell.getBoundingClientRect();
+        var w = tip.offsetWidth, h = tip.offsetHeight;
+        var x = Math.min(Math.max(12, r.left), window.innerWidth - w - 12);
+        var y = r.bottom + 8;
+        if (y + h > window.innerHeight - 12) y = Math.max(12, r.top - h - 8);
+        if (!wasOn) tip.style.transition = 'none';
+        tip.style.left = x + 'px'; tip.style.top = y + 'px';
+        if (!wasOn) { void tip.offsetWidth; tip.style.transition = ''; }
+        tip.classList.add('on');
+      }
+      function hideNpsnTip() { el('npsnTip').classList.remove('on'); }
+      el('scTable').addEventListener('mouseover', function (e) {
+        var c = e.target.closest && e.target.closest('td.npsn');
+        if (c) showNpsnTip(c);
+      });
+      el('scTable').addEventListener('mouseout', function (e) {
+        var c = e.target.closest && e.target.closest('td.npsn');
+        if (c && !(e.relatedTarget && c.contains(e.relatedTarget))) hideNpsnTip();
+      });
+      el('scTable').addEventListener('focusin', function (e) { if (e.target.matches('td.npsn')) showNpsnTip(e.target); });
+      el('scTable').addEventListener('focusout', hideNpsnTip);
+      // Layar sentuh: ketuk NPSN untuk membuka, ketuk di tempat lain untuk menutup.
+      document.addEventListener('click', function (e) {
+        var c = e.target.closest && e.target.closest('td.npsn');
+        if (c) showNpsnTip(c); else hideNpsnTip();
+      });
+      window.addEventListener('scroll', hideNpsnTip, { passive: true });
+      el('scBranch').addEventListener('change', function () { scShowAll = false; loadStudents(); });
+      el('scLevel').addEventListener('change', function () { scShowAll = false; if (studentState.data) renderSchoolTable(studentState.data); });
 
       document.querySelectorAll('[data-sg-view]').forEach(function (b) {
         b.addEventListener('click', function () { sgView = b.getAttribute('data-sg-view'); if (studentState.data) renderSgChart(studentState.data); });

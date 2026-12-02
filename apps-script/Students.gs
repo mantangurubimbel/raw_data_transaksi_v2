@@ -31,7 +31,7 @@ var STUDENT_CONFIG = {
   }
 };
 
-/** Dipanggil dari Dashboard.html. filters: {academicYear, region, from, to} */
+/** Dipanggil dari Dashboard.html. filters: {academicYear, region, from, to, schoolBranch} */
 function getStudentData(filters) {
   var ss = SpreadsheetApp.openById(WEB_CONFIG.SPREADSHEET_ID);
   var tz = ss.getSpreadsheetTimeZone();
@@ -268,38 +268,65 @@ function buildStudents_(rows, regionOf, filters) {
     };
   });
 
-  // Sekolah (By BAC Students).
+  // Sekolah (School Partner › By BAC Students): siswa dihitung menurut sekolah asalnya, di branch mana pun
+  // ia terdaftar (opsional dibatasi filter Branch & Region). Perbandingan: LY = AY lalu, L2Y = 2 AY lalu,
+  // masing-masing "periode sama" (payment_date digeser 1/2 tahun) dan "setahun penuh".
+  var sb = filters.schoolBranch || '';
+  var inScope = function (r) { return inRegion(r) && (!sb || r.branch === sb); };
+  var l2From = from ? shiftYear_(from, -2) : '', l2To = cutoff ? shiftYear_(cutoff, -2) : '';
+  var histAys = [ay, prevAy, prevPrevAy, previousAcademicYear_(prevPrevAy)].filter(function (a) { return ayOpts[a]; });
   var sch = {};
   function schoolKey(r) { return r.npsn || ('nama:' + (r.school || '')); }
-  curUsers.forEach(function (u) {
-    var r = cur[u];
+  function add(set, u) { set[u] = true; }
+  rows.forEach(function (r) {
+    if (!inScope(r)) return;
     var k = schoolKey(r);
-    var s = sch[k] || (sch[k] = { npsn: r.npsn, school: r.school || '(tanpa sekolah)', students: 0, prevStudents: 0, loyal: 0, grades: {}, branches: {} });
-    s.students++;
-    if (isLoyal(u, prevFull)) s.loyal++;
-    var gr = r.grade || 'Lainnya';
-    s.grades[gr] = (s.grades[gr] || 0) + 1;
-    s.branches[r.branch] = (s.branches[r.branch] || 0) + 1;
+    var s = sch[k] || (sch[k] = {
+      npsn: r.npsn, school: r.school || '(tanpa sekolah)', grades: {},
+      cur: {}, ly: {}, lyFull: {}, l2y: {}, l2yFull: {}, hist: {}
+    });
+    if (r.school && s.school === '(tanpa sekolah)') s.school = r.school;
+    if (r.grade) s.grades[r.grade] = (s.grades[r.grade] || 0) + 1;
+    if (r.ay === ay && inRange_(r.date, from, cutoff)) add(s.cur, r.user);
+    if (r.ay === prevAy) {
+      add(s.lyFull, r.user);
+      if (inRange_(r.date, prevFrom, prevCutoff)) add(s.ly, r.user);
+    }
+    if (r.ay === prevPrevAy) {
+      add(s.l2yFull, r.user);
+      if (inRange_(r.date, l2From, l2To)) add(s.l2y, r.user);
+    }
+    if (histAys.indexOf(r.ay) >= 0) {
+      var h = s.hist[r.ay] || (s.hist[r.ay] = {});
+      var c = /gap/i.test(r.cls || '') ? 'Gapyear' : (r.cls || 'Lainnya');
+      (h[c] || (h[c] = {}))[r.user] = true;
+    }
   });
-  prevUsers.forEach(function (u) {
-    var r = prev[u];
-    var k = schoolKey(r);
-    var s = sch[k] || (sch[k] = { npsn: r.npsn, school: r.school || '(tanpa sekolah)', students: 0, prevStudents: 0, loyal: 0, grades: {}, branches: {} });
-    s.prevStudents++;
-    s.prevBranches = s.prevBranches || {};
-    s.prevBranches[r.branch] = (s.prevBranches[r.branch] || 0) + 1;
-  });
+  function n(o) { return Object.keys(o).length; }
   var schools = Object.keys(sch).map(function (k) {
     var s = sch[k];
-    var bs = Object.keys(s.branches).length ? s.branches : (s.prevBranches || {});
-    var topBranch = Object.keys(bs).sort(function (a, b) { return bs[b] - bs[a]; })[0] || '';
+    var level = Object.keys(s.grades).sort(function (a, b) { return s.grades[b] - s.grades[a]; })[0] || '';
+    var curUsersS = Object.keys(s.cur);
     return {
-      npsn: s.npsn, school: s.school, students: s.students, prevStudents: s.prevStudents, loyal: s.loyal,
-      sma: s.grades.SMA || 0, smp: s.grades.SMP || 0, sd: s.grades.SD || 0,
-      other: s.students - (s.grades.SMA || 0) - (s.grades.SMP || 0) - (s.grades.SD || 0),
-      branch: topBranch, branchCount: Object.keys(bs).length
+      npsn: s.npsn, school: s.school, level: level,
+      students: curUsersS.length,
+      loyal: curUsersS.filter(function (u) { return isLoyal(u, prevFull); }).length,
+      prevStudents: n(s.ly), lyFull: n(s.lyFull), l2y: n(s.l2y), l2yFull: n(s.l2yFull),
+      history: histAys.map(function (a) {
+        var h = s.hist[a] || {};
+        var classes = {}, all = {};
+        Object.keys(h).forEach(function (c) {
+          classes[c] = n(h[c]);
+          Object.keys(h[c]).forEach(function (u) { all[u] = true; });
+        });
+        return { ay: a, classes: classes, total: n(all) };
+      })
     };
-  }).sort(function (a, b) { return b.students - a.students || b.prevStudents - a.prevStudents || a.school.localeCompare(b.school); });
+  }).filter(function (s) { return s.students || s.prevStudents || s.lyFull || s.l2yFull; })
+    .sort(function (a, b) { return b.students - a.students || b.lyFull - a.lyFull || a.school.localeCompare(b.school); });
+
+  var schoolBranchOpts = {};
+  rows.forEach(function (r) { if (r.branch && inRegion(r)) schoolBranchOpts[r.branch] = true; });
 
   return {
     academicYear: ay,
@@ -309,7 +336,10 @@ function buildStudents_(rows, regionOf, filters) {
     region: rg,
     period: { from: from, to: cutoff, toIsLatestData: !filters.to && !complete, complete: complete, prevFrom: prevFrom, prevTo: prevCutoff },
     latestDate: maxDate,
-    options: { academicYears: ayList, regions: Object.keys(regionOpts).sort() },
+    options: { academicYears: ayList, regions: Object.keys(regionOpts).sort(), branches: Object.keys(schoolBranchOpts).sort() },
+    schoolBranch: sb,
+    prevPrevAcademicYear: prevPrevAy,
+    hasPrevPrev: !!ayOpts[prevPrevAy],
     kpi: kpi,
     monthly: monthly,
     branches: branches,
