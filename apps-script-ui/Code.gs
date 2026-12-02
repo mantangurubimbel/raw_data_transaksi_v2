@@ -15,11 +15,19 @@ var UI_CONFIG = {
 };
 
 function doGet() {
+  // Pastikan pengguna sudah memberi semua izin (lihat email + hubungi web app data).
+  // Bila belum, tampilkan tombol menuju layar persetujuan Google, bukan pesan error.
+  var auth = ScriptApp.getAuthorizationInfo(ScriptApp.AuthMode.FULL);
+  if (auth.getAuthorizationStatus() === ScriptApp.AuthorizationStatus.REQUIRED) {
+    return authPage_(auth.getAuthorizationUrl());
+  }
   var who;
   try {
     who = callApi_('whoami', {});
   } catch (e) {
-    return messagePage_('Tidak dapat terhubung ke layanan data', String((e && e.message) || e));
+    var msg = String((e && e.message) || e);
+    if (/permission|izin|authoriz/i.test(msg)) return authPage_(auth.getAuthorizationUrl(), msg);
+    return messagePage_('Tidak dapat terhubung ke layanan data', msg);
   }
   if (!who.allowed) {
     var t = HtmlService.createTemplateFromFile('AccessDenied');
@@ -62,6 +70,16 @@ function callApi_(fn, args) {
   }
   if (!json.ok) throw new Error(json.error || 'Permintaan data gagal.');
   return json.data;
+}
+
+/** Halaman permintaan izin: tombol membuka layar persetujuan Google, lalu pengguna memuat ulang. */
+function authPage_(authUrl, detail) {
+  var t = HtmlService.createTemplateFromFile('Authorize');
+  t.authUrl = authUrl || '';
+  t.appUrl = ScriptApp.getService().getUrl();
+  t.detail = detail || '';
+  return t.evaluate().setTitle('Izin diperlukan · Jawa Timur Dashboard')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
 function currentEmail_() {

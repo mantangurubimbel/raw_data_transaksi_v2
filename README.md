@@ -220,10 +220,20 @@ dan hanya melihat data branch yang diizinkan. Pengguna **tidak** diberi akses ke
 1. Buka script.google.com → **New project**, beri nama mis. *Jawa Timur Dashboard*.
 2. **Project Settings** → centang *Show "appsscript.json" manifest file* → isi `appsscript.json` dengan `apps-script-ui/appsscript.json`.
 3. Isi `Code.gs` dengan `apps-script-ui/Code.gs`, lalu ganti `DATA_API_URL` dengan URL `/exec` dari langkah A.4.
-4. Tambahkan file HTML **`Dashboard`** (`apps-script-ui/Dashboard.html`) dan **`AccessDenied`** (`apps-script-ui/AccessDenied.html`).
+4. Tambahkan file HTML **`Dashboard`**, **`AccessDenied`**, dan **`Authorize`** (dari folder `apps-script-ui/`).
+   Lalu pilih fungsi `doGet` → **Run** sekali dan setujui izin (agar akun pemilik juga sudah memberi izin).
 5. **Deploy → New deployment → Web app** → *Execute as*: **User accessing the web app**,
    *Who has access*: **Anyone with Google account** → Deploy. **Bagikan URL ini ke pengguna.**
 6. Saat pertama membuka, pengguna diminta mengizinkan aplikasi melihat alamat email dan menghubungi layanan
    eksternal (web app Data). Ini hanya sekali per pengguna.
 
 Setelah mengubah kode: project yang berubah → **Manage deployments → Edit → New version** (URL tetap).
+
+## Mengatasi "You do not have permission to call UrlFetchApp.fetch"
+Artinya akun yang membuka web app Tampilan belum memberi izin *menghubungi layanan eksternal*.
+1. Pastikan `appsscript.json` project Tampilan berisi kedua scope (`userinfo.email` dan `script.external_request`).
+2. Pastikan deployment Tampilan memakai *Execute as*: **User accessing the web app**, lalu **New version**.
+3. Di editor project Tampilan, pilih `doGet` → **Run** → setujui izin.
+4. Buka ulang web app. Bila izin belum lengkap, halaman **Izin akses diperlukan** muncul dengan tombol *Berikan izin*.
+5. Bila tetap gagal, buka di jendela samaran yang hanya login ke **satu** akun Google
+   (login banyak akun sekaligus sering membuat layar izin Apps Script tidak muncul).
