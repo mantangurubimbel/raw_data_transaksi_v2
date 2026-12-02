@@ -181,6 +181,14 @@ function buildStudents_(rows, regionOf, filters) {
     var lo = Math.min.apply(null, offs), hi = Math.max.apply(null, offs);
     var cutOff = cutoff ? (Number(cutoff.substring(0, 4)) - startCur) * 12 + Number(cutoff.substring(5, 7)) - 1 - 6 : hi;
     var cc = 0, cp = 0;
+    // Grafik dimulai dari Desember sebelum awal AY (offset -7). Pendaftaran yang lebih awal
+    // tetap dijumlahkan ke titik pertama tampilan kumulatif.
+    var FIRST = -7;
+    if (lo < FIRST) {
+      for (var e = lo; e < FIRST; e++) { cc += mCur[e] || 0; cp += mPrev[e] || 0; }
+      lo = FIRST;
+    }
+    if (hi < lo) hi = lo;
     for (var o = lo; o <= hi; o++) {
       var m = ((o + 6) % 12 + 12) % 12;
       var y = startCur + Math.floor((o + 6) / 12);

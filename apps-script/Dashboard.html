@@ -762,7 +762,11 @@
             <div class="chart chart-box" id="sgChart"><div class="skeleton" style="height:260px"></div></div>
           </div>
           <div class="card dim">
-            <div class="card-head"><h2>Siswa per branch</h2></div>
+            <div class="card-head"><div><h2>Siswa per region</h2><div class="card-sub st-period"></div></div></div>
+            <div id="sgRegions"><div class="skeleton" style="height:22px"></div><div class="skeleton" style="height:22px;width:80%"></div></div>
+          </div>
+          <div class="card dim">
+            <div class="card-head"><div><h2>Siswa per branch</h2><div class="card-sub st-period"></div></div></div>
             <div id="sgBranches"><div class="skeleton" style="height:22px"></div><div class="skeleton" style="height:22px;width:80%"></div></div>
           </div>
         </section>
@@ -807,13 +811,6 @@
             <div class="kpi"><div class="label">Sekolah</div><div class="value" id="scSchools">–</div><div class="delta" id="scSchoolsNote"></div></div>
             <div class="kpi"><div class="label">Siswa BAC</div><div class="value" id="scStudents">–</div><div class="delta" id="scStudentsDelta"></div></div>
             <div class="kpi"><div class="label">Porsi 10 sekolah teratas</div><div class="value" id="scTop10">–</div><div class="delta" id="scTop10Note"></div></div>
-          </div>
-          <div class="card dim">
-            <div class="card-head">
-              <div><h2>15 sekolah dengan siswa BAC terbanyak</h2><div class="card-sub st-period"></div></div>
-              <div class="legend" id="scLegend"></div>
-            </div>
-            <div class="chart chart-box tall" id="scChart"><div class="skeleton" style="height:420px"></div></div>
           </div>
           <div class="card dim">
             <div class="card-head">
@@ -1867,11 +1864,10 @@
 
         renderSgChart(d);
 
-        // Tabel per branch (+ per region bila lebih dari satu)
-        var html = '';
-        if (d.regions.length > 1) html += studentTable('Region', d.regions, d) + '<div style="height:14px"></div>';
-        html += studentTable('Branch', d.branches, d);
-        el('sgBranches').innerHTML = html;
+        // Tabel per region dan per branch (card terpisah)
+        el('sgRegions').innerHTML = studentTable('Region', d.regions, d);
+        el('sgBranches').innerHTML = studentTable('Branch', d.branches, d);
+        animateFills(el('sgRegions'));
         animateFills(el('sgBranches'));
       }
 
@@ -2049,37 +2045,6 @@
         countTo(el('scTop10'), totalStudents ? top10 / totalStudents : 0, function (x) { return totalStudents ? fmtPct.format(x) : '–'; });
         el('scTop10Note').textContent = fmtInt.format(top10) + ' siswa dari 10 sekolah';
 
-        // Bar horizontal: 15 sekolah teratas, AY ini vs AY lalu
-        var top = list.slice(0, 15), box = el('scChart');
-        el('scLegend').innerHTML = '<span class="key"><span class="seg-dot" style="background:var(--series-1)"></span>AY ' + esc(d.academicYear) + '</span>' +
-          (d.hasPrev ? '<span class="key"><span class="seg-dot" style="background:var(--series-2)"></span>AY ' + esc(d.prevAcademicYear) + ' (periode sama)</span>' : '');
-        if (!top.length) noChart(box, 'Tidak ada data untuk filter ini.', 'sc');
-        else if (hasChartJs) {
-          var opts = baseOptions(function (c, i) {
-            var s = top[i];
-            return '<div class="t-title">' + esc(s.school) + '</div>' +
-              tipRow('NPSN', '', esc(s.npsn || '–')) +
-              tipRow('AY ' + d.academicYear, '<span class="seg-dot" style="background:var(--series-1)"></span>', fmtInt.format(s.students) + ' siswa') +
-              (d.hasPrev ? tipRow('AY ' + d.prevAcademicYear, '<span class="seg-dot" style="background:var(--series-2)"></span>', fmtInt.format(s.prevStudents) + ' siswa') +
-                tipRow('Growth', '', growthHtml(s.students, s.prevStudents)) : '') +
-              tipRow('Loyal', '', fmtInt.format(s.loyal)) + tipRow('Branch', '', esc(s.branch));
-          });
-          opts.indexAxis = 'y';
-          opts.animations = {};
-          opts.interaction = { mode: 'index', intersect: false, axis: 'y' };
-          opts.scales = {
-            x: { beginAtZero: true, border: { display: false }, grid: { color: function () { return cssVar('--grid'); } },
-                 ticks: { color: function () { return cssVar('--text-secondary'); }, precision: 0 } },
-            y: { grid: { display: false }, border: { color: function () { return cssVar('--axis'); } },
-                 ticks: { color: function () { return cssVar('--text-primary'); }, autoSkip: false,
-                          callback: function (v, i) { var n = top[i] ? top[i].school : ''; return n.length > 28 ? n.substring(0, 27) + '…' : n; } } }
-          };
-          var ds = [{ key: 'cur', label: 'AY ' + d.academicYear, data: top.map(function (s) { return s.students; }),
-            backgroundColor: function () { return cssVar('--series-1'); }, borderRadius: { topRight: 4, bottomRight: 4 }, borderSkipped: false, maxBarThickness: 12 }];
-          if (d.hasPrev) ds.push({ key: 'prev', label: 'AY ' + d.prevAcademicYear, data: top.map(function (s) { return s.prevStudents; }),
-            backgroundColor: function () { return cssVar('--series-2'); }, borderRadius: { topRight: 4, bottomRight: 4 }, borderSkipped: false, maxBarThickness: 12 });
-          upsertTyped('sc', box, 'bar', top.map(function (s) { return s.school; }), ds, opts);
-        }
         renderSchoolTable(d);
       }
 
