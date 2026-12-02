@@ -184,6 +184,11 @@
       .npsn-tip td.tot { color: var(--accent-text); font-weight: 700; }
       .npsn-tip .nt-foot { padding: 8px 16px; color: var(--text-secondary); font-size: 12px; border-top: 1px solid var(--border); }
 
+      /* Student Growth: tabel region/branch */
+      .st-table th { text-transform: uppercase; letter-spacing: .3px; font-size: 11px; white-space: normal; vertical-align: bottom; }
+      .st-table th.num, .st-table td.num { text-align: center; }
+      .st-table .grp { border-left: 1px solid var(--border); }
+
       /* Agent Productivity */
       .filter-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; }
       .fc-title { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 15px; }
@@ -1871,20 +1876,45 @@
         animateFills(el('sgBranches'));
       }
 
+      /**
+       * Tabel siswa per region / branch:
+       * Students | vs LY (SP) | vs L2Y (SP) | Students LY (SP) | LY (EOAY) | L2Y (SP) | L2Y (EOAY).
+       * SP = periode sama (payment_date digeser 1/2 tahun), EOAY = akhir Academic Year (setahun penuh).
+       */
       function studentTable(label, list, d) {
-        var on = d.hasPrev;
-        var html = '<div class="table-scroll"><table><thead><tr><th>' + label + '</th>' + (label === 'Branch' ? '<th class="hide-sm">Region</th>' : '') +
-          '<th class="num">Siswa</th>' + (on ? '<th class="num hide-sm">' + esc(d.prevAcademicYear) + '</th><th class="num">Growth</th>' : '') +
-          '<th class="num hide-sm">Baru</th><th class="num hide-sm">Loyal</th><th class="cap">% Loyal</th></tr></thead><tbody>';
+        var ly = d.prevAcademicYear, l2y = d.prevPrevAcademicYear;
+        function vs(cur, prev) { return prev ? growthHtml(cur, prev) : '<span class="flat">–</span>'; }
+        function num(v) { return v === null || v === undefined ? '<span class="flat">–</span>' : fmtInt.format(v); }
+        var tot = { students: 0, prevStudents: 0, lyFull: 0, l2yStudents: 0, l2yFull: 0 };
+        list.forEach(function (r) { Object.keys(tot).forEach(function (k) { tot[k] += r[k] || 0; }); });
+        var html = '<div class="table-scroll"><table class="st-table"><thead><tr><th>' + label + '</th>' +
+          '<th class="num grp">Students</th>' +
+          '<th class="num" title="vs ' + esc(ly) + ', periode sama">vs LY (SP)</th>' +
+          '<th class="num hide-sm" title="vs ' + esc(l2y) + ', periode sama">vs L2Y (SP)</th>' +
+          '<th class="num grp hide-sm" title="' + esc(ly) + ', periode sama">Students LY (SP)</th>' +
+          '<th class="num hide-sm" title="' + esc(ly) + ', setahun penuh">Students LY (EOAY)</th>' +
+          '<th class="num grp hide-sm" title="' + esc(l2y) + ', periode sama">Students L2Y (SP)</th>' +
+          '<th class="num hide-sm" title="' + esc(l2y) + ', setahun penuh">Students L2Y (EOAY)</th></tr></thead><tbody>';
         list.forEach(function (r, i) {
           html += '<tr class="fade-up" style="animation-delay:' + Math.min(i * 25, 500) + 'ms"><td class="branch">' + esc(r.key) + '</td>' +
-            (label === 'Branch' ? '<td class="hide-sm" style="color:var(--text-secondary)">' + esc((r.region || '').replace(/^Regional - /, '')) + '</td>' : '') +
-            '<td class="num">' + fmtInt.format(r.students) + '</td>' +
-            (on ? '<td class="num hide-sm">' + fmtInt.format(r.prevStudents) + '</td><td class="num">' + growthHtml(r.students, r.prevStudents) + '</td>' : '') +
-            '<td class="num hide-sm">' + fmtInt.format(r.newStudents) + '</td><td class="num hide-sm">' + fmtInt.format(r.loyal) + '</td>' +
-            '<td class="cap">' + shareBar(r.loyalShare, LOYAL_VAR) + '</td></tr>';
+            '<td class="num grp count">' + fmtInt.format(r.students) + '</td>' +
+            '<td class="num">' + vs(r.students, r.prevStudents) + '</td>' +
+            '<td class="num hide-sm">' + vs(r.students, r.l2yStudents) + '</td>' +
+            '<td class="num grp hide-sm">' + num(r.prevStudents) + '</td>' +
+            '<td class="num hide-sm">' + num(r.lyFull) + '</td>' +
+            '<td class="num grp hide-sm">' + num(r.l2yStudents) + '</td>' +
+            '<td class="num hide-sm">' + num(r.l2yFull) + '</td></tr>';
         });
-        return html + '</tbody></table></div>';
+        html += '</tbody><tfoot><tr><td>Total</td><td class="num grp count">' + fmtInt.format(tot.students) + '</td>' +
+          '<td class="num">' + (d.hasPrev ? vs(tot.students, tot.prevStudents) : '–') + '</td>' +
+          '<td class="num hide-sm">' + (d.hasPrevPrev ? vs(tot.students, tot.l2yStudents) : '–') + '</td>' +
+          '<td class="num grp hide-sm">' + (d.hasPrev ? fmtInt.format(tot.prevStudents) : '–') + '</td>' +
+          '<td class="num hide-sm">' + (d.hasPrev ? fmtInt.format(tot.lyFull) : '–') + '</td>' +
+          '<td class="num grp hide-sm">' + (d.hasPrevPrev ? fmtInt.format(tot.l2yStudents) : '–') + '</td>' +
+          '<td class="num hide-sm">' + (d.hasPrevPrev ? fmtInt.format(tot.l2yFull) : '–') + '</td></tr></tfoot></table></div>' +
+          '<div class="note">LY = ' + esc(ly) + ', L2Y = ' + esc(l2y) + '. <b>SP</b> = periode sama (s/d tanggal yang sama tahun itu); ' +
+          '<b>EOAY</b> = akhir Academic Year (setahun penuh). Siswa dihitung di branch tempat ia terdaftar pada AY tersebut.</div>';
+        return html;
       }
 
       function shareBar(v, colorVar) {

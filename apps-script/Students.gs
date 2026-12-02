@@ -204,21 +204,42 @@ function buildStudents_(rows, regionOf, filters) {
     }
   }
 
-  // Per branch & region.
+  // Per branch & region. Pembanding: LY/L2Y "periode sama" (SP, payment_date digeser 1/2 tahun)
+  // dan "akhir AY" (EOAY, setahun penuh). Siswa dikelompokkan menurut branch-nya di AY tersebut.
+  var grpL2From = from ? shiftYear_(from, -2) : '', grpL2To = cutoff ? shiftYear_(cutoff, -2) : '';
+  var hasPrevPrevAy = !!ayOpts[prevPrevAy];
   function group(keyFn) {
     var g = {};
-    function slot(k) { return g[k] || (g[k] = { key: k, students: 0, prevStudents: 0, loyal: 0, newStudents: 0 }); }
+    function slot(k) {
+      return g[k] || (g[k] = { key: k, students: 0, prevStudents: 0, loyal: 0, newStudents: 0,
+        lyFull: {}, l2y: {}, l2yFull: {} });
+    }
     curUsers.forEach(function (u) {
       var s = slot(keyFn(cur[u]));
       s.students++;
       if (isLoyal(u, prevFull)) s.loyal++; else s.newStudents++;
     });
     prevUsers.forEach(function (u) { slot(keyFn(prev[u])).prevStudents++; });
+    rows.forEach(function (r) {
+      if (!inRegion(r)) return;
+      if (r.ay === prevAy) slot(keyFn(r)).lyFull[r.user] = true;
+      else if (r.ay === prevPrevAy) {
+        var s = slot(keyFn(r));
+        s.l2yFull[r.user] = true;
+        if (inRange_(r.date, grpL2From, grpL2To)) s.l2y[r.user] = true;
+      }
+    });
     return Object.keys(g).map(function (k) {
       var s = g[k];
       s.loyalShare = s.students ? s.loyal / s.students : null;
+      s.lyFull = hasPrev ? Object.keys(s.lyFull).length : null;
+      s.l2yStudents = hasPrevPrevAy ? Object.keys(s.l2y).length : null;
+      s.l2yFull = hasPrevPrevAy ? Object.keys(s.l2yFull).length : null;
+      delete s.l2y;
+      if (!hasPrev) s.prevStudents = null;
       return s;
-    }).sort(function (a, b) { return b.students - a.students || a.key.localeCompare(b.key); });
+    }).filter(function (s) { return s.students || s.prevStudents || s.lyFull; })
+      .sort(function (a, b) { return b.students - a.students || a.key.localeCompare(b.key); });
   }
   var branches = group(function (r) { return r.branch || '(tanpa branch)'; });
   branches.forEach(function (b) { b.region = regionOf[b.key] || ''; });
