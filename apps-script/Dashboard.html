@@ -189,6 +189,21 @@
       .st-table th.num, .st-table td.num { text-align: center; }
       .st-table .grp { border-left: 1px solid var(--border); }
 
+      /* Forecast pertumbuhan siswa mingguan: kolom branch tetap saat digeser horizontal */
+      .wk-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+      .wk-table { table-layout: fixed; min-width: 100%; }
+      .wk-table th, .wk-table td { text-align: center; }
+      .wk-table th { font-size: 11px; text-transform: uppercase; line-height: 1.35; white-space: normal; vertical-align: bottom; }
+      .wk-table th:first-child, .wk-table td:first-child {
+        position: sticky; left: 0; z-index: 1; text-align: left; width: 240px;
+        background: var(--surface-1); border-right: 1px solid var(--border);
+      }
+      .wk-table tbody tr:hover td:first-child { background: var(--hover); }
+      .wk-table td.zero { color: var(--critical); }
+      .wk-table .now { background: var(--accent-soft); }
+      .wk-table th.now { color: var(--accent-text); }
+      .wk-table tfoot td { font-weight: 600; }
+
       /* Agent Productivity */
       .filter-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; }
       .fc-title { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 15px; }
@@ -482,6 +497,10 @@
         .fc-controls, .fc-controls select { width: 100%; }
         .fc-controls select { min-width: 0; flex: 1; }
         .ag-table th { white-space: normal; font-size: 10px; letter-spacing: 0; vertical-align: bottom; }
+        /* Ponsel: lebar layar memuat kolom branch + 4 kolom minggu; sisanya digeser horizontal. */
+        .wk-table { min-width: 0; width: calc(120px + (100vw - 32px - 32px - 120px) / 4 * 8); }
+        .wk-table th:first-child, .wk-table td:first-child { width: 120px; white-space: normal; font-size: 13px; }
+        .wk-table th { font-size: 10px; letter-spacing: 0; }
         .sc-table td.pair { white-space: normal; font-size: 12px; min-width: 70px; }
         .sc-table td.branch { max-width: 120px !important; white-space: normal; font-size: 13px; }
         .sc-table th { font-size: 10px; letter-spacing: 0; }
@@ -765,6 +784,13 @@
               </div>
             </div>
             <div class="chart chart-box" id="sgChart"><div class="skeleton" style="height:260px"></div></div>
+          </div>
+          <div class="card dim">
+            <div class="card-head">
+              <div><h2>Forecast Pertumbuhan Siswa Mingguan</h2>
+                <div class="card-sub">Pendaftaran siswa BAC (User ID unik, semua Academic Year) per minggu Senin–Minggu · 8 minggu terakhir s/d minggu berjalan</div></div>
+            </div>
+            <div id="sgWeekly"><div class="skeleton" style="height:22px"></div><div class="skeleton" style="height:22px;width:85%"></div></div>
           </div>
           <div class="card dim">
             <div class="card-head"><div><h2>Siswa per region</h2><div class="card-sub st-period"></div></div></div>
@@ -1869,6 +1895,8 @@
 
         renderSgChart(d);
 
+        renderWeekly(d);
+
         // Tabel per region dan per branch (card terpisah)
         el('sgRegions').innerHTML = studentTable('Region', d.regions, d);
         el('sgBranches').innerHTML = studentTable('Branch', d.branches, d);
@@ -1915,6 +1943,36 @@
           '<div class="note">LY = ' + esc(ly) + ', L2Y = ' + esc(l2y) + '. <b>SP</b> = periode sama (s/d tanggal yang sama tahun itu); ' +
           '<b>EOAY</b> = akhir Academic Year (setahun penuh). Siswa dihitung di branch tempat ia terdaftar pada AY tersebut.</div>';
         return html;
+      }
+
+      /** Forecast Pertumbuhan Siswa Mingguan: 8 minggu (Senin–Minggu), minggu berjalan paling kanan. */
+      function renderWeekly(d) {
+        var wk = d.weekly;
+        if (!wk || !wk.branches.length) { el('sgWeekly').innerHTML = '<div class="status">Tidak ada data untuk filter ini.</div>'; return; }
+        function dm(iso) { return Number(iso.substring(8, 10)) + ' ' + MONTHS_ID[Number(iso.substring(5, 7)) - 1]; }
+        var last = wk.weeks.length - 1;
+        var totals = wk.weeks.map(function () { return 0; });
+        var html = '<div class="wk-scroll" id="wkScroll"><table class="wk-table"><thead><tr><th>Branch</th>' +
+          wk.weeks.map(function (w, i) {
+            return '<th class="' + (i === last ? 'now' : '') + '"' + (i === last ? ' title="Minggu berjalan"' : '') + '>' +
+              esc(dm(w.start)) + '<br>-<br>' + esc(dm(w.end)) + '</th>';
+          }).join('') + '</tr></thead><tbody>';
+        wk.branches.forEach(function (b, r) {
+          html += '<tr class="fade-up" style="animation-delay:' + Math.min(r * 20, 400) + 'ms"><td>' + esc(b.key) + '</td>' +
+            b.counts.map(function (c, i) {
+              totals[i] += c;
+              return '<td class="' + (c ? '' : 'zero') + (i === last ? ' now' : '') + '">' + fmtInt.format(c) + '</td>';
+            }).join('') + '</tr>';
+        });
+        html += '</tbody><tfoot><tr><td>Total</td>' + totals.map(function (t, i) {
+          return '<td class="' + (t ? '' : 'zero') + (i === last ? ' now' : '') + '">' + fmtInt.format(t) + '</td>';
+        }).join('') + '</tr></tfoot></table></div>' +
+          '<div class="note">Kolom paling kanan = minggu berjalan (' + esc(dm(wk.weeks[last].start)) + ' – ' + esc(dm(wk.weeks[last].end)) +
+          '). Angka 0 ditandai merah. Mengikuti filter Region; tidak dibatasi filter Academic Year dan tanggal.</div>';
+        el('sgWeekly').innerHTML = html;
+        // Di layar sempit, mulai dari minggu-minggu terbaru (ujung kanan).
+        var sc = el('wkScroll');
+        requestAnimationFrame(function () { sc.scrollLeft = sc.scrollWidth; });
       }
 
       function shareBar(v, colorVar) {

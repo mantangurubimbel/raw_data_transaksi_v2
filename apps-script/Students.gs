@@ -354,6 +354,35 @@ function buildStudents_(rows, regionOf, filters) {
   }).filter(function (s) { return s.students || s.prevStudents || s.lyFull || s.l2yFull; })
     .sort(function (a, b) { return b.students - a.students || b.lyFull - a.lyFull || a.school.localeCompare(b.school); });
 
+  // Pertumbuhan siswa mingguan: pendaftaran (User ID unik, semua Academic Year) per branch per minggu
+  // Senin–Minggu, 8 minggu terakhir s/d minggu berjalan (minggu yang memuat tanggal hari ini).
+  var WEEKS = 8;
+  var thisMonday = weekMonday_(filters.today || maxDate);
+  var weeks = [];
+  for (var w = WEEKS - 1; w >= 0; w--) {
+    var ws = addDays_(thisMonday, -7 * w);
+    weeks.push({ start: ws, end: addDays_(ws, 6) });
+  }
+  var wkBranch = {};
+  var wkBranchSet = {};
+  rows.forEach(function (r) {
+    if (!inRegion(r) || !r.branch) return;
+    if (r.ay === ay || r.ay === prevAy) wkBranchSet[r.branch] = true;
+    if (!r.date || r.date < weeks[0].start || r.date > weeks[WEEKS - 1].end) return;
+    var i = Math.floor((isoToUtc_(r.date) - isoToUtc_(weeks[0].start)) / (7 * DAY_MS));
+    var b = wkBranch[r.branch] || (wkBranch[r.branch] = []);
+    (b[i] || (b[i] = {}))[r.user] = true;
+    wkBranchSet[r.branch] = true;
+  });
+  var weekly = {
+    weeks: weeks,
+    currentWeekStart: thisMonday,
+    branches: Object.keys(wkBranchSet).sort().map(function (k) {
+      var b = wkBranch[k] || [];
+      return { key: k, region: regionOf[k] || '', counts: weeks.map(function (x, i) { return b[i] ? Object.keys(b[i]).length : 0; }) };
+    })
+  };
+
   var schoolBranchOpts = {};
   rows.forEach(function (r) { if (r.branch && inRegion(r)) schoolBranchOpts[r.branch] = true; });
 
@@ -375,6 +404,7 @@ function buildStudents_(rows, regionOf, filters) {
     regions: regions,
     history: history,
     renewal: renewal,
+    weekly: weekly,
     schools: schools
   };
 }
