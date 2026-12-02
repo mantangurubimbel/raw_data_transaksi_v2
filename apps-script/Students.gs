@@ -354,10 +354,14 @@ function buildStudents_(rows, regionOf, filters) {
   }).filter(function (s) { return s.students || s.prevStudents || s.lyFull || s.l2yFull; })
     .sort(function (a, b) { return b.students - a.students || b.lyFull - a.lyFull || a.school.localeCompare(b.school); });
 
-  // Pertumbuhan siswa mingguan: pendaftaran (User ID unik, semua Academic Year) per branch per minggu
-  // Senin–Minggu, 8 minggu terakhir s/d minggu berjalan (minggu yang memuat tanggal hari ini).
+  // Pertumbuhan siswa mingguan: pendaftaran AY terpilih (User ID unik) per branch per minggu Senin–Minggu,
+  // 8 minggu. AY berjalan: berakhir di minggu berjalan (minggu yang memuat hari ini). AY lain: berakhir di
+  // minggu pendaftaran terakhir AY tersebut.
   var WEEKS = 8;
-  var thisMonday = weekMonday_(filters.today || maxDate);
+  var todayIso = filters.today || maxDate;
+  var runningAy = todayIso ? academicYearOfMonth_(weekInfo_(todayIso).month) : '';
+  var anchor = ay === runningAy ? todayIso : (ayMax[ay] || todayIso);
+  var thisMonday = weekMonday_(anchor);
   var weeks = [];
   for (var w = WEEKS - 1; w >= 0; w--) {
     var ws = addDays_(thisMonday, -7 * w);
@@ -368,7 +372,7 @@ function buildStudents_(rows, regionOf, filters) {
   rows.forEach(function (r) {
     if (!inRegion(r) || !r.branch) return;
     if (r.ay === ay || r.ay === prevAy) wkBranchSet[r.branch] = true;
-    if (!r.date || r.date < weeks[0].start || r.date > weeks[WEEKS - 1].end) return;
+    if (r.ay !== ay || !r.date || r.date < weeks[0].start || r.date > weeks[WEEKS - 1].end) return;
     var i = Math.floor((isoToUtc_(r.date) - isoToUtc_(weeks[0].start)) / (7 * DAY_MS));
     var b = wkBranch[r.branch] || (wkBranch[r.branch] = []);
     (b[i] || (b[i] = {}))[r.user] = true;
@@ -377,6 +381,7 @@ function buildStudents_(rows, regionOf, filters) {
   var weekly = {
     weeks: weeks,
     currentWeekStart: thisMonday,
+    isRunning: ay === runningAy,
     branches: Object.keys(wkBranchSet).sort().map(function (k) {
       var b = wkBranch[k] || [];
       return { key: k, region: regionOf[k] || '', counts: weeks.map(function (x, i) { return b[i] ? Object.keys(b[i]).length : 0; }) };

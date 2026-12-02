@@ -233,7 +233,8 @@
         height: 32px; padding: 0 10px; min-width: 220px; border: 1px solid var(--border); border-radius: 6px;
         background: var(--surface-1); color: var(--text-primary); font: inherit; font-size: 13px;
       }
-      .st-loading .st-page .dim { opacity: .45; filter: saturate(.6); pointer-events: none; }
+      .st-loading .st-page .dim, .st-loading .st-dim { opacity: .45; filter: saturate(.6); pointer-events: none; }
+      .st-dim { transition: opacity .3s ease, filter .3s ease; }
 
       .filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 16px; }
       .filters label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-secondary); }
@@ -694,6 +695,11 @@
               <div class="chart chart-box" id="regionBar"><div class="skeleton" style="height:260px"></div></div>
             </div>
           </div>
+
+          <div class="card st-dim" id="esStudentCard">
+            <div class="card-head"><div><h2>Siswa BAC per region</h2><div class="card-sub" id="esRegionPeriod">Sumber: tab Raw User</div></div></div>
+            <div id="sgRegions"><div class="skeleton" style="height:22px"></div><div class="skeleton" style="height:22px;width:80%"></div></div>
+          </div>
         </section>
 
         <!-- ============ Revenue Overview · Branch Performance ============ -->
@@ -788,13 +794,9 @@
           <div class="card dim">
             <div class="card-head">
               <div><h2>Forecast Pertumbuhan Siswa Mingguan</h2>
-                <div class="card-sub">Pendaftaran siswa BAC (User ID unik, semua Academic Year) per minggu Senin–Minggu · 8 minggu terakhir s/d minggu berjalan</div></div>
+                <div class="card-sub">Pendaftaran siswa BAC Academic Year terpilih (User ID unik) per minggu Senin–Minggu · 8 minggu s/d minggu berjalan</div></div>
             </div>
             <div id="sgWeekly"><div class="skeleton" style="height:22px"></div><div class="skeleton" style="height:22px;width:85%"></div></div>
-          </div>
-          <div class="card dim">
-            <div class="card-head"><div><h2>Siswa per region</h2><div class="card-sub st-period"></div></div></div>
-            <div id="sgRegions"><div class="skeleton" style="height:22px"></div><div class="skeleton" style="height:22px;width:80%"></div></div>
           </div>
           <div class="card dim">
             <div class="card-head"><div><h2>Siswa per branch</h2><div class="card-sub st-period"></div></div></div>
@@ -1770,6 +1772,7 @@
             loadAgents();
           } else {
             load();
+            if (ROUTES[currentRoute] && ROUTES[currentRoute].extra === 'students' && id !== 'productType') loadStudents();
           }
         });
       });
@@ -1788,7 +1791,7 @@
         agentState.stale = true;
         el('agBranch').value = ''; el('agMonth').value = '';
         load();
-        if (ROUTES[currentRoute] && ROUTES[currentRoute].data === 'students') loadStudents();
+        if (ROUTES[currentRoute] && (ROUTES[currentRoute].data === 'students' || ROUTES[currentRoute].extra === 'students')) loadStudents();
         if (ROUTES[currentRoute] && ROUTES[currentRoute].data === 'agents') loadAgents();
       });
 
@@ -1813,6 +1816,7 @@
             addOptions('academicYear', d.options.academicYears);
             addOptions('region', d.options.regions);
             if (ROUTES[currentRoute] && ROUTES[currentRoute].data === 'students') renderStudentPage(currentRoute);
+            if (ROUTES[currentRoute] && ROUTES[currentRoute].extra === 'students') renderEsStudents();
           })
           .withFailureHandler(function (err) {
             spinner(-1);
@@ -1847,6 +1851,21 @@
 
       function ratioHtml(cur, prev) { return prev === null || prev === undefined ? '' : growthHtml(cur, prev); }
       function pctOrDash(v) { return v === null || v === undefined ? '–' : fmtPct.format(v); }
+
+      /** Card "Siswa BAC per region" di Executive Summary (data tab Raw User). */
+      function renderEsStudents() {
+        var d = studentState.data;
+        if (!d) return;
+        el('esRegionPeriod').textContent = studentPeriodText(d) + ' · Sumber: tab Raw User (filter New Product Type tidak berlaku)';
+        el('sgRegions').innerHTML = studentTable('Region', d.regions, d);
+        animateFills(el('sgRegions'));
+      }
+
+      function studentPeriodText(d) {
+        var p = d.period;
+        return p.complete ? 'AY ' + d.academicYear + ' (setahun penuh)'
+          : 'AY ' + d.academicYear + ' ' + (p.from ? fmtDate(p.from) + ' – ' : 's/d ') + fmtDate(p.to) + (p.toIsLatestData ? ' (data terakhir)' : '');
+      }
 
       function renderStudentPage(route) {
         var d = studentState.data;
@@ -1899,9 +1918,7 @@
         renderWeekly(d);
 
         // Tabel per region dan per branch (card terpisah)
-        el('sgRegions').innerHTML = studentTable('Region', d.regions, d);
         el('sgBranches').innerHTML = studentTable('Branch', d.branches, d);
-        animateFills(el('sgRegions'));
         animateFills(el('sgBranches'));
       }
 
@@ -1951,7 +1968,9 @@
         var wk = d.weekly;
         if (!wk || !wk.branches.length) { el('sgWeekly').innerHTML = '<div class="status">Tidak ada data untuk filter ini.</div>'; return; }
         function dm(iso) { return Number(iso.substring(8, 10)) + ' ' + MONTHS_ID[Number(iso.substring(5, 7)) - 1]; }
-        var last = wk.weeks.length - 1;
+        // Sorot kolom terakhir hanya bila itu minggu berjalan (AY berjalan).
+        var last = wk.isRunning ? wk.weeks.length - 1 : -1;
+        var lastIdx = wk.weeks.length - 1;
         var totals = wk.weeks.map(function () { return 0; });
         var html = '<div class="wk-scroll" id="wkScroll"><table class="wk-table"><thead><tr><th>Branch</th>' +
           wk.weeks.map(function (w, i) {
@@ -1968,8 +1987,9 @@
         html += '</tbody><tfoot><tr><td>Total</td>' + totals.map(function (t, i) {
           return '<td class="' + (t ? '' : 'zero') + (i === last ? ' now' : '') + '">' + fmtInt.format(t) + '</td>';
         }).join('') + '</tr></tfoot></table></div>' +
-          '<div class="note">Kolom paling kanan = minggu berjalan (' + esc(dm(wk.weeks[last].start)) + ' – ' + esc(dm(wk.weeks[last].end)) +
-          '). Angka 0 ditandai merah. Mengikuti filter Region; tidak dibatasi filter Academic Year dan tanggal.</div>';
+          '<div class="note">Kolom paling kanan = ' + (wk.isRunning ? 'minggu berjalan' : 'minggu pendaftaran terakhir AY ' + esc(d.academicYear)) +
+          ' (' + esc(dm(wk.weeks[lastIdx].start)) + ' – ' + esc(dm(wk.weeks[lastIdx].end)) + '). Angka 0 ditandai merah. ' +
+          'Hanya pendaftaran AY ' + esc(d.academicYear) + '; mengikuti filter Region.</div>';
         el('sgWeekly').innerHTML = html;
         // Di layar sempit, mulai dari minggu-minggu terbaru (ujung kanan).
         var sc = el('wkScroll');
@@ -2386,7 +2406,7 @@
       /* ---------------- Navigasi: sidebar & halaman ---------------- */
       // Halaman yang belum dibuat memakai template "Segera hadir" beserta rencana isinya.
       var ROUTES = {
-        'executive-summary': { title: 'Executive Summary', page: 'executive-summary', data: 'revenue', filters: ['academicYear', 'from', 'to', 'region', 'productType'] },
+        'executive-summary': { title: 'Executive Summary', page: 'executive-summary', data: 'revenue', extra: 'students', filters: ['academicYear', 'from', 'to', 'region', 'productType'] },
         'branch-performance': { title: 'Branch Performance', group: 'revenue', page: 'branch-performance', data: 'revenue', filters: ['academicYear', 'from', 'to', 'region', 'productType'] },
         'product-performance': { title: 'Product Performance', group: 'revenue',
           desc: 'Revenue per New Product Type: perbandingan dengan tahun lalu, porsi, dan tren bulanan.' },
@@ -2441,6 +2461,10 @@
         } else if (r.data === 'revenue' && revenueStale) {
           revenueStale = false;
           load();
+        }
+        // Halaman revenue yang juga menampilkan data siswa (Executive Summary).
+        if (r.extra === 'students') {
+          if (studentState.stale) loadStudents(); else renderEsStudents();
         }
         document.title = r.title + ' · Jawa Timur Dashboard';
 

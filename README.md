@@ -45,10 +45,10 @@ Menambahkan menu **Import Transaksi → Upload CSV ke Raw Txn** di Google Sheet.
 
 | Menu | Isi |
 |---|---|
-| Executive Summary | Banner periode, KPI (+ tile Capaian Target), tren revenue bulanan, Bulk Buying vs Retail, Revenue per Region |
+| Executive Summary | Banner periode, KPI (+ tile Capaian Target), tren revenue bulanan, Bulk Buying vs Retail, Revenue per Region, Siswa BAC per region (Raw User) |
 | Revenue Overview › Branch Performance | Pencapaian Target (Tahunan/Bulanan/Mingguan) + tabel revenue per branch |
 | Revenue Overview › Agent Productivity | Filter Branch & Bulan, tabel agent yang bisa diurutkan per kolom: Retail Revenue, Retail New Txn, AOV New Txn, Productivity |
-| Students Overview › Student Growth | KPI siswa/baru/loyal/Renewal Rate + YoY, grafik pendaftaran mulai Desember (kumulatif / per bulan) vs AY lalu, tabel **Forecast Pertumbuhan Siswa Mingguan** (8 minggu Senin–Minggu, minggu berjalan paling kanan), card tabel per region dan per branch: Students, vs LY (SP), vs L2Y (SP), Students LY/L2Y (SP & EOAY) |
+| Students Overview › Student Growth | KPI siswa/baru/loyal/Renewal Rate + YoY, grafik pendaftaran mulai Desember (kumulatif / per bulan) vs AY lalu, tabel **Forecast Pertumbuhan Siswa Mingguan** (8 minggu Senin–Minggu, minggu berjalan paling kanan), card tabel per branch: Students, vs LY (SP), vs L2Y (SP), Students LY/L2Y (SP & EOAY) |
 | Students Overview › Loyal Students | KPI loyal/baru/% loyal/Renewal Rate, pie Loyal vs Baru, stacked bar per region, tabel **Renewal** per branch, riwayat Renewal (AY terakhir di data + 3 AY sebelumnya) |
 | School Partner › By BAC Students | KPI sekolah/siswa/porsi 10 teratas, tabel ranking sekolah (NPSN, level, students, vs LY, vs L2Y) dengan filter Branch & School level; tooltip NPSN = siswa per kelas 4 AY |
 | Product Performance, School Partner › By Revenue, All Time Performance, Settings | *Segera hadir* |
@@ -156,8 +156,9 @@ Region diambil dari pasangan Cluster → Region di `[Use] Raw Txn` (nama `branch
 - Perbandingan **periode sama**: `payment_date` digeser 1 tahun. Tanpa filter *Sampai tanggal*, AY berjalan dihitung
   s/d data terakhir dan AY yang sudah selesai dihitung setahun penuh.
 - **SP** = periode sama (payment_date digeser 1/2 tahun); **EOAY** = akhir Academic Year (setahun penuh).
-- **Forecast Pertumbuhan Siswa Mingguan** = pendaftaran (User ID unik, semua Academic Year) per branch per minggu
-  Senin–Minggu, 8 minggu terakhir s/d minggu yang memuat tanggal hari ini; mengikuti filter Region saja.
+- **Forecast Pertumbuhan Siswa Mingguan** = pendaftaran AY terpilih (User ID unik) per branch per minggu Senin–Minggu,
+  8 minggu. AY berjalan: berakhir di minggu berjalan; AY lain: berakhir di minggu pendaftaran terakhir AY tersebut.
+  Mengikuti filter Academic Year & Region.
   Di ponsel tampil 4 kolom minggu (geser horizontal, kolom branch tetap).
 - Filter yang berlaku: Academic Year, rentang tanggal, Region.
 
