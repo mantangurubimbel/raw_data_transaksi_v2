@@ -706,7 +706,7 @@
             <div id="lyBranches"></div>
           </div>
           <div class="card dim">
-            <div class="card-head"><div><h2>Riwayat per Academic Year</h2><div class="card-sub">Setahun penuh per AY (tanpa batas tanggal)</div></div></div>
+            <div class="card-head"><div><h2>Riwayat per Academic Year</h2><div class="card-sub">AY terakhir di data dan 3 AY sebelumnya · setahun penuh per AY (tanpa batas tanggal)</div></div></div>
             <div id="lyHistory"></div>
           </div>
         </section>
@@ -1914,14 +1914,14 @@
 
         // Riwayat per AY
         var h = '<div class="table-scroll"><table><thead><tr><th class="wrap-sm">Academic Year</th><th class="num wrap-sm">Renewal Leads</th><th class="num">Renew</th>' +
-          '<th class="cap wrap-sm">Renewal Rate</th><th class="cap hide-sm">Retensi</th></tr></thead><tbody>';
-        d.history.slice().reverse().forEach(function (r, i) {
+          '<th class="cap wrap-sm">Renewal Rate</th></tr></thead><tbody>';
+        // Hanya AY terakhir di data + 3 AY sebelumnya, terbaru di atas.
+        d.history.slice(-4).reverse().forEach(function (r, i) {
           h += '<tr class="fade-up" style="animation-delay:' + i * 40 + 'ms' + (r.ay === d.academicYear ? ';font-weight:600' : '') + '"><td>' + esc(r.ay) +
             (r.ay === d.academicYear ? ' <span class="flat">(dipilih)</span>' : '') + '</td>' +
             '<td class="num">' + (r.renewalLeads === null ? '–' : fmtInt.format(r.renewalLeads)) + '</td>' +
             '<td class="num">' + (r.renew === null ? '–' : fmtInt.format(r.renew)) + '</td>' +
-            '<td class="cap">' + (r.renewalRate === null ? '<span class="flat" title="Data AY sebelumnya tidak ada">–</span>' : shareBar(r.renewalRate, LOYAL_VAR)) + '</td>' +
-            '<td class="cap hide-sm">' + (r.retention === null ? '<span class="flat">–</span>' : shareBar(r.retention, '--series-2')) + '</td></tr>';
+            '<td class="cap">' + (r.renewalRate === null ? '<span class="flat" title="Data AY sebelumnya tidak ada">–</span>' : shareBar(r.renewalRate, LOYAL_VAR)) + '</td></tr>';
         });
         el('lyHistory').innerHTML = h + '</tbody></table></div>';
         animateFills(el('lyHistory'));
