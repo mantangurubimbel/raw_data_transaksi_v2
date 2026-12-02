@@ -47,10 +47,11 @@ Menambahkan menu **Import Transaksi → Upload CSV ke Raw Txn** di Google Sheet.
 |---|---|
 | Executive Summary | Banner periode, KPI (+ tile Capaian Target), tren revenue bulanan, Bulk Buying vs Retail, Revenue per Region |
 | Revenue Overview › Branch Performance | Pencapaian Target (Tahunan/Bulanan/Mingguan) + tabel revenue per branch |
+| Revenue Overview › Agent Productivity | Filter Branch & Bulan, tabel agent yang bisa diurutkan per kolom: Retail Revenue, Retail New Txn, AOV New Txn, Productivity |
 | Students Overview › Student Growth | KPI siswa/baru/loyal/Renewal Rate + YoY, grafik pendaftaran (kumulatif / per bulan) vs AY lalu, tabel per branch & region |
 | Students Overview › Loyal Students | KPI loyal/baru/% loyal/Renewal Rate, pie Loyal vs Baru, stacked bar per region, tabel **Renewal** per branch, riwayat Renewal (AY terakhir di data + 3 AY sebelumnya) |
 | School Partner › By BAC Students | KPI sekolah/siswa/porsi 10 teratas, 15 sekolah teratas (AY ini vs AY lalu), tabel semua sekolah + pencarian |
-| Product Performance, Agent Productivity, School Partner › By Revenue, All Time Performance, Settings | *Segera hadir* |
+| Product Performance, School Partner › By Revenue, All Time Performance, Settings | *Segera hadir* |
 | Other Links | Data Bayar, Bedah chat Agent (tab baru) |
 
 
@@ -155,3 +156,18 @@ Region diambil dari pasangan Cluster → Region di `[Use] Raw Txn` (nama `branch
 - Perbandingan **periode sama**: `payment_date` digeser 1 tahun. Tanpa filter *Sampai tanggal*, AY berjalan dihitung
   s/d data terakhir dan AY yang sudah selesai dihitung setahun penuh.
 - Filter yang berlaku: Academic Year, rentang tanggal, Region.
+
+---
+
+# Agent Productivity
+
+File: `apps-script/Agents.gs`. Sumber `[Use] Raw Txn` (butuh kolom `Agent Name`).
+
+- **Retail Revenue** = revenue dengan Payment Category selain `BULK_BUYING`.
+- **Retail New Txn** = jumlah invoice unik dengan Payment Category `NEW_TXN`.
+- **AOV New Txn** = revenue `NEW_TXN` ÷ Retail New Txn.
+- **Productivity** = Retail New Txn ÷ jumlah hari kerja (Senin–Jumat) dalam periode, s/d tanggal transaksi terakhir
+  di data. Periode = seluruh Academic Year (mulai Senin W1 Juli) atau bulan terpilih (kolom Month, minggu Senin–Minggu).
+  Libur nasional tidak dikecualikan.
+- Branch agent = branch dengan retail revenue terbesar (`+n` bila agent bertransaksi di beberapa branch).
+- Filter: Academic Year & Region (bar atas), Branch & Bulan (Agent Filters).
