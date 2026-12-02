@@ -209,7 +209,7 @@
       .tg-loading #targetBody { opacity: .45; filter: saturate(.6); }
       #targetBody { transition: opacity .3s ease, filter .3s ease; }
 
-      /* ---------- BULK_BUYING vs Retail (2 card, rasio 1:2) ---------- */
+      /* ---------- Bulk Buying vs Retail (2 card, rasio 1:2) ---------- */
       .duo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; margin-bottom: 16px; }
       .duo .card { margin-bottom: 0; display: flex; flex-direction: column; }
       .card-sub { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
@@ -419,7 +419,7 @@
       <div class="duo">
         <div class="card dim">
           <div class="card-head">
-            <div><h2>BULK_BUYING vs Retail</h2><div class="card-sub" id="bulkPeriod"></div></div>
+            <div><h2>Bulk Buying vs Retail</h2><div class="card-sub" id="bulkPeriod"></div></div>
           </div>
           <div class="chart chart-box pie" id="bulkPie"><div class="skeleton" style="height:200px;border-radius:50%;width:200px;margin:10px auto"></div></div>
           <div class="pie-legend" id="bulkLegend"></div>
@@ -1214,6 +1214,7 @@
       /* ---------------- Bulk Buying vs Retail ---------------- */
       var BULK_VAR = '--series-4';   // sama dengan warna BULK_BUYING di Analisis Pembayaran
       var RETAIL_VAR = '--series-1';
+      // Label tampilan: "Bulk Buying" = Payment Category BULK_BUYING; "Retail" = semua Payment Category selain BULK_BUYING.
 
       /** Buat chart (pie/bar) sekali, lalu update datanya agar perubahan teranimasi halus. */
       function upsertTyped(id, box, type, labels, datasets, options) {
@@ -1259,8 +1260,8 @@
         // ---- Pie: Bulk vs Retail ----
         var pieBox = el('bulkPie');
         var parts = [
-          { key: 'retail', name: 'Retail (non BULK_BUYING)', value: retail, v: RETAIL_VAR },
-          { key: 'bulk', name: 'BULK_BUYING', value: bulk, v: BULK_VAR }
+          { key: 'retail', name: 'Retail', value: retail, v: RETAIL_VAR },
+          { key: 'bulk', name: 'Bulk Buying', value: bulk, v: BULK_VAR }
         ];
         el('bulkLegend').innerHTML = total ? parts.map(function (p) {
           return '<div class="pie-row fade-in"><span class="seg-key"><span class="seg-dot" style="background:var(' + p.v + ')"></span>' + esc(p.name) + '</span>' +
@@ -1299,8 +1300,8 @@
         // ---- Stacked bar: Retail (bawah) + BULK_BUYING (atas) per region ----
         var barBox = el('regionBar');
         el('regionLegend').innerHTML =
-          '<span class="key"><span class="seg-dot" style="background:var(' + BULK_VAR + ')"></span>BULK_BUYING</span>' +
-          '<span class="key"><span class="seg-dot" style="background:var(' + RETAIL_VAR + ')"></span>Retail (non BULK_BUYING)</span>';
+          '<span class="key"><span class="seg-dot" style="background:var(' + BULK_VAR + ')"></span>Bulk Buying</span>' +
+          '<span class="key"><span class="seg-dot" style="background:var(' + RETAIL_VAR + ')"></span>Retail</span>';
         if (!regions.length || !total) { noChart(barBox, 'Tidak ada data untuk filter ini.', 'regionBar'); return; }
         if (!hasChartJs) { noChart(barBox, 'Grafik tidak dapat dimuat (library Chart.js gagal diunduh).', 'regionBar'); return; }
 
@@ -1311,10 +1312,10 @@
         var opts = baseOptions(function (chart, i) {
           var r = regions[i], t = r.bulk + r.retail;
           return '<div class="t-title">' + esc(r.region) + '</div>' +
-            tipRow('BULK_BUYING', '<span class="seg-dot" style="background:var(' + BULK_VAR + ')"></span>', esc(fmtRp.format(r.bulk))) +
+            tipRow('Bulk Buying', '<span class="seg-dot" style="background:var(' + BULK_VAR + ')"></span>', esc(fmtRp.format(r.bulk))) +
             tipRow('Retail', '<span class="seg-dot" style="background:var(' + RETAIL_VAR + ')"></span>', esc(fmtRp.format(r.retail))) +
             tipRow('Total', '', '<b>' + esc(fmtRp.format(t)) + '</b>') +
-            tipRow('Porsi BULK_BUYING', '', t ? fmtPct.format(r.bulk / t) : '–');
+            tipRow('Porsi Bulk Buying', '', t ? fmtPct.format(r.bulk / t) : '–');
         });
         opts.scales.x.stacked = true;
         opts.scales.x.ticks.autoSkip = false;
@@ -1328,7 +1329,7 @@
             borderSkipped: false, maxBarThickness: 56
           },
           {
-            key: 'bulk', label: 'BULK_BUYING', data: bulkVals, stack: 'rev', order: 2,
+            key: 'bulk', label: 'Bulk Buying', data: bulkVals, stack: 'rev', order: 2,
             backgroundColor: function () { return cssVar(BULK_VAR); },
             borderColor: function () { return cssVar('--surface-1'); },
             borderWidth: { bottom: 2 },   // celah 2px antara dua tumpukan
