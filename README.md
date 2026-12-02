@@ -34,7 +34,22 @@ Menambahkan menu **Import Transaksi → Upload CSV ke Raw Txn** di Google Sheet.
 
 ---
 
-# Web App: Revenue per Branch
+# Web App: Jawa Timur Dashboard
+
+## Navigasi (multi-page)
+- **Side menu** di kiri dengan grup yang bisa dibuka/tutup; tombol di bawah untuk menciutkan menu menjadi ikon saja
+  (status disimpan per browser). Di ponsel/tablet menu dibuka lewat tombol ☰.
+- Pindah halaman **tanpa memuat ulang**; tiap halaman punya alamat sendiri (mis. `…/exec#branch-performance`)
+  sehingga bisa di-bookmark dan tombol Back browser berfungsi.
+- Konten memakai **seluruh lebar layar**.
+
+| Menu | Isi |
+|---|---|
+| Executive Summary | Banner periode, KPI (+ tile Capaian Target), tren revenue bulanan, Bulk Buying vs Retail, Revenue per Region |
+| Revenue Overview › Branch Performance | Pencapaian Target (Tahunan/Bulanan/Mingguan) + tabel revenue per branch |
+| Product Performance, Agent Productivity, Students Overview, School Partner, All Time Performance, Settings | *Segera hadir* |
+| Other Links | Data Bayar, Bedah chat Agent (tab baru) |
+
 
 File: `apps-script/WebApp.gs` + `apps-script/Dashboard.html` (di project Apps Script yang sama).
 
@@ -66,14 +81,6 @@ File: `apps-script/WebApp.gs` + `apps-script/Dashboard.html` (di project Apps Sc
   - **Bulk Buying vs Retail** (pie). Label: *Bulk Buying* = Payment Category `BULK_BUYING`,
     *Retail* = semua Payment Category selain `BULK_BUYING`.
   - **Revenue per Region** (stacked bar): Retail di bawah, Bulk Buying ditumpuk di atasnya.
-- Kartu **Analisis Pembayaran** (mengikuti semua filter & perbandingan YoY), dengan pilihan
-  **Payment Category / Payment Option / Kombinasi**:
-  - komposisi revenue tahun ini vs tahun lalu (bar 100%),
-  - tabel per segmen: revenue, porsi, growth, **invoice unik**, rata-rata per invoice (tahun ini & tahun lalu),
-  - tren bulanan per segmen (garis melengkung),
-  - porsi pembayaran per branch (% INSTALLMENT, % BULK_BUYING, % DOWN_PAYMENT), 10 teratas + tombol tampilkan semua.
-  - Butuh header `Invoice`, `Payment Category`, `Payment Option` di `[Use] Raw Txn`.
-
 ## Deploy
 1. Di editor Apps Script tambahkan file script **`WebApp`** (isi dari `WebApp.gs`) dan file HTML **`Dashboard`** (isi dari `Dashboard.html`).
 2. **Deploy → New deployment → Select type: Web app**.

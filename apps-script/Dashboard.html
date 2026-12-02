@@ -24,6 +24,9 @@
         --good: #006c10;
         --critical: #dc3c3d;
         --hover: #f2f6fc;
+        --accent: #2b7a6b;
+        --accent-soft: #e9f6f1;
+        --accent-text: #1d6b5c;
         --banner: #eef4fd;
       }
       @media (prefers-color-scheme: dark) {
@@ -47,6 +50,9 @@
           --good: #0aac23;
           --critical: #eb6263;
           --hover: #1f2630;
+          --accent: #3fae95;
+          --accent-soft: rgba(63, 174, 149, .14);
+          --accent-text: #74d3bc;
           --banner: #18212d;
         }
       }
@@ -70,6 +76,9 @@
         --good: #0aac23;
         --critical: #eb6263;
         --hover: #1f2630;
+        --accent: #3fae95;
+        --accent-soft: rgba(63, 174, 149, .14);
+        --accent-text: #74d3bc;
         --banner: #18212d;
       }
 
@@ -80,9 +89,76 @@
         color: var(--text-primary);
         font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
       }
-      .wrap { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
-      h1 { font-size: 22px; margin: 0 0 4px; font-weight: 650; }
-      .sub { color: var(--text-secondary); margin: 0 0 20px; }
+      /* ---------- Layout: sidebar + konten lebar penuh ---------- */
+      .app { display: flex; min-height: 100vh; }
+      .main { flex: 1; min-width: 0; padding: 20px clamp(16px, 2vw, 32px) 48px; }
+      h1 { font-size: 22px; margin: 0; font-weight: 650; }
+      .sub { color: var(--text-secondary); margin: 2px 0 0; font-size: 13px; }
+      .topbar { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+      .title-block { flex: 1; min-width: 0; }
+      .page[hidden] { display: none; }
+
+      .sidebar {
+        position: sticky; top: 0; height: 100vh; width: 272px; flex: none;
+        display: flex; flex-direction: column; background: var(--surface-1);
+        border-right: 1px solid var(--border); transition: width .25s ease, transform .25s ease, background-color .35s ease;
+        z-index: 30;
+      }
+      .brand { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--border); min-height: 72px; }
+      .logo {
+        width: 40px; height: 40px; flex: none; border-radius: 10px; background: var(--accent); color: #fff;
+        display: grid; place-items: center; font-weight: 700; font-size: 15px; letter-spacing: .5px;
+      }
+      .brand-name { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .nav { flex: 1; overflow-y: auto; padding: 12px 10px; display: flex; flex-direction: column; gap: 2px; }
+      .nav-item, .nav-head {
+        display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 10px; border-radius: 8px;
+        color: var(--text-primary); text-decoration: none; font: inherit; font-size: 14px; background: none; border: 0;
+        cursor: pointer; text-align: left; transition: background-color .2s ease, color .2s ease;
+      }
+      .nav-head { font-weight: 600; margin-top: 6px; }
+      .nav-item:hover, .nav-head:hover { background: var(--hover); }
+      .nav-item.active { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
+      .nav .ic { width: 20px; height: 20px; flex: none; }
+      .ic { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+      .nav .label { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .chev, .ext { width: 16px; height: 16px; flex: none; fill: none; stroke: var(--text-secondary); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .25s ease; }
+      .ext { width: 14px; height: 14px; }
+      .nav-head[aria-expanded="false"] .chev { transform: rotate(180deg); }
+      .nav-children { margin: 2px 0 4px 19px; padding-left: 12px; border-left: 1px solid var(--border); display: grid; gap: 2px; }
+      .nav-head[aria-expanded="false"] + .nav-children { display: none; }
+      .sidebar-foot { border-top: 1px solid var(--border); padding: 10px 14px; display: flex; justify-content: flex-end; }
+      .icon-btn {
+        width: 36px; height: 36px; display: grid; place-items: center; border-radius: 8px; cursor: pointer;
+        border: 1px solid var(--border); background: var(--surface-1); color: var(--text-secondary);
+      }
+      .icon-btn .ic { width: 20px; height: 20px; }
+      .icon-btn:hover { color: var(--text-primary); background: var(--hover); }
+      #collapseBtn .ic { transition: transform .25s ease; }
+      .menu-btn { display: none; }
+      .scrim { display: none; }
+
+      /* Sidebar diciutkan: hanya ikon (nama menu muncul sebagai tooltip). */
+      @media (min-width: 901px) {
+        .app.collapsed .sidebar { width: 76px; }
+        .app.collapsed .brand { padding: 16px 18px; }
+        .app.collapsed .brand-name, .app.collapsed .nav .label, .app.collapsed .chev, .app.collapsed .ext { display: none; }
+        .app.collapsed .nav-item, .app.collapsed .nav-head { justify-content: center; padding: 10px; }
+        .app.collapsed .nav-children { margin-left: 0; padding-left: 0; border-left: 0; }
+        .app.collapsed .nav-head[aria-expanded="false"] + .nav-children { display: grid; }
+        .app.collapsed .nav-head { margin-top: 10px; border-top: 1px solid var(--border); border-radius: 0; color: var(--text-secondary); pointer-events: none; }
+        .app.collapsed .sidebar-foot { justify-content: center; }
+        .app.collapsed #collapseBtn .ic { transform: scaleX(-1); }
+      }
+
+      .kpi-link { text-decoration: none; color: inherit; transition: border-color .2s ease, box-shadow .2s ease; }
+      .kpi-link:hover { border-color: var(--accent); box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+      .progress.thin { height: 6px; margin-top: 8px; }
+      .placeholder { text-align: center; padding: 56px 20px; color: var(--text-secondary); }
+      .placeholder h2 { color: var(--text-primary); margin: 12px 0 6px !important; font-size: 18px !important; }
+      .placeholder p { max-width: 560px; margin: 0 auto; line-height: 1.6; }
+      .ic.big { width: 44px; height: 44px; color: var(--accent); }
+      .filters[hidden] { display: none; }
 
       .filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 16px; }
       .filters label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-secondary); }
@@ -102,7 +178,7 @@
       }
       .banner.muted { background: transparent; border: 1px dashed var(--border); color: var(--text-secondary); }
 
-      .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+      .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 16px; }
       .kpi { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
       .kpi .label { font-size: 12px; color: var(--text-secondary); }
       .kpi .value { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; margin-top: 2px; }
@@ -232,7 +308,7 @@
       td.code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
 
       /* ---------- Header & theme toggle ---------- */
-      .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; }
+
       .theme-toggle {
         display: inline-flex; padding: 3px; gap: 2px; border-radius: 8px;
         background: var(--surface-1); border: 1px solid var(--border);
@@ -312,8 +388,18 @@
         *, *::before, *::after { animation-duration: 0s !important; animation-delay: 0s !important; transition-duration: 0s !important; transition-delay: 0s !important; }
       }
 
+      @media (max-width: 900px) {
+        .sidebar { position: fixed; left: 0; top: 0; transform: translateX(-100%); box-shadow: 0 0 24px rgba(0,0,0,.2); }
+        .app.nav-open .sidebar { transform: none; }
+        .menu-btn { display: grid; }
+        #collapseBtn { display: none; }
+        .scrim { display: block; position: fixed; inset: 0; background: rgba(0,0,0,.35); opacity: 0; pointer-events: none; transition: opacity .25s ease; z-index: 25; }
+        .app.nav-open .scrim { opacity: 1; pointer-events: auto; }
+        .topbar { flex-wrap: wrap; }
+      }
+
       @media (max-width: 760px) {
-        .kpis { grid-template-columns: 1fr; }
+        .kpis { grid-template-columns: 1fr 1fr; }
         .chart-box { height: 230px; }
         .chart-box.small { height: 190px; }
         .duo { grid-template-columns: 1fr; }
@@ -332,7 +418,12 @@
         .mini .track { min-width: 36px; }
         .mini .pct { width: 54px; font-size: 12px; }
         .mini { gap: 6px; }
-        .filters label, .filters input, .filters select { width: 100%; }
+        .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .filters label, .filters input, .filters select { width: 100%; min-width: 0; }
+        .filters button { grid-column: 1 / -1; }
+        .title-block { flex-basis: calc(100% - 52px); }
+        .topbar .theme-toggle { order: 3; }
+        h1 { font-size: 20px; }
         .table-scroll { overflow-x: auto; }
         th.hide-sm, td.hide-sm { display: none; }
         th, td { padding-left: 4px; padding-right: 4px; }
@@ -351,123 +442,216 @@
     <div id="spinner" class="spinner-badge on" role="status" aria-live="polite">
       <span class="spin" aria-hidden="true"></span><span>Memuat data…</span>
     </div>
-    <div class="wrap" id="wrap">
-      <div class="top">
-        <div>
-          <h1>Revenue per Branch</h1>
-          <p class="sub">Sumber: sheet <b>[Use] Raw Txn</b>, dikelompokkan berdasarkan kolom Cluster.</p>
+
+    <!-- Ikon (SVG sprite, tanpa library eksternal) -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <defs>
+        <symbol id="i-trend" viewBox="0 0 24 24"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/></symbol>
+        <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M3.5 18.5a9 9 0 1 1 17 0"/><path d="M12 13.5l4-4"/></symbol>
+        <symbol id="i-building" viewBox="0 0 24 24"><rect x="5" y="3" width="11" height="18" rx="1.5"/><path d="M16 9h3v12h-3"/><path d="M8.5 7h1M11.5 7h1M8.5 10.5h1M11.5 10.5h1M8.5 14h1M11.5 14h1M9 21v-3h3v3"/></symbol>
+        <symbol id="i-bars" viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="M9 16v-4M13 16V8M17 16v-6"/></symbol>
+        <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8"/><path d="M18 14.6a6.3 6.3 0 0 1 3.5 5.4"/></symbol>
+        <symbol id="i-cap" viewBox="0 0 24 24"><path d="M2 9.5L12 5l10 4.5L12 14z"/><path d="M6 11.5v4.5c0 1.6 2.7 3 6 3s6-1.4 6-3v-4.5"/><path d="M22 9.5v5"/></symbol>
+        <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20z"/><path d="M8.5 11.5h2l1.2-2 1.6 4 1.2-2h1.5"/></symbol>
+        <symbol id="i-school" viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M5 21V10.5L12 6l7 4.5V21"/><path d="M10 21v-4h4v4"/><circle cx="12" cy="11" r="1.6"/><path d="M12 6V3h3"/></symbol>
+        <symbol id="i-money" viewBox="0 0 24 24"><rect x="3" y="6.5" width="18" height="11" rx="2"/><circle cx="12" cy="12" r="2.2"/><path d="M6.5 9.5v.01M17.5 14.5v.01"/></symbol>
+        <symbol id="i-history" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><polyline points="3.5 4 3.5 8.5 8 8.5"/><path d="M12 8v4.2l3 1.8"/></symbol>
+        <symbol id="i-branch" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="7" r="2"/><path d="M6 7v10"/><path d="M18 9c0 4.5-5.5 5-11 8.5"/></symbol>
+        <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></symbol>
+        <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+        <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 9.5h12.5"/><path d="M21 11h-4a2 2 0 0 0 0 4h4"/></symbol>
+        <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9.5L4 20z"/><path d="M8 9h8M8 12.5h5"/></symbol>
+        <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3"/><circle cx="15" cy="7" r="2"/><path d="M4 17h3M11 17h9"/><circle cx="9" cy="17" r="2"/></symbol>
+        <symbol id="i-collapse" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/><polyline points="15.5 9.5 13 12 15.5 14.5"/></symbol>
+        <symbol id="i-chevron" viewBox="0 0 24 24"><polyline points="6 15 12 9 18 15"/></symbol>
+        <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></symbol>
+        <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4l-8.5 8.5"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+        <symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M6 3h12M6 21h12"/><path d="M7 3c0 5 10 5 10 9s-10 4-10 9"/><path d="M17 3c0 5-10 5-10 9s10 4 10 9"/></symbol>
+      </defs>
+    </svg>
+
+    <div class="app" id="app">
+      <aside class="sidebar" id="sidebar" aria-label="Menu utama">
+        <div class="brand">
+          <div class="logo">JT</div>
+          <span class="brand-name">Jawa Timur Dashboard</span>
         </div>
-        <div class="theme-toggle" role="group" aria-label="Tema tampilan">
-          <button type="button" data-theme-opt="auto" aria-pressed="true">Otomatis</button>
-          <button type="button" data-theme-opt="light" aria-pressed="false">Terang</button>
-          <button type="button" data-theme-opt="dark" aria-pressed="false">Gelap</button>
-        </div>
-      </div>
+        <nav class="nav" id="nav">
+          <a class="nav-item" href="#executive-summary" data-route="executive-summary" title="Executive Summary">
+            <svg class="ic"><use href="#i-trend"/></svg><span class="label">Executive Summary</span></a>
 
-      <div class="filters">
-        <label>Academic Year <select id="academicYear"><option value="">Semua</option></select></label>
-        <label>Dari tanggal <input type="date" id="from"></label>
-        <label>Sampai tanggal <input type="date" id="to"></label>
-        <label>Region <select id="region"><option value="">Semua</option></select></label>
-        <label>New Product Type <select id="productType"><option value="">Semua</option></select></label>
-        <button id="reset" type="button">Reset</button>
-      </div>
-
-      <div id="banner" class="dim"></div>
-
-      <div class="kpis dim">
-        <div class="kpi"><div class="label">Total Revenue</div><div class="value" id="kpiRevenue">–</div><div class="delta" id="kpiRevenueDelta"></div></div>
-        <div class="kpi"><div class="label">Jumlah Transaksi</div><div class="value" id="kpiTxn">–</div><div class="delta" id="kpiTxnDelta"></div></div>
-        <div class="kpi"><div class="label">Jumlah Branch</div><div class="value" id="kpiBranches">–</div><div class="delta" id="kpiBranchesNote"></div></div>
-      </div>
-
-      <div class="card dim" id="targetCard">
-        <div class="card-head">
-          <h2>Pencapaian Target<span class="spin small" id="tgSpin" aria-hidden="true"></span></h2>
-          <div class="tg-controls">
-            <div class="seg" role="group" aria-label="Periode target">
-              <button type="button" data-tg-mode="annual" aria-pressed="false">Tahunan</button>
-              <button type="button" data-tg-mode="month" aria-pressed="true">Bulanan</button>
-              <button type="button" data-tg-mode="week" aria-pressed="false">Mingguan</button>
+          <div class="nav-group" data-group="revenue">
+            <button type="button" class="nav-head" aria-expanded="true" title="Revenue Overview">
+              <svg class="ic"><use href="#i-gauge"/></svg><span class="label">Revenue Overview</span><svg class="chev"><use href="#i-chevron"/></svg></button>
+            <div class="nav-children">
+              <a class="nav-item child" href="#branch-performance" data-route="branch-performance" title="Branch Performance"><svg class="ic"><use href="#i-building"/></svg><span class="label">Branch Performance</span></a>
+              <a class="nav-item child" href="#product-performance" data-route="product-performance" title="Product Performance"><svg class="ic"><use href="#i-bars"/></svg><span class="label">Product Performance</span></a>
+              <a class="nav-item child" href="#agent-productivity" data-route="agent-productivity" title="Agent Productivity"><svg class="ic"><use href="#i-users"/></svg><span class="label">Agent Productivity</span></a>
             </div>
-            <select id="tgMonth" aria-label="Bulan" style="display:none"></select>
-            <select id="tgWeek" aria-label="Minggu" style="display:none"></select>
           </div>
-        </div>
-        <div id="targetBody">
-          <div class="skeleton" style="height:60px"></div>
-          <div class="skeleton" style="height:22px;width:80%"></div><div class="skeleton" style="height:22px;width:70%"></div>
-        </div>
-        <div id="tgChartWrap" style="display:none">
-          <div class="tg-chart-head">
-            <div class="tg-sub" id="tgChartTitle"></div>
-            <div class="legend" id="tgLegend"></div>
-          </div>
-          <div class="chart chart-box small" id="tgChart"></div>
-        </div>
-        <div id="targetTables"></div>
-      </div>
 
-      <div class="card dim">
-        <div class="card-head">
-          <h2>Tren revenue bulanan <span style="font-weight:400;color:var(--text-secondary);font-size:12px">(berdasarkan kolom Month)</span></h2>
-          <div class="legend" id="trendLegend"></div>
-        </div>
-        <div class="chart chart-box" id="trend"><div class="skeleton" style="height:260px"></div></div>
-      </div>
+          <div class="nav-group" data-group="students">
+            <button type="button" class="nav-head" aria-expanded="true" title="Students Overview">
+              <svg class="ic"><use href="#i-cap"/></svg><span class="label">Students Overview</span><svg class="chev"><use href="#i-chevron"/></svg></button>
+            <div class="nav-children">
+              <a class="nav-item child" href="#student-growth" data-route="student-growth" title="Student Growth"><svg class="ic"><use href="#i-trend"/></svg><span class="label">Student Growth</span></a>
+              <a class="nav-item child" href="#loyal-students" data-route="loyal-students" title="Loyal Students"><svg class="ic"><use href="#i-heart"/></svg><span class="label">Loyal Students</span></a>
+            </div>
+          </div>
 
-      <div class="duo">
-        <div class="card dim">
-          <div class="card-head">
-            <div><h2>Bulk Buying vs Retail</h2><div class="card-sub" id="bulkPeriod"></div></div>
+          <div class="nav-group" data-group="school">
+            <button type="button" class="nav-head" aria-expanded="true" title="School Partner">
+              <svg class="ic"><use href="#i-school"/></svg><span class="label">School Partner</span><svg class="chev"><use href="#i-chevron"/></svg></button>
+            <div class="nav-children">
+              <a class="nav-item child" href="#school-revenue" data-route="school-revenue" title="By Revenue"><svg class="ic"><use href="#i-money"/></svg><span class="label">By Revenue</span></a>
+              <a class="nav-item child" href="#school-bac" data-route="school-bac" title="By BAC Students"><svg class="ic"><use href="#i-cap"/></svg><span class="label">By BAC Students</span></a>
+            </div>
           </div>
-          <div class="chart chart-box pie" id="bulkPie"><div class="skeleton" style="height:200px;border-radius:50%;width:200px;margin:10px auto"></div></div>
-          <div class="pie-legend" id="bulkLegend"></div>
-        </div>
-        <div class="card dim">
-          <div class="card-head">
-            <div><h2>Revenue per Region</h2><div class="card-sub" id="regionPeriod"></div></div>
-            <div class="legend" id="regionLegend"></div>
-          </div>
-          <div class="chart chart-box" id="regionBar"><div class="skeleton" style="height:260px"></div></div>
-        </div>
-      </div>
 
-      <div class="card dim" id="payCard">
-        <div class="card-head">
-          <h2>Analisis Pembayaran</h2>
-          <div class="seg" role="group" aria-label="Dimensi pembayaran">
-            <button type="button" data-pay-view="category" aria-pressed="true">Payment Category</button>
-            <button type="button" data-pay-view="option" aria-pressed="false">Payment Option</button>
-            <button type="button" data-pay-view="combo" aria-pressed="false">Kombinasi</button>
+          <div class="nav-group" data-group="alltime">
+            <button type="button" class="nav-head" aria-expanded="true" title="All Time Performance">
+              <svg class="ic"><use href="#i-history"/></svg><span class="label">All Time Performance</span><svg class="chev"><use href="#i-chevron"/></svg></button>
+            <div class="nav-children">
+              <a class="nav-item child" href="#alltime-branch" data-route="alltime-branch" title="Branch"><svg class="ic"><use href="#i-branch"/></svg><span class="label">Branch</span></a>
+              <a class="nav-item child" href="#alltime-agent" data-route="alltime-agent" title="Agent"><svg class="ic"><use href="#i-user"/></svg><span class="label">Agent</span></a>
+            </div>
           </div>
-        </div>
-        <div id="payBody">
-          <div class="skeleton" style="height:44px"></div>
-          <div class="skeleton" style="height:22px;width:85%"></div><div class="skeleton" style="height:22px;width:70%"></div>
-        </div>
-        <div id="payChartWrap" style="display:none">
-          <div class="pay-head">
-            <div class="tg-sub">Tren revenue bulanan per segmen</div>
-            <div class="legend" id="payLegend"></div>
-          </div>
-          <div class="chart chart-box small" id="payChart"></div>
-        </div>
-        <div id="payBranches"></div>
-      </div>
 
-      <div class="card dim">
-        <div class="card-head">
-          <h2>Revenue per branch, urut dari terbesar</h2>
-          <div class="legend" id="tableLegend"></div>
+          <div class="nav-group" data-group="links">
+            <button type="button" class="nav-head" aria-expanded="true" title="Other Links">
+              <svg class="ic"><use href="#i-link"/></svg><span class="label">Other Links</span><svg class="chev"><use href="#i-chevron"/></svg></button>
+            <div class="nav-children">
+              <a class="nav-item child" href="https://data-bayar-jatim.vercel.app" target="_blank" rel="noopener" title="Data Bayar (tab baru)"><svg class="ic"><use href="#i-wallet"/></svg><span class="label">Data Bayar</span><svg class="ext"><use href="#i-external"/></svg></a>
+              <a class="nav-item child" href="https://agentanalysisweb.vercel.app" target="_blank" rel="noopener" title="Bedah chat Agent (tab baru)"><svg class="ic"><use href="#i-chat"/></svg><span class="label">Bedah chat Agent</span><svg class="ext"><use href="#i-external"/></svg></a>
+            </div>
+          </div>
+
+          <a class="nav-item" href="#settings" data-route="settings" title="Settings">
+            <svg class="ic"><use href="#i-sliders"/></svg><span class="label">Settings</span></a>
+        </nav>
+        <div class="sidebar-foot">
+          <button type="button" class="icon-btn" id="collapseBtn" title="Ciutkan menu" aria-label="Ciutkan menu"><svg class="ic"><use href="#i-collapse"/></svg></button>
         </div>
-        <div id="content">
-          <div class="skeleton" style="height:22px"></div><div class="skeleton" style="height:22px;width:92%"></div>
-          <div class="skeleton" style="height:22px;width:84%"></div><div class="skeleton" style="height:22px;width:76%"></div>
-          <div class="skeleton" style="height:22px;width:68%"></div>
+      </aside>
+      <div class="scrim" id="scrim"></div>
+
+      <main class="main" id="wrap">
+        <header class="topbar">
+          <button type="button" class="icon-btn menu-btn" id="menuBtn" aria-label="Buka menu"><svg class="ic"><use href="#i-menu"/></svg></button>
+          <div class="title-block">
+            <h1 id="pageTitle">Executive Summary</h1>
+            <p class="sub" id="pageSub">Sumber: sheet <b>[Use] Raw Txn</b></p>
+          </div>
+          <div class="theme-toggle" role="group" aria-label="Tema tampilan">
+            <button type="button" data-theme-opt="auto" aria-pressed="true">Otomatis</button>
+            <button type="button" data-theme-opt="light" aria-pressed="false">Terang</button>
+            <button type="button" data-theme-opt="dark" aria-pressed="false">Gelap</button>
+          </div>
+        </header>
+
+        <div class="filters" id="filters">
+          <label>Academic Year <select id="academicYear"><option value="">Semua</option></select></label>
+          <label>Dari tanggal <input type="date" id="from"></label>
+          <label>Sampai tanggal <input type="date" id="to"></label>
+          <label>Region <select id="region"><option value="">Semua</option></select></label>
+          <label>New Product Type <select id="productType"><option value="">Semua</option></select></label>
+          <button id="reset" type="button">Reset</button>
         </div>
-        <div class="meta" id="meta"></div>
-      </div>
+
+        <!-- ============ Executive Summary ============ -->
+        <section class="page" data-page="executive-summary">
+          <div id="banner" class="dim"></div>
+
+          <div class="kpis dim">
+            <div class="kpi"><div class="label">Total Revenue</div><div class="value" id="kpiRevenue">–</div><div class="delta" id="kpiRevenueDelta"></div></div>
+            <div class="kpi"><div class="label">Jumlah Transaksi</div><div class="value" id="kpiTxn">–</div><div class="delta" id="kpiTxnDelta"></div></div>
+            <div class="kpi"><div class="label">Jumlah Branch</div><div class="value" id="kpiBranches">–</div><div class="delta" id="kpiBranchesNote"></div></div>
+            <a class="kpi kpi-link" href="#branch-performance" data-route="branch-performance">
+              <div class="label">Capaian Target <span id="kpiTargetPeriod"></span></div>
+              <div class="value" id="kpiTarget">–</div>
+              <div class="progress thin"><div class="fill" id="kpiTargetBar"></div></div>
+              <div class="delta" id="kpiTargetNote">Lihat detail di Branch Performance →</div>
+            </a>
+          </div>
+
+          <div class="card dim">
+            <div class="card-head">
+              <h2>Tren revenue bulanan <span style="font-weight:400;color:var(--text-secondary);font-size:12px">(berdasarkan kolom Month)</span></h2>
+              <div class="legend" id="trendLegend"></div>
+            </div>
+            <div class="chart chart-box" id="trend"><div class="skeleton" style="height:260px"></div></div>
+          </div>
+
+          <div class="duo">
+            <div class="card dim">
+              <div class="card-head">
+                <div><h2>Bulk Buying vs Retail</h2><div class="card-sub" id="bulkPeriod"></div></div>
+              </div>
+              <div class="chart chart-box pie" id="bulkPie"><div class="skeleton" style="height:200px;border-radius:50%;width:200px;margin:10px auto"></div></div>
+              <div class="pie-legend" id="bulkLegend"></div>
+            </div>
+            <div class="card dim">
+              <div class="card-head">
+                <div><h2>Revenue per Region</h2><div class="card-sub" id="regionPeriod"></div></div>
+                <div class="legend" id="regionLegend"></div>
+              </div>
+              <div class="chart chart-box" id="regionBar"><div class="skeleton" style="height:260px"></div></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ Revenue Overview · Branch Performance ============ -->
+        <section class="page" data-page="branch-performance" hidden>
+          <div class="card dim" id="targetCard">
+            <div class="card-head">
+              <h2>Pencapaian Target<span class="spin small" id="tgSpin" aria-hidden="true"></span></h2>
+              <div class="tg-controls">
+                <div class="seg" role="group" aria-label="Periode target">
+                  <button type="button" data-tg-mode="annual" aria-pressed="false">Tahunan</button>
+                  <button type="button" data-tg-mode="month" aria-pressed="true">Bulanan</button>
+                  <button type="button" data-tg-mode="week" aria-pressed="false">Mingguan</button>
+                </div>
+                <select id="tgMonth" aria-label="Bulan" style="display:none"></select>
+                <select id="tgWeek" aria-label="Minggu" style="display:none"></select>
+              </div>
+            </div>
+            <div id="targetBody">
+              <div class="skeleton" style="height:60px"></div>
+              <div class="skeleton" style="height:22px;width:80%"></div><div class="skeleton" style="height:22px;width:70%"></div>
+            </div>
+            <div id="tgChartWrap" style="display:none">
+              <div class="tg-chart-head">
+                <div class="tg-sub" id="tgChartTitle"></div>
+                <div class="legend" id="tgLegend"></div>
+              </div>
+              <div class="chart chart-box small" id="tgChart"></div>
+            </div>
+            <div id="targetTables"></div>
+          </div>
+
+          <div class="card dim">
+            <div class="card-head">
+              <h2>Revenue per branch, urut dari terbesar</h2>
+              <div class="legend" id="tableLegend"></div>
+            </div>
+            <div id="content">
+              <div class="skeleton" style="height:22px"></div><div class="skeleton" style="height:22px;width:92%"></div>
+              <div class="skeleton" style="height:22px;width:84%"></div><div class="skeleton" style="height:22px;width:76%"></div>
+              <div class="skeleton" style="height:22px;width:68%"></div>
+            </div>
+            <div class="meta" id="meta"></div>
+          </div>
+        </section>
+
+        <!-- ============ Halaman yang belum tersedia ============ -->
+        <section class="page" data-page="placeholder" hidden>
+          <div class="card placeholder">
+            <svg class="ic big"><use href="#i-hourglass"/></svg>
+            <h2 id="phTitle">Segera hadir</h2>
+            <p id="phDesc"></p>
+          </div>
+        </section>
+      </main>
     </div>
 
     <script>
@@ -774,6 +958,21 @@
           pctNode.setAttribute('data-v', 0);
           countTo(pctNode, a, function (v) { return fmtPct.format(v); });
         }
+        updateTargetTile(d);
+      }
+
+      /** Tile "Capaian Target" di Executive Summary (mengikuti periode di halaman Branch Performance). */
+      function updateTargetTile(d) {
+        var t = d.totals || {};
+        var a = t.achievement;
+        el('kpiTargetPeriod').textContent = d.period ? '· ' + d.period.label : '';
+        countTo(el('kpiTarget'), a === null || a === undefined ? 0 : a, function (v) { return a === null || a === undefined ? '–' : fmtPct.format(v); });
+        var bar = el('kpiTargetBar');
+        bar.className = 'fill' + (a !== null && a >= 1 ? ' done' : '');
+        requestAnimationFrame(function () { bar.style.width = (a === null || a === undefined ? 0 : Math.min(a, 1) * 100).toFixed(1) + '%'; });
+        el('kpiTargetNote').innerHTML = t.target
+          ? esc(rpShort(t.revenue)) + ' dari ' + esc(rpShort(t.target)) + ' · Lihat detail →'
+          : 'Belum ada target · Lihat detail →';
       }
 
       document.querySelectorAll('[data-tg-mode]').forEach(function (b) {
@@ -857,7 +1056,6 @@
 
         renderTrend(data);
         renderBulkRetail(data);
-        renderPayment(data);
         renderTable(data);
 
         var range = data.options.minDate ? ' Data tersedia ' + fmtDate(data.options.minDate) + ' s/d ' + fmtDate(data.options.maxDate) + '.' : '';
@@ -1339,169 +1537,6 @@
         ], opts);
       }
 
-      /* ---------------- Analisis pembayaran ---------------- */
-      var payView = 'category';
-      var payShowAll = false;
-      // Urutan tetap -> warna tetap per segmen (tidak berubah walau filter/peringkat berubah).
-      var SEG_ORDER = {
-        category: ['NEW_TXN', 'INSTALLMENT', 'DOWN_PAYMENT', 'BULK_BUYING'],
-        option: ['FULL_PAYMENT', 'INSTALLMENT'],
-        combo: ['NEW_TXN · FULL_PAYMENT', 'NEW_TXN · INSTALLMENT', 'INSTALLMENT · FULL_PAYMENT', 'INSTALLMENT · INSTALLMENT',
-                'DOWN_PAYMENT · FULL_PAYMENT', 'DOWN_PAYMENT · INSTALLMENT', 'BULK_BUYING · FULL_PAYMENT', 'BULK_BUYING · INSTALLMENT']
-      };
-      function segVar(view, key) {
-        var i = SEG_ORDER[view].indexOf(key);
-        if (i < 0) i = SEG_ORDER[view].length;
-        return '--series-' + Math.min(i + 1, 8);
-      }
-      function segDot(view, key) { return '<span class="seg-dot" style="background:var(' + segVar(view, key) + ')"></span>'; }
-      function avgText(rev, n) { return n ? rpShort(rev / n) : '–'; }
-
-      function renderPayment(data) {
-        var P = data.payment;
-        if (!P) return;
-        var cmp = data.comparison, on = cmp.enabled;
-        var segs = P[payView] || [];
-        var tot = P.totals;
-        document.querySelectorAll('[data-pay-view]').forEach(function (b) {
-          b.setAttribute('aria-pressed', String(b.getAttribute('data-pay-view') === payView));
-        });
-        if (!segs.length || !tot.revenue) {
-          el('payBody').innerHTML = '<div class="status fade-in">Tidak ada data untuk filter ini.</div>';
-          el('payChartWrap').style.display = 'none';
-          el('payBranches').innerHTML = '';
-          return;
-        }
-
-        // 1. Komposisi (mix) tahun ini vs tahun lalu
-        function mixRow(label, field, total) {
-          return '<span>' + esc(label) + '</span><div class="mix-bar">' + segs.map(function (s) {
-            var share = total ? s[field] / total : 0;
-            if (!share) return '';
-            return '<span data-w="' + (share * 100).toFixed(2) + '" style="background:var(' + segVar(payView, s.key) + ')" title="' +
-              esc(s.key + ': ' + fmtPct.format(share) + ' · ' + fmtRp.format(s[field])) + '"></span>';
-          }).join('') + '</div>';
-        }
-        var html = '<div class="legend fade-in" style="margin-bottom:8px">' + segs.map(function (s) {
-          return '<span class="key">' + segDot(payView, s.key) + esc(s.key) + '</span>';
-        }).join('') + '</div>';
-        html += '<div class="mix fade-in">' + mixRow(on ? cmp.academicYear : 'Periode', 'revenue', tot.revenue) +
-          (on && tot.prevRevenue ? mixRow(cmp.prevAcademicYear, 'prevRevenue', tot.prevRevenue) : '') + '</div>';
-
-        // 2. Tabel ringkasan
-        var max = 1;
-        segs.forEach(function (s) { max = Math.max(max, s.revenue); });
-        html += '<div class="table-scroll"><table><thead><tr><th>Segmen</th><th>Revenue</th><th class="num hide-sm">Porsi</th>' +
-          (on ? '<th class="num">Growth</th>' : '') +
-          '<th class="num hide-sm">Invoice</th><th class="num wrap-sm">Rata-rata/invoice</th>' +
-          (on ? '<th class="num hide-sm">Rata-rata ' + esc(cmp.prevAcademicYear) + '</th>' : '') +
-          '</tr></thead><tbody>';
-        segs.forEach(function (s, i) {
-          var w = s.revenue / max * 100;
-          html += '<tr class="fade-up" style="animation-delay:' + i * 40 + 'ms">' +
-            '<td class="code"><span class="seg-key">' + segDot(payView, s.key) + esc(s.key) + '</span></td>' +
-            '<td class="barcell"><div class="bar"><span class="fill" data-w="' + w.toFixed(2) + '" style="background:var(' + segVar(payView, s.key) + ');transition-delay:' + i * 40 + 'ms"></span>' +
-              '<span class="val" style="left:calc(' + w.toFixed(2) + '% + 8px)">' + esc(fmtCompact.format(s.revenue)) + '</span></div></td>' +
-            '<td class="num hide-sm">' + fmtPct.format(s.revenue / tot.revenue) + '</td>' +
-            (on ? '<td class="num">' + growthHtml(s.revenue, s.prevRevenue) + '</td>' : '') +
-            '<td class="num hide-sm">' + fmtInt.format(s.invoices) + '</td>' +
-            '<td class="num">' + esc(avgText(s.revenue, s.invoices)) + '</td>' +
-            (on ? '<td class="num hide-sm">' + esc(avgText(s.prevRevenue, s.prevInvoices)) + '</td>' : '') +
-            '</tr>';
-        });
-        html += '</tbody><tfoot><tr><td>Total</td><td><span class="hide-sm">' + esc(fmtRp.format(tot.revenue)) + '</span><span class="show-sm">' + esc(fmtCompact.format(tot.revenue)) + '</span></td><td class="num hide-sm">100,0%</td>' +
-          (on ? '<td class="num">' + growthHtml(tot.revenue, tot.prevRevenue) + '</td>' : '') +
-          '<td class="num hide-sm">' + fmtInt.format(tot.invoices) + '</td>' +
-          '<td class="num">' + esc(avgText(tot.revenue, tot.invoices)) + '</td>' +
-          (on ? '<td class="num hide-sm">' + esc(avgText(tot.prevRevenue, tot.prevInvoices)) + '</td>' : '') +
-          '</tr></tfoot></table></div>';
-        html += '<div class="note">Invoice = jumlah invoice unik. Satu invoice bisa terdiri dari beberapa baris transaksi (mis. BULK_BUYING).</div>';
-        el('payBody').innerHTML = html;
-
-        requestAnimationFrame(function () {
-          requestAnimationFrame(function () {
-            el('payBody').querySelectorAll('[data-w]').forEach(function (f) { f.style.width = f.getAttribute('data-w') + '%'; });
-            el('payBody').querySelectorAll('.bar').forEach(function (b) { b.classList.add('grown'); });
-          });
-        });
-
-        renderPayChart(data, segs);
-        renderPayBranches(P.branches);
-      }
-
-      // 3. Grafik tren per segmen (garis melengkung)
-      function renderPayChart(data, segs) {
-        var tr = data.trend;
-        var wrap = el('payChartWrap');
-        if (!tr.labels.length) { wrap.style.display = 'none'; return; }
-        wrap.style.display = '';
-        el('payLegend').innerHTML = segs.map(function (s) {
-          return '<span class="key">' + lineSwatch(segVar(payView, s.key)) + esc(s.key) + '</span>';
-        }).join('');
-        var box = el('payChart');
-        if (!hasChartJs) { noChart(box, 'Grafik tidak dapat dimuat (library Chart.js gagal diunduh).', 'pay'); return; }
-        var datasets = segs.map(function (s, i) {
-          var v = segVar(payView, s.key);
-          var color = function () { return cssVar(v); };
-          return {
-            key: payView + ':' + s.key, label: s.key, data: s.trend,
-            borderColor: color, pointBackgroundColor: color, pointHoverBackgroundColor: color,
-            backgroundColor: 'transparent', fill: false, borderWidth: 2.25, spanGaps: false, order: i
-          };
-        });
-        upsertChart('pay', box, tr.labels, datasets, function (chart, i) {
-          var monthTotal = 0;
-          segs.forEach(function (s) { monthTotal += s.trend[i] || 0; });
-          var html = '<div class="t-title">' + esc(tr.labels[i]) + '</div>';
-          segs.forEach(function (s) {
-            var v = s.trend[i];
-            html += tipRow(s.key, lineSwatch(segVar(payView, s.key)),
-              v == null ? '–' : esc(fmtRp.format(v)) + (monthTotal ? ' <span class="flat">(' + fmtPct.format(v / monthTotal) + ')</span>' : ''));
-          });
-          return html;
-        });
-      }
-
-      // 4. Porsi pembayaran per branch
-      function renderPayBranches(list) {
-        if (!list || !list.length) { el('payBranches').innerHTML = ''; return; }
-        var rows = payShowAll ? list : list.slice(0, 10);
-        var html = '<div class="pay-head"><div class="tg-sub">Porsi pembayaran per branch, urut dari % INSTALLMENT tertinggi</div></div>' +
-          '<div class="table-scroll"><table><thead><tr><th class="rank">#</th><th>Branch</th><th class="num hide-sm">Revenue</th>' +
-          '<th class="wrap-sm">% INSTALLMENT <span class="flat hide-sm" style="font-weight:400">(option)</span></th><th class="num wrap-sm">% BULK_BUYING</th><th class="num hide-sm">% DOWN_PAYMENT</th>' +
-          '</tr></thead><tbody>';
-        rows.forEach(function (b, i) {
-          var w = (b.installmentShare * 100).toFixed(1);
-          html += '<tr class="fade-up" style="animation-delay:' + Math.min(i * 25, 500) + 'ms">' +
-            '<td class="rank">' + (i + 1) + '</td><td class="branch">' + esc(b.branch) + '</td>' +
-            '<td class="num hide-sm">' + esc(fmtCompact.format(b.revenue)) + '</td>' +
-            '<td class="cap"><div class="mini"><div class="track"><div class="fill" data-w="' + w + '" style="background:var(--series-2)"></div></div>' +
-              '<span class="pct">' + fmtPct.format(b.installmentShare) + '</span></div></td>' +
-            '<td class="num">' + fmtPct.format(b.bulkShare) + '</td>' +
-            '<td class="num hide-sm">' + fmtPct.format(b.downPaymentShare) + '</td></tr>';
-        });
-        html += '</tbody></table></div>';
-        if (list.length > 10) {
-          html += '<button type="button" class="link-btn" id="payToggle">' +
-            (payShowAll ? 'Tampilkan 10 teratas' : 'Tampilkan semua (' + list.length + ' branch)') + '</button>';
-        }
-        el('payBranches').innerHTML = html;
-        var tg = el('payToggle');
-        if (tg) tg.addEventListener('click', function () { payShowAll = !payShowAll; renderPayBranches(list); });
-        requestAnimationFrame(function () {
-          requestAnimationFrame(function () {
-            el('payBranches').querySelectorAll('.fill[data-w]').forEach(function (f) { f.style.width = f.getAttribute('data-w') + '%'; });
-          });
-        });
-      }
-
-      document.querySelectorAll('[data-pay-view]').forEach(function (b) {
-        b.addEventListener('click', function () {
-          payView = b.getAttribute('data-pay-view');
-          if (lastData) renderPayment(lastData);
-        });
-      });
-
       ['from', 'to', 'academicYear', 'region', 'productType'].forEach(function (id) {
         el(id).addEventListener('change', load);
       });
@@ -1518,6 +1553,120 @@
         initialLoad = true; // Reset kembali ke Academic Year default
         load();
       });
+
+      /* ---------------- Navigasi: sidebar & halaman ---------------- */
+      // Halaman yang belum dibuat memakai template "Segera hadir" beserta rencana isinya.
+      var ROUTES = {
+        'executive-summary': { title: 'Executive Summary', page: 'executive-summary', filters: true },
+        'branch-performance': { title: 'Branch Performance', group: 'revenue', page: 'branch-performance', filters: true },
+        'product-performance': { title: 'Product Performance', group: 'revenue',
+          desc: 'Revenue per New Product Type: perbandingan dengan tahun lalu, porsi, dan tren bulanan.' },
+        'agent-productivity': { title: 'Agent Productivity', group: 'revenue',
+          desc: 'Revenue, jumlah invoice, dan rata-rata per agent, termasuk peringkat per branch.' },
+        'student-growth': { title: 'Student Growth', group: 'students',
+          desc: 'Jumlah siswa unik per Academic Year dan per bulan dari tab Raw User, dibandingkan dengan periode yang sama tahun lalu.' },
+        'loyal-students': { title: 'Loyal Students', group: 'students',
+          desc: 'Siswa Loyal (User ID juga terdaftar di Academic Year sebelumnya) vs siswa Baru, dari tab Raw User, per branch dan region.' },
+        'school-revenue': { title: 'School Partner · By Revenue', group: 'school',
+          desc: 'Revenue per sekolah (NPSN). Menunggu kolom School Name / master NPSN.' },
+        'school-bac': { title: 'School Partner · By BAC Students', group: 'school',
+          desc: 'Jumlah siswa BAC per sekolah dari tab Raw User.' },
+        'alltime-branch': { title: 'All Time Performance · Branch', group: 'alltime',
+          desc: 'Revenue setiap branch di semua Academic Year.' },
+        'alltime-agent': { title: 'All Time Performance · Agent', group: 'alltime',
+          desc: 'Revenue setiap agent di semua Academic Year.' },
+        'settings': { title: 'Settings', desc: 'Menu pengaturan belum tersedia.' }
+      };
+      var DEFAULT_ROUTE = 'executive-summary';
+      var currentRoute = null;
+      var hasGsHistory = !!(window.google && google.script && google.script.history && google.script.url);
+
+      function storeGet(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
+      function storeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* abaikan */ } }
+
+      function go(route, push) {
+        route = String(route || '').replace(/^#/, '');
+        if (!ROUTES[route]) route = DEFAULT_ROUTE;
+        var r = ROUTES[route];
+        currentRoute = route;
+        var pageId = r.page || 'placeholder';
+        document.querySelectorAll('.page').forEach(function (p) {
+          var show = p.getAttribute('data-page') === pageId;
+          if (show && p.hidden) { p.hidden = false; replay(p, 'fade-in'); }
+          else if (!show) p.hidden = true;
+        });
+        if (!r.page) {
+          el('phTitle').textContent = r.title;
+          el('phDesc').textContent = r.desc || '';
+        }
+        el('pageTitle').textContent = r.title;
+        el('filters').hidden = !r.filters;
+        el('pageSub').innerHTML = r.page ? 'Sumber: sheet <b>[Use] Raw Txn</b>' : 'Segera hadir';
+        document.title = r.title + ' · Jawa Timur Dashboard';
+
+        document.querySelectorAll('.nav-item[data-route]').forEach(function (a) {
+          a.classList.toggle('active', a.getAttribute('data-route') === route);
+          if (a.getAttribute('data-route') === route) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+        });
+        if (r.group) setGroupOpen(r.group, true);
+        el('app').classList.remove('nav-open');
+
+        // Chart di halaman yang tadinya tersembunyi perlu menyesuaikan ukuran.
+        requestAnimationFrame(function () {
+          if (typeof charts !== 'undefined' && charts) Object.keys(charts).forEach(function (k) { charts[k].resize(); });
+        });
+
+        if (push) {
+          if (hasGsHistory) google.script.history.push({ route: route }, null, route);
+          else if (location.hash !== '#' + route) history.pushState(null, '', '#' + route);
+        }
+        window.scrollTo(0, 0);
+      }
+
+      function setGroupOpen(group, open) {
+        var g = document.querySelector('.nav-group[data-group="' + group + '"]');
+        if (!g) return;
+        g.querySelector('.nav-head').setAttribute('aria-expanded', String(open));
+        storeSet('nav-group-' + group, open ? '1' : '0');
+      }
+
+      (function initNav() {
+        // Status grup (buka/tutup) dan sidebar (ciut) diingat per browser.
+        document.querySelectorAll('.nav-group').forEach(function (g) {
+          var name = g.getAttribute('data-group');
+          g.querySelector('.nav-head').setAttribute('aria-expanded', String(storeGet('nav-group-' + name, '1') === '1'));
+          g.querySelector('.nav-head').addEventListener('click', function () {
+            var open = this.getAttribute('aria-expanded') !== 'true';
+            setGroupOpen(name, open);
+          });
+        });
+        if (storeGet('nav-collapsed', '0') === '1') el('app').classList.add('collapsed');
+        el('collapseBtn').addEventListener('click', function () {
+          var c = el('app').classList.toggle('collapsed');
+          storeSet('nav-collapsed', c ? '1' : '0');
+          this.title = c ? 'Lebarkan menu' : 'Ciutkan menu';
+          setTimeout(function () { Object.keys(charts).forEach(function (k) { charts[k].resize(); }); }, 280);
+        });
+        el('menuBtn').addEventListener('click', function () { el('app').classList.add('nav-open'); });
+        el('scrim').addEventListener('click', function () { el('app').classList.remove('nav-open'); });
+
+        // Klik menu internal: pindah halaman tanpa memuat ulang.
+        document.querySelectorAll('[data-route]').forEach(function (a) {
+          a.addEventListener('click', function (e) {
+            e.preventDefault();
+            go(a.getAttribute('data-route'), true);
+          });
+        });
+
+        if (hasGsHistory) {
+          // Web app Apps Script: alamat halaman disimpan di URL utama (…/exec#branch-performance).
+          google.script.history.setChangeHandler(function (e) { go((e.location && e.location.hash) || DEFAULT_ROUTE, false); });
+          google.script.url.getLocation(function (loc) { go(loc.hash || DEFAULT_ROUTE, false); });
+        } else {
+          window.addEventListener('popstate', function () { go(location.hash, false); });
+          go(location.hash, false);
+        }
+      })();
 
       load();
     </script>
