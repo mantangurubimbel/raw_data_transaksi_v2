@@ -702,7 +702,7 @@
             </div>
           </div>
           <div class="card dim">
-            <div class="card-head"><h2>Per branch, urut dari % Loyal tertinggi</h2></div>
+            <div class="card-head"><div><h2>Renewal per branch, urut dari Renewal Rate tertinggi</h2><div class="card-sub st-period"></div></div></div>
             <div id="lyBranches"></div>
           </div>
           <div class="card dim">
@@ -1881,27 +1881,38 @@
           ], opts);
         }
 
-        // Per branch, urut % Loyal
-        var list = d.branches.slice().sort(function (a, b) { return (b.loyalShare || 0) - (a.loyalShare || 0) || b.students - a.students; });
-        var html = '<div class="table-scroll"><table><thead><tr><th class="rank">#</th><th>Branch</th><th class="hide-sm">Region</th>' +
-          '<th class="num">Siswa</th><th class="num hide-sm">Loyal</th><th class="num hide-sm">Baru</th><th class="cap">% Loyal</th></tr></thead><tbody>';
-        list.forEach(function (r, i) {
-          html += '<tr class="fade-up" style="animation-delay:' + Math.min(i * 25, 500) + 'ms"><td class="rank">' + (i + 1) + '</td><td class="branch">' + esc(r.key) + '</td>' +
-            '<td class="hide-sm" style="color:var(--text-secondary)">' + esc((r.region || '').replace(/^Regional - /, '')) + '</td>' +
-            '<td class="num">' + fmtInt.format(r.students) + '</td><td class="num hide-sm">' + fmtInt.format(r.loyal) + '</td>' +
-            '<td class="num hide-sm">' + fmtInt.format(r.newStudents) + '</td><td class="cap">' + shareBar(r.loyalShare, LOYAL_VAR) + '</td></tr>';
-        });
-        el('lyBranches').innerHTML = html + '</tbody></table></div>';
+        // Per branch: Renewal Leads (siswa AY lalu non 12 SMA & non Gapyear), Renew, Renewal Rate
+        var rn = d.renewal || { branches: [] };
+        var html = '';
+        if (!rn.hasPrev) {
+          html = '<div class="status">Data ' + esc(d.prevAcademicYear) + ' tidak tersedia, Renewal Rate tidak bisa dihitung.</div>';
+        } else {
+          html = '<div class="table-scroll"><table><thead><tr><th class="rank">#</th><th>Branch</th><th class="hide-sm">Region</th>' +
+            '<th class="num wrap-sm">Renewal Leads</th><th class="num">Renew</th><th class="cap wrap-sm">Renewal Rate</th></tr></thead><tbody>';
+          rn.branches.forEach(function (r, i) {
+            html += '<tr class="fade-up" style="animation-delay:' + Math.min(i * 25, 500) + 'ms"><td class="rank">' + (i + 1) + '</td><td class="branch">' + esc(r.key) + '</td>' +
+              '<td class="hide-sm" style="color:var(--text-secondary)">' + esc((r.region || '').replace(/^Regional - /, '')) + '</td>' +
+              '<td class="num">' + fmtInt.format(r.leads) + '</td><td class="num">' + fmtInt.format(r.renew) + '</td>' +
+              '<td class="cap">' + shareBar(r.rate, LOYAL_VAR) + '</td></tr>';
+          });
+          html += '</tbody><tfoot><tr><td class="rank"></td><td>Total</td><td class="hide-sm"></td>' +
+            '<td class="num">' + fmtInt.format(rn.leads) + '</td><td class="num">' + fmtInt.format(rn.renew) + '</td>' +
+            '<td class="cap">' + pctOrDash(rn.rate) + '</td></tr></tfoot></table></div>' +
+            '<div class="note">Renewal Leads = siswa ' + esc(d.prevAcademicYear) + ' selain kelas 12 SMA dan Gapyear, dikelompokkan menurut branch-nya di ' +
+            esc(d.prevAcademicYear) + '. Renew = Renewal Leads yang terdaftar lagi di ' + esc(d.academicYear) + '. Renewal Rate = Renew ÷ Renewal Leads.</div>';
+        }
+        el('lyBranches').innerHTML = html;
         animateFills(el('lyBranches'));
 
         // Riwayat per AY
-        var h = '<div class="table-scroll"><table><thead><tr><th>Academic Year</th><th class="num">Siswa</th><th class="num hide-sm">Loyal</th>' +
-          '<th class="num hide-sm">Baru</th><th class="cap">% Loyal</th><th class="cap hide-sm">Retensi</th></tr></thead><tbody>';
+        var h = '<div class="table-scroll"><table><thead><tr><th class="wrap-sm">Academic Year</th><th class="num wrap-sm">Renewal Leads</th><th class="num">Renew</th>' +
+          '<th class="cap wrap-sm">Renewal Rate</th><th class="cap hide-sm">Retensi</th></tr></thead><tbody>';
         d.history.slice().reverse().forEach(function (r, i) {
           h += '<tr class="fade-up" style="animation-delay:' + i * 40 + 'ms' + (r.ay === d.academicYear ? ';font-weight:600' : '') + '"><td>' + esc(r.ay) +
-            (r.ay === d.academicYear ? ' <span class="flat">(dipilih)</span>' : '') + '</td><td class="num">' + fmtInt.format(r.students) + '</td>' +
-            '<td class="num hide-sm">' + (r.loyal === null ? '–' : fmtInt.format(r.loyal)) + '</td><td class="num hide-sm">' + (r.newStudents === null ? '–' : fmtInt.format(r.newStudents)) + '</td>' +
-            '<td class="cap">' + (r.hasPrev ? shareBar(r.loyalShare, LOYAL_VAR) : '<span class="flat" title="Data AY sebelumnya tidak ada">–</span>') + '</td>' +
+            (r.ay === d.academicYear ? ' <span class="flat">(dipilih)</span>' : '') + '</td>' +
+            '<td class="num">' + (r.renewalLeads === null ? '–' : fmtInt.format(r.renewalLeads)) + '</td>' +
+            '<td class="num">' + (r.renew === null ? '–' : fmtInt.format(r.renew)) + '</td>' +
+            '<td class="cap">' + (r.renewalRate === null ? '<span class="flat" title="Data AY sebelumnya tidak ada">–</span>' : shareBar(r.renewalRate, LOYAL_VAR)) + '</td>' +
             '<td class="cap hide-sm">' + (r.retention === null ? '<span class="flat">–</span>' : shareBar(r.retention, '--series-2')) + '</td></tr>';
         });
         el('lyHistory').innerHTML = h + '</tbody></table></div>';

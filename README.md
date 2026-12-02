@@ -48,7 +48,7 @@ Menambahkan menu **Import Transaksi → Upload CSV ke Raw Txn** di Google Sheet.
 | Executive Summary | Banner periode, KPI (+ tile Capaian Target), tren revenue bulanan, Bulk Buying vs Retail, Revenue per Region |
 | Revenue Overview › Branch Performance | Pencapaian Target (Tahunan/Bulanan/Mingguan) + tabel revenue per branch |
 | Students Overview › Student Growth | KPI siswa/baru/loyal/retensi + YoY, grafik pendaftaran (kumulatif / per bulan) vs AY lalu, tabel per branch & region |
-| Students Overview › Loyal Students | KPI loyal/baru/% loyal/retensi, pie Loyal vs Baru, stacked bar per region, tabel per branch, riwayat semua AY |
+| Students Overview › Loyal Students | KPI loyal/baru/% loyal/retensi, pie Loyal vs Baru, stacked bar per region, tabel **Renewal** per branch, riwayat semua AY |
 | School Partner › By BAC Students | KPI sekolah/siswa/porsi 10 teratas, 15 sekolah teratas (AY ini vs AY lalu), tabel semua sekolah + pencarian |
 | Product Performance, Agent Productivity, School Partner › By Revenue, All Time Performance, Settings | *Segera hadir* |
 | Other Links | Data Bayar, Bedah chat Agent (tab baru) |
@@ -143,12 +143,15 @@ File: `apps-script/Target.gs` (menu **Target**) + `apps-script/Calendar.gs` (atu
 # Data Siswa (tab `Raw User`)
 
 File: `apps-script/Students.gs`. 1 baris = 1 siswa BAC per Academic Year.
-Header yang dibaca: `payment_date`, `academic_year`, `User ID`, `branch`, `grade`, `npsn`, `school_name`.
+Header yang dibaca: `payment_date`, `academic_year`, `User ID`, `branch`, `class`, `grade`, `npsn`, `school_name`.
 Region diambil dari pasangan Cluster → Region di `[Use] Raw Txn` (nama `branch` = `Cluster`).
 
 - **Siswa** = User ID unik per Academic Year (kolom `academic_year`; pendaftaran bisa dimulai sebelum Juli).
 - **Loyal** = User ID juga terdaftar di Academic Year sebelumnya (di branch mana pun). **Baru** = selain itu.
 - **Retensi** = siswa AY lalu yang terdaftar lagi di AY ini ÷ siswa AY lalu.
+- **Renewal Leads** = siswa AY lalu selain kelas `12 SMA` dan Gapyear (kolom `class` mengandung "gap"),
+  dikelompokkan menurut branch-nya di AY lalu. **Renew** = Renewal Leads yang terdaftar lagi di AY ini.
+  **Renewal Rate** = Renew ÷ Renewal Leads. Dipakai di tabel per branch dan riwayat halaman Loyal Students.
 - Perbandingan **periode sama**: `payment_date` digeser 1 tahun. Tanpa filter *Sampai tanggal*, AY berjalan dihitung
   s/d data terakhir dan AY yang sudah selesai dihitung setahun penuh.
 - Filter yang berlaku: Academic Year, rentang tanggal, Region.

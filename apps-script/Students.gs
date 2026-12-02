@@ -11,6 +11,9 @@
  *   - Loyal      = User ID juga terdaftar di Academic Year sebelumnya (di branch mana pun).
  *   - Baru       = selain Loyal.
  *   - Retensi    = siswa AY lalu yang terdaftar lagi di AY ini ÷ siswa AY lalu.
+ *   - Renewal Leads = siswa AY lalu SELAIN kelas "12 SMA" dan Gapyear (kolom class mengandung "gap").
+ *   - Renew         = Renewal Leads yang terdaftar lagi di AY ini (di branch mana pun).
+ *   - Renewal Rate  = Renew ÷ Renewal Leads. Dikelompokkan menurut branch siswa di AY lalu.
  *   - Periode sama tahun lalu: payment_date digeser 1 tahun (seperti perbandingan revenue).
  */
 
@@ -21,6 +24,7 @@ var STUDENT_CONFIG = {
     academicYear: 'academic_year',
     user: 'User ID',
     branch: 'branch',
+    cls: 'class',
     grade: 'grade',
     npsn: 'npsn',
     school: 'school_name'
@@ -57,6 +61,7 @@ function getStudentData(filters) {
       ay: ay,
       date: toIsoDate_(v[col.date], tz, cache),
       branch: String(v[col.branch]).trim(),
+      cls: String(v[col.cls]).trim(),
       grade: String(v[col.grade]).trim(),
       npsn: String(v[col.npsn]).trim(),
       school: String(v[col.school]).trim()
@@ -211,6 +216,35 @@ function buildStudents_(rows, regionOf, filters) {
   branches.forEach(function (b) { b.region = regionOf[b.key] || ''; });
   var regions = group(function (r) { return r.region || '(tanpa region)'; });
 
+  // Renewal: leads = siswa AY lalu non kelas 12 SMA & non Gapyear; renew = leads yang terdaftar di AY ini.
+  function isRenewalLead(r) {
+    var c = String(r.cls || '').trim().toLowerCase();
+    return !(c === '12 sma' || c.indexOf('gap') >= 0);
+  }
+  function renewalOf(targetAy, curSet) {
+    var pAy = previousAcademicYear_(targetAy);
+    var seen = {}, byBranch = {}, leads = 0, renew = 0;
+    rows.forEach(function (r) {
+      if (r.ay !== pAy || seen[r.user] || !inRegion(r)) return;
+      seen[r.user] = true;
+      if (!isRenewalLead(r)) return;
+      var k = r.branch || '(tanpa branch)';
+      var b = byBranch[k] || (byBranch[k] = { key: k, region: r.region, leads: 0, renew: 0 });
+      b.leads++; leads++;
+      if (Object.prototype.hasOwnProperty.call(curSet, r.user)) { b.renew++; renew++; }
+    });
+    var list = Object.keys(byBranch).map(function (k) {
+      var b = byBranch[k];
+      b.rate = b.leads ? b.renew / b.leads : null;
+      return b;
+    }).sort(function (a, b) { return (b.rate || 0) - (a.rate || 0) || b.leads - a.leads || a.key.localeCompare(b.key); });
+    return { leads: leads, renew: renew, rate: leads ? renew / leads : null, branches: list, hasPrev: !!fullSet[pAy] };
+  }
+  // AY terpilih: renew dihitung dari pendaftaran AY ini dalam periode filter (semua region).
+  var curAll = {};
+  rows.forEach(function (r) { if (r.ay === ay && inRange_(r.date, from, cutoff)) curAll[r.user] = true; });
+  var renewal = renewalOf(ay, curAll);
+
   // Riwayat semua AY (setahun penuh, region terfilter).
   var history = ayList.map(function (a) {
     var set = {};
@@ -223,8 +257,10 @@ function buildStudents_(rows, regionOf, filters) {
     if (pSet) rows.forEach(function (r) { if (r.ay === pAy && inRegion(r)) pRegion[r.user] = true; });
     var pCount = Object.keys(pRegion).length;
     var back = pCount ? Object.keys(pRegion).filter(function (u) { return Object.prototype.hasOwnProperty.call(set, u); }).length : 0;
+    var rn = renewalOf(a, fullSet[a] || {});
     return {
       ay: a, students: users.length,
+      renewalLeads: rn.hasPrev ? rn.leads : null, renew: rn.hasPrev ? rn.renew : null, renewalRate: rn.hasPrev ? rn.rate : null,
       loyal: loyal, newStudents: loyal === null ? null : users.length - loyal,
       loyalShare: loyal === null || !users.length ? null : loyal / users.length,
       retention: pCount ? back / pCount : null,
@@ -279,6 +315,7 @@ function buildStudents_(rows, regionOf, filters) {
     branches: branches,
     regions: regions,
     history: history,
+    renewal: renewal,
     schools: schools
   };
 }
