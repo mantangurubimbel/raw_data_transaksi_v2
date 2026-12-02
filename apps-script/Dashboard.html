@@ -1208,13 +1208,12 @@
         loadTarget();
       });
 
+      /**
+       * Isi dropdown filter global. Dropdown yang sama juga diisi oleh data siswa/agent (urutan
+       * datangnya tidak pasti), jadi opsi yang sudah ada dilewati agar tidak muncul ganda.
+       */
       function fillSelect(id, values) {
-        var sel = el(id);
-        values.forEach(function (v) {
-          var o = document.createElement('option');
-          o.value = v; o.textContent = v;
-          sel.appendChild(o);
-        });
+        addOptions(id, values);
       }
 
       function render(data) {
@@ -1835,7 +1834,9 @@
         var have = {};
         Array.prototype.forEach.call(sel.options, function (o) { have[o.value] = true; });
         (values || []).forEach(function (v) {
-          if (have[v]) return;
+          v = String(v).trim();
+          if (!v || have[v]) return;
+          have[v] = true;
           var o = document.createElement('option');
           o.value = v; o.textContent = v;
           var before = null;
