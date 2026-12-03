@@ -242,6 +242,31 @@
       .wk-table th.now { color: var(--accent-text); }
       .wk-table tfoot td { font-weight: 600; }
 
+      /* All Time Performance › Branch */
+      .kpi.ik { position: relative; padding-right: 44px; }
+      .kpi.ik > .ic { position: absolute; top: 14px; right: 14px; width: 20px; height: 20px; color: var(--accent); }
+      .at-empty { padding: 22px 20px; color: var(--text-secondary); }
+      .at-scroll { max-height: 560px; overflow: auto; }
+      .at-table thead th { position: sticky; top: 0; z-index: 1; background: var(--surface-1); text-transform: uppercase; letter-spacing: .3px; font-size: 11px; }
+      .at-table td.rev { color: var(--accent-text); font-weight: 600; }
+      .at-table td.ach-low { color: var(--critical); font-weight: 600; }
+      .at-table td.ach-ok { color: var(--accent-text); font-weight: 600; }
+      .at-table tr.future td { opacity: .55; }
+      .at-m { display: none; }
+      .at-foot { padding: 10px 2px 0; color: var(--text-secondary); font-size: 12px; }
+      @media (max-width: 760px) {
+        .at-page .fc-controls { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+        .at-page .fc-controls select { width: 100%; min-width: 0; }
+        .at-page .fc-controls select:first-child { grid-column: 1 / -1; }
+        .at-page .fc-controls .ghost-btn { grid-column: 1 / -1; justify-content: center; }
+        .kpi.ik { padding-right: 16px; }
+        .kpi.ik > .ic { width: 16px; height: 16px; top: 12px; right: 12px; }
+        .kpi.ik .value { font-size: 20px; white-space: nowrap; }
+        .at-table th, .at-table td { padding: 7px 6px; font-size: 12px; }
+        .at-m { display: inline; color: var(--text-secondary); }
+        .at-table th { font-size: 10px; letter-spacing: 0; white-space: normal; }
+      }
+
       /* Pengelompokan per regional di tabel branch */
       tr.rg-row td { background: var(--accent-soft); color: var(--accent-text); font-weight: 650; border-top: 1px solid var(--border); }
       tr.rg-row td.rg-name { white-space: nowrap; }
@@ -619,6 +644,7 @@
         <symbol id="i-chevron" viewBox="0 0 24 24"><polyline points="6 15 12 9 18 15"/></symbol>
         <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></symbol>
         <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4l-8.5 8.5"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+        <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></symbol>
         <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3.5 5h17l-6.5 7.5V19l-4 1.5v-8z"/></symbol>
         <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01"/></symbol>
         <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><polyline points="4 4 4 8.5 8.5 8.5"/></symbol>
@@ -1008,6 +1034,43 @@
               Arahkan kursor ke nama sekolah untuk melihat rincian per branch.</div>
           </div>
           <div class="npsn-tip" id="srTip" role="tooltip"></div>
+        </section>
+
+        <!-- ============ All Time Performance · Branch ============ -->
+        <section class="page st-page at-page" data-page="alltime-branch" hidden>
+          <div class="card filter-card">
+            <div class="fc-title"><svg class="ic"><use href="#i-filter"/></svg>Filter Performa Branch</div>
+            <div class="fc-controls">
+              <select id="atBranch" aria-label="Pilih branch"><option value="">Pilih branch</option></select>
+              <select id="atFrom" aria-label="Dari bulan"><option value="">Dari bulan</option></select>
+              <select id="atTo" aria-label="Sampai bulan"><option value="">Sampai bulan</option></select>
+              <button type="button" class="ghost-btn" id="atReset"><svg class="ic"><use href="#i-reset"/></svg>Reset</button>
+            </div>
+          </div>
+          <div id="atEmpty" class="card at-empty">Pilih branch untuk melihat performa mingguan.</div>
+          <div id="atBody" hidden>
+            <p class="sub dim" id="atShowing" style="margin:0 2px 10px;font-size:14px"></p>
+            <div class="info-line dim" id="atInfo"><svg class="ic"><use href="#i-calendar"/></svg><span></span></div>
+            <div class="kpis dim">
+              <div class="kpi ik"><svg class="ic"><use href="#i-target"/></svg><div class="label">Total Target</div><div class="value" id="atTarget">–</div><div class="delta" id="atTargetNote">Periode terpilih</div></div>
+              <div class="kpi ik"><svg class="ic"><use href="#i-money"/></svg><div class="label">Total Revenue</div><div class="value" id="atRevenue">–</div><div class="delta" id="atRevenueNote">Revenue dari semua transaksi</div></div>
+              <div class="kpi ik"><svg class="ic"><use href="#i-gauge"/></svg><div class="label">Capaian</div><div class="value" id="atAch">–</div><div class="delta">Total revenue ÷ total target</div></div>
+              <div class="kpi ik"><svg class="ic"><use href="#i-calendar"/></svg><div class="label">Minggu</div><div class="value" id="atWeeks">–</div><div class="delta">Periode terpilih</div></div>
+            </div>
+            <div class="card dim">
+              <div class="card-head">
+                <div><h2>Target Mingguan vs Revenue</h2><div class="card-sub">Revenue mingguan dari semua transaksi, target, dan perbandingan dengan LY.</div></div>
+                <div class="legend" id="atLegend"></div>
+              </div>
+              <div class="chart chart-box" id="atChart"><div class="skeleton" style="height:260px"></div></div>
+            </div>
+            <div class="card dim">
+              <div class="card-head">
+                <div><h2>Performa Mingguan</h2><div class="card-sub">Target, revenue aktual, dan perbandingan LY per minggu.</div></div>
+              </div>
+              <div id="atTable"></div>
+            </div>
+          </div>
         </section>
 
         <!-- ============ Halaman yang belum tersedia ============ -->
@@ -2754,6 +2817,136 @@
         srSearchTimer = setTimeout(renderSchoolRevenueTable, 150);
       });
 
+      /* ---------------- All Time Performance › Branch ---------------- */
+      var atState = { data: null, stale: true, seq: 0 };
+
+      function loadAllTimeBranch() {
+        if (!SESSION) { atState.stale = true; return; }
+        if (window.google && google.script && google.script.run && typeof google.script.run.getBranchAllTimeData !== 'function') {
+          el('atEmpty').innerHTML = '<span class="down">Fungsi server <b>getBranchAllTimeData</b> tidak ditemukan. Tambahkan file <b>AllTime.gs</b> ' +
+            'ke project Apps Script, simpan, lalu Deploy → Manage deployments → Edit → New version.</span>';
+          atState.stale = true;
+          return;
+        }
+        var seq = ++atState.seq;
+        atState.stale = false;
+        el('wrap').classList.add('st-loading');
+        spinner(1);
+        google.script.run
+          .withSuccessHandler(function (d) {
+            spinner(-1);
+            if (seq !== atState.seq) return;
+            el('wrap').classList.remove('st-loading');
+            atState.data = d;
+            if (currentRoute === 'alltime-branch') renderAllTimeBranch();
+          })
+          .withFailureHandler(function (err) {
+            checkAuthError(err);
+            spinner(-1);
+            if (seq !== atState.seq) return;
+            el('wrap').classList.remove('st-loading');
+            atState.stale = true;
+            el('atBody').hidden = true;
+            el('atEmpty').hidden = false;
+            el('atEmpty').innerHTML = '<span class="down">' + esc((err && err.message) || err) + '</span>';
+          })
+          .getBranchAllTimeData(tok({ branch: el('atBranch').value, fromMonth: el('atFrom').value, toMonth: el('atTo').value }));
+      }
+
+      function renderAllTimeBranch() {
+        var d = atState.data;
+        if (!d) return;
+        setSelectOptions('atBranch', d.options.branches, 'Pilih branch', d.branch);
+        setSelectOptions('atFrom', d.options.months, 'Dari bulan', d.fromMonth, monthLabel);
+        setSelectOptions('atTo', d.options.months, 'Sampai bulan', el('atTo').value ? d.toMonth : '', monthLabel);
+        if (!d.branch) {
+          el('atBody').hidden = true;
+          el('atEmpty').hidden = false;
+          el('atEmpty').textContent = 'Pilih branch untuk melihat performa mingguan.';
+          return;
+        }
+        el('atEmpty').hidden = true;
+        var wasHidden = el('atBody').hidden;
+        el('atBody').hidden = false;
+        if (wasHidden) replay(el('atBody'), 'fade-in');
+
+        var t = d.totals;
+        el('atShowing').innerHTML = 'Menampilkan performa <b>' + esc(d.branch) + '</b>' + (d.region ? ' (' + esc(d.region) + ')' : '') +
+          ' · ' + esc(monthLabel(d.fromMonth)) + ' – ' + esc(monthLabel(d.toMonth)) + '.';
+        el('atInfo').querySelector('span').innerHTML = 'Tanggal transaksi terakhir untuk pilihan ini: <b>' + (d.latest ? esc(fmtDate(d.latest)) : '–') + '</b>';
+        countTo(el('atTarget'), t.target, function (x) { return t.weeksWithTarget ? rpShort(x) : '–'; });
+        el('atTargetNote').textContent = t.weeksWithTarget ? 'Periode terpilih · ' + t.weeksWithTarget + ' minggu bertarget' : 'Belum ada target mingguan';
+        countTo(el('atRevenue'), t.revenue, function (x) { return rpShort(x); });
+        el('atRevenueNote').innerHTML = 'Revenue dari semua transaksi' + (t.revenueLy ? ' · ' + growthHtml(t.revenue, t.revenueLy) + ' vs LY' : '');
+        countTo(el('atAch'), t.achievement || 0, function (x) { return t.achievement === null ? '–' : fmtPct.format(x); });
+        setInt('atWeeks', d.weeks.length);
+
+        renderAllTimeChart(d);
+
+        var rows = d.weeks.slice().reverse();
+        var html = '<div class="at-scroll"><table class="at-table"><thead><tr><th>Minggu</th><th class="hide-sm">Bulan</th>' +
+          '<th class="num">Target Mingguan</th><th class="num">Revenue</th><th class="num hide-sm">Revenue LY</th><th class="num">Capaian</th></tr></thead><tbody>';
+        rows.forEach(function (w, i) {
+          var a = w.achievement;
+          html += '<tr class="' + (w.future ? 'future ' : '') + (i < 30 ? 'fade-up' : '') + '"' + (i < 30 ? ' style="animation-delay:' + i * 15 + 'ms"' : '') +
+            ' title="' + esc(shortDate(w.start) + ' – ' + fmtDate(w.end)) + '">' +
+            '<td>W' + w.week + '<span class="at-m"> ' + esc(MONTHS_ID[Number(w.month.substring(5, 7)) - 1] + ' ' + w.month.substring(2, 4)) + '</span></td>' +
+            '<td class="hide-sm">' + esc(monthLabel(w.month)) + '</td>' +
+            '<td class="num">' + (w.target === null ? '<span class="flat">–</span>' : esc(rpShort(w.target))) + '</td>' +
+            '<td class="num rev">' + esc(rpShort(w.revenue)) + '</td>' +
+            '<td class="num hide-sm">' + (w.revenueLy === null ? '<span class="flat">–</span>' : esc(rpShort(w.revenueLy))) + '</td>' +
+            '<td class="num ' + (a === null ? '' : a >= 1 ? 'ach-ok' : 'ach-low') + '">' + (a === null ? '<span class="flat">–</span>' : fmtPct.format(a)) + '</td></tr>';
+        });
+        html += '</tbody></table></div><div class="at-foot">' + d.weeks.length + ' minggu · minggu Senin–Minggu, bulan mengikuti hari Kamis. ' +
+          'Revenue LY = minggu yang sama di bulan yang sama tahun lalu.</div>';
+        el('atTable').innerHTML = html;
+      }
+
+      function renderAllTimeChart(d) {
+        var box = el('atChart');
+        var labels = d.weeks.map(function (w) { return 'W' + w.week + ' ' + monthLabel(w.month); });
+        var series = [
+          { key: 'rev', name: 'Revenue', values: d.weeks.map(function (w) { return w.future ? null : w.revenue; }), varName: '--series-1' },
+          { key: 'ly', name: 'Revenue LY', values: d.weeks.map(function (w) { return w.revenueLy; }), varName: '--series-2' },
+          { key: 'tgt', name: 'Target Mingguan', values: d.weeks.map(function (w) { return w.target; }), varName: '--text-secondary', dashed: true }
+        ];
+        el('atLegend').innerHTML = series.map(function (s) { return '<span class="key">' + lineSwatch(s.varName, s.dashed) + esc(s.name) + '</span>'; }).join('');
+        if (!d.weeks.length) { noChart(box, 'Tidak ada data untuk periode ini.', 'atb'); return; }
+        if (!hasChartJs) { noChart(box, 'Grafik tidak dapat dimuat (library Chart.js gagal diunduh).', 'atb'); return; }
+        var datasets = series.map(function (s, si) {
+          var color = function () { return cssVar(s.varName); };
+          return {
+            key: s.key, label: s.name, data: s.values,
+            borderColor: color, pointBackgroundColor: color, pointHoverBackgroundColor: color,
+            backgroundColor: si === 0 ? areaGradient(s.varName) : 'transparent',
+            fill: si === 0 ? 'origin' : false,
+            borderDash: s.dashed ? [6, 5] : [],
+            borderWidth: s.dashed ? 1.75 : 2.5,
+            pointHoverRadius: s.dashed ? 0 : 5,
+            spanGaps: false,
+            order: s.dashed ? 0 : si + 1
+          };
+        });
+        upsertChart('atb', box, labels, datasets, function (chart, i) {
+          var w = d.weeks[i];
+          var html = '<div class="t-title">W' + w.week + ' · ' + esc(monthLabel(w.month)) + ' · AY ' + esc(w.ay) +
+            '<div style="font-weight:400;color:var(--text-secondary);font-size:11px">' + esc(shortDate(w.start) + ' – ' + fmtDate(w.end)) + '</div></div>';
+          html += tipRow('Target Mingguan', lineSwatch('--text-secondary', true), w.target === null ? '–' : esc(fmtRp.format(w.target)));
+          html += tipRow('Revenue', lineSwatch('--series-1'), esc(fmtRp.format(w.revenue)));
+          html += tipRow('Revenue LY', lineSwatch('--series-2'), w.revenueLy === null ? '–' : esc(fmtRp.format(w.revenueLy)));
+          html += tipRow('Capaian', '', achievementHtml(w.achievement));
+          return html;
+        });
+      }
+
+      el('atBranch').addEventListener('change', function () { loadAllTimeBranch(); });
+      el('atFrom').addEventListener('change', function () { loadAllTimeBranch(); });
+      el('atTo').addEventListener('change', function () { loadAllTimeBranch(); });
+      el('atReset').addEventListener('click', function () {
+        el('atFrom').value = ''; el('atTo').value = '';
+        loadAllTimeBranch();
+      });
+
       /* ---------------- Revenue Overview › Agent Productivity ---------------- */
       var agentState = { data: null, stale: true, seq: 0 };
       var agSort = { key: 'retailRevenue', dir: -1 };
@@ -2950,7 +3143,7 @@
         SESSION = null;
         try { localStorage.removeItem(TOKEN_KEY); } catch (e) { /* abaikan */ }
         // Bersihkan data & pilihan filter milik pengguna sebelumnya.
-        ['academicYear', 'region', 'productType', 'agBranch', 'agMonth', 'scBranch', 'scLevel', 'srBranch'].forEach(function (id) {
+        ['academicYear', 'region', 'productType', 'agBranch', 'agMonth', 'scBranch', 'scLevel', 'srBranch', 'atBranch', 'atFrom', 'atTo'].forEach(function (id) {
           var sel = el(id);
           while (sel.options.length > 1) sel.remove(1);
           sel.value = '';
@@ -2961,6 +3154,7 @@
         agentState.data = null; agentState.stale = true;
         productState.data = null; productState.stale = true;
         srState.data = null; srState.stale = true;
+        atState.data = null; atState.stale = true;
         el('srSearch').value = '';
         targetState.month = ''; targetState.week = '';
       }
@@ -3083,8 +3277,7 @@
         'loyal-students': { title: 'Loyal Students', group: 'students', page: 'loyal-students', data: 'students', filters: ['academicYear', 'from', 'to', 'region'] },
         'school-revenue': { title: 'School Partner · By Revenue', group: 'school', page: 'school-revenue', data: 'schoolRevenue', filters: ['academicYear', 'from', 'to', 'region'] },
         'school-bac': { title: 'School Partner · By BAC Students', group: 'school', page: 'school-bac', data: 'students', filters: ['academicYear', 'from', 'to', 'region'] },
-        'alltime-branch': { title: 'All Time Performance · Branch', group: 'alltime',
-          desc: 'Revenue setiap branch di semua Academic Year.' },
+        'alltime-branch': { title: 'All Time Performance · Branch', group: 'alltime', page: 'alltime-branch', data: 'alltimeBranch' },
         'alltime-agent': { title: 'All Time Performance · Agent', group: 'alltime',
           desc: 'Revenue setiap agent di semua Academic Year.' },
         'settings': { title: 'Settings', desc: 'Menu pengaturan belum tersedia.' }
@@ -3120,6 +3313,7 @@
         el('pageSub').innerHTML = r.data === 'students' ? 'Sumber: sheet <b>Raw User</b> (siswa BAC)'
           : r.data === 'agents' || r.data === 'products' ? 'Sumber: sheet <b>[Use] Raw Txn</b> · retail = selain Bulk Buying'
           : r.data === 'schoolRevenue' ? 'Sumber: sheet <b>[Use] Raw Txn</b> (kolom School Name) · Retail + Bulk Buying'
+          : r.data === 'alltimeBranch' ? 'Performa target mingguan dan revenue sepanjang periode yang dipilih.'
           : r.page ? 'Sumber: sheet <b>[Use] Raw Txn</b>' : 'Segera hadir';
         // Data dimuat saat dibutuhkan halaman.
         if (r.data === 'students') {
@@ -3130,6 +3324,8 @@
           if (productState.stale) loadProducts(); else renderProducts();
         } else if (r.data === 'schoolRevenue') {
           if (srState.stale) loadSchoolRevenue(); else renderSchoolRevenue();
+        } else if (r.data === 'alltimeBranch') {
+          if (atState.stale) loadAllTimeBranch(); else renderAllTimeBranch();
         } else if (r.data === 'revenue' && revenueStale) {
           revenueStale = false;
           load();

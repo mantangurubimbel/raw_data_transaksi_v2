@@ -61,7 +61,8 @@ Menambahkan menu **Import Transaksi → Upload CSV ke Raw Txn** di Google Sheet.
 | Students Overview › Loyal Students | KPI loyal/baru/% loyal/Renewal Rate, pie Loyal vs Baru, stacked bar per region, tabel **Renewal** per branch, riwayat Renewal (AY terakhir di data + 3 AY sebelumnya) |
 | School Partner › By BAC Students | KPI sekolah/siswa/porsi 10 teratas, tabel ranking sekolah (NPSN, level, students, vs LY, vs L2Y) dengan filter Branch & School level; tooltip NPSN = siswa per kelas 4 AY |
 | School Partner › By Revenue | KPI sekolah, revenue sekolah, porsi Bulk Buying, porsi 10 teratas; tabel ranking sekolah (revenue, retail, bulk, invoice, vs LY, vs L2Y) dengan filter Branch & pencarian; tooltip nama sekolah = rincian per branch |
-| All Time Performance, Settings | *Segera hadir* |
+| All Time Performance › Branch | Pilih branch + rentang bulan; KPI Total Target, Total Revenue, Capaian, jumlah Minggu; grafik mingguan Revenue vs Revenue LY vs Target Mingguan; tabel Performa Mingguan |
+| All Time Performance › Agent, Settings | *Segera hadir* |
 | Other Links | Data Bayar, Bedah chat Agent (tab baru) |
 
 
@@ -194,6 +195,14 @@ Semua tabel yang menampilkan daftar branch (Pencapaian Target per branch, tabel 
 Student Growth per branch & mingguan, Loyal Students per branch) dikelompokkan per region: baris region (berwarna,
 berisi subtotal region) lalu branch-branch di bawahnya. Region diurutkan dengan metrik utama tabel (revenue, capaian,
 jumlah siswa, Renewal Rate); urutan branch di dalam region tetap seperti sebelumnya, nomor # dihitung ulang per region.
+
+## All Time Performance › Branch
+- Pilih branch (sesuai hak akses), **Dari bulan** (default Juli AY berjalan) dan **Sampai bulan** (default bulan terakhir
+  yang punya data/target branch tersebut). File server: `apps-script/AllTime.gs`.
+- Minggu Senin–Minggu, bulan mengikuti hari Kamis (sama seperti tabel target). Revenue = semua transaksi (Retail + Bulk
+  Buying) menurut Payment Date. Target = tab **Target Mingguan**.
+- **Revenue LY** = minggu bernomor sama di bulan yang sama tahun lalu (W4 Sep 2026 vs W4 Sep 2025); `–` bila minggu itu
+  tidak ada tahun lalu (mis. W5). Capaian = Revenue ÷ Target Mingguan.
 
 ## Sumber data: revenue vs siswa
 - Semua angka **revenue** (Executive Summary, Branch/Product Performance, Agent Productivity, School Partner › By Revenue)
