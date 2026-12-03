@@ -37,8 +37,11 @@ Menambahkan menu **Import Transaksi → Upload CSV ke Raw Txn** di Google Sheet.
 # Web App: Jawa Timur Dashboard
 
 ## Navigasi (multi-page)
-- **Side menu** di kiri dengan grup yang bisa dibuka/tutup; tombol di bawah untuk menciutkan menu menjadi ikon saja
-  (status disimpan per browser). Di ponsel/tablet menu dibuka lewat tombol ☰.
+- **Side menu** di kiri otomatis ciut (ikon saja) dan melebar saat kursor diarahkan ke menu, lalu ciut lagi saat kursor
+  keluar (menu melebar di atas konten, chart tidak bergeser). Grup menu bersifat *accordion*: semua tertutup secara
+  default, sub menu hanya muncul untuk main menu yang terakhir diklik; grup halaman aktif otomatis terbuka. Saat menu
+  ciut, grup yang terbuka tetap terbuka (ikon sub menunya tetap tampil di posisi yang sama). Di ponsel/layar sempit
+  menu dibuka lewat tombol ☰.
 - Pindah halaman **tanpa memuat ulang**; tiap halaman punya alamat sendiri (mis. `…/exec#branch-performance`)
   sehingga bisa di-bookmark dan tombol Back browser berfungsi.
 - Konten memakai **seluruh lebar layar**.
