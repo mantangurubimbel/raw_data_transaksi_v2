@@ -2583,6 +2583,14 @@
 
       function loadSchoolRevenue() {
         if (!SESSION) { srState.stale = true; return; }
+        if (window.google && google.script && google.script.run && typeof google.script.run.getSchoolRevenueData !== 'function') {
+          // File Schools.gs belum ada di project Apps Script (atau deployment belum versi terbaru).
+          el('srBanner').innerHTML = '<span class="down">Fungsi server <b>getSchoolRevenueData</b> tidak ditemukan. Tambahkan file ' +
+            '<b>Schools.gs</b> ke project Apps Script, simpan, lalu Deploy → Manage deployments → Edit → New version.</span>';
+          el('srTable').innerHTML = '';
+          srState.stale = true;
+          return;
+        }
         var seq = ++srState.seq;
         srState.stale = false;
         el('wrap').classList.add('st-loading');
@@ -2622,9 +2630,15 @@
         var lySchools = d.schools.filter(function (s) { return s.ly > 0; }).length;
 
         var periodTxt = 'AY ' + d.academicYear + ' ' + (p.from ? fmtDate(p.from) + ' – ' : 's/d ') + fmtDate(p.to);
+        var cv = d.coverage || { rows: 0, withSchool: 0, revenue: 0, schoolRevenue: 0 };
+        var coverageTxt = !cv.rows ? ''
+          : !cv.withSchool ? ' <span class="down">Kolom <b>School Name</b> di [Use] Raw Txn kosong untuk semua ' + fmtInt.format(cv.rows) +
+              ' transaksi periode ini. Pastikan CSV berisi kolom School Name, sudah diupload ulang, dan [Use] Raw Txn ikut menarik kolom tersebut.</span>'
+          : ' ' + fmtInt.format(cv.withSchool) + ' dari ' + fmtInt.format(cv.rows) + ' transaksi punya School Name (' +
+              fmtPct.format(cv.revenue ? cv.schoolRevenue / cv.revenue : 0) + ' revenue).';
         el('srBanner').innerHTML = (!el('academicYear').value ? 'Menampilkan <b>AY ' + esc(d.academicYear) + '</b> (pilih Academic Year untuk mengganti). ' : '') +
           'Periode <b>' + esc(periodTxt) + '</b>' + (d.hasPrev ? ', dibandingkan periode sama ' + esc(d.prevAcademicYear) + '.' : '. Data ' + esc(d.prevAcademicYear) + ' tidak tersedia.') +
-          (d.branch ? ' Branch: <b>' + esc(d.branch) + '</b>.' : '');
+          (d.branch ? ' Branch: <b>' + esc(d.branch) + '</b>.' : '') + coverageTxt;
 
         setInt('srSchools', list.length);
         el('srSchoolsNote').innerHTML = d.hasPrev ? ratioHtml(list.length, lySchools) + ' vs ' + esc(d.prevAcademicYear) + ' (' + fmtInt.format(lySchools) + ')' : '';

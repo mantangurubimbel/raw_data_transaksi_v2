@@ -51,12 +51,16 @@ function buildSchoolRevenue_(values, col, filters, timeZone) {
   var branchOpts = {};
   var sch = {};
   var latest = '';
+  // Cakupan data periode berjalan: untuk pesan bila kolom School Name masih kosong.
+  var coverage = { rows: 0, withSchool: 0, revenue: 0, schoolRevenue: 0 };
   norm.rows.forEach(function (x) {
     if (!inRegion(x)) return;
     if (x.ay === ay || x.ay === prevAy || x.ay === prevPrevAy) branchOpts[x.branch] = true;
     if (br && x.branch !== br) return;
-    if (!x.school) return; // tanpa School Name: tidak dihitung
     var isCur = x.ay === ay && inRange_(x.date, from, cutoff);
+    if (isCur) { coverage.rows++; coverage.revenue += x.revenue; }
+    if (!x.school) return; // tanpa School Name: tidak dihitung
+    if (isCur) { coverage.withSchool++; coverage.schoolRevenue += x.revenue; }
     var isLy = x.ay === prevAy, isL2y = x.ay === prevPrevAy;
     if (!isCur && !isLy && !isL2y) return;
     var k = schoolKey_(x.school);
@@ -110,6 +114,7 @@ function buildSchoolRevenue_(values, col, filters, timeZone) {
     branch: br,
     period: { from: from, to: cutoff, filteredTo: !!filters.to, latest: latest },
     schools: schools,
+    coverage: coverage,
     options: {
       academicYears: Object.keys(norm.ayOpts).sort(),
       regions: Object.keys(norm.rgOpts).sort(),
