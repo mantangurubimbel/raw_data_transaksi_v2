@@ -7,7 +7,7 @@
  *      (CONFIG.CSV_COLUMNS) ke fungsi server importRawTxn() supaya payload kecil.
  *   3. Server memvalidasi & mentransformasi semua baris, termasuk lookup ke sheet
  *      Validation. Jika ada error, proses dibatalkan dan "Raw Txn" TIDAK disentuh.
- *   4. Isi "Raw Txn" baris 2 ke bawah pada kolom 1..18 dikosongkan (kolom formula di
+ *   4. Isi "Raw Txn" baris 2 ke bawah pada kolom 1..19 dikosongkan (kolom formula di
  *      kanannya tidak disentuh), lalu data baru ditulis per batch.
  */
 
@@ -33,11 +33,12 @@ var CONFIG = {
     'Payment Option',
     'Academic Year',
     'Renewal Status',
-    'School Name',
-    'Revenue'
+    'school_npsn',
+    'Revenue',
+    'School Name'
   ],
 
-  // Urutan kolom = urutan header di baris 1 sheet "Raw Txn" (kolom A..R).
+  // Urutan kolom = urutan header di baris 1 sheet "Raw Txn" (kolom A..S).
   TARGET_COLUMNS: [
     'Payment Date',
     'Month',
@@ -54,9 +55,10 @@ var CONFIG = {
     'Payment Option',
     'Academic Year',
     'Renewal Status',
-    'School Name',
+    'school_npsn',
     'Revenue',
-    'Grade'
+    'Grade',
+    'School Name'
   ],
 
   // Lookup ke sheet Validation (header di baris 1, pencocokan case-insensitive).
@@ -310,7 +312,7 @@ function normalizeHeader_(h) {
   return String(h).replace(/^﻿/, '').trim().toLowerCase();
 }
 
-/** Pastikan header baris 1 Raw Txn (kolom 1..18) sama dengan CONFIG.TARGET_COLUMNS. */
+/** Pastikan header baris 1 Raw Txn (kolom 1..19) sama dengan CONFIG.TARGET_COLUMNS. */
 function assertTargetHeader_(sheet) {
   var cols = CONFIG.TARGET_COLUMNS;
   var n = cols.length;
@@ -364,7 +366,7 @@ function buildLookup_(header, keyValues, resultValues, spec) {
   return lookup;
 }
 
-/** Kosongkan kolom 1..18 dari baris 2 ke bawah, lalu tulis data baru per batch. */
+/** Kosongkan kolom 1..19 dari baris 2 ke bawah, lalu tulis data baru per batch. */
 function writeToTarget_(sheet, data) {
   var cols = CONFIG.TARGET_COLUMNS;
   var n = cols.length;

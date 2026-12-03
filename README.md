@@ -10,8 +10,10 @@ Menambahkan menu **Import Transaksi → Upload CSV ke Raw Txn** di Google Sheet.
 5. Saat pertama kali dipakai, setujui izin (authorize) script.
 
 ## Yang dilakukan script
-- Mengambil 17 kolom dari CSV berdasarkan **nama header** (case-insensitive), kolom lain (termasuk `Region`) diabaikan.
-- Menulis 18 kolom ke `Raw Txn` (A–R): 17 kolom di atas + `Grade` di kolom paling kanan.
+- Mengambil 18 kolom dari CSV berdasarkan **nama header** (case-insensitive), kolom lain (termasuk `Region`) diabaikan.
+- Menulis 19 kolom ke `Raw Txn` (A–S), urutan: Payment Date, Month, Invoice, User ID, User Email, Class Name,
+  Package Category, New Product Type, Agent Name, Product Cluster, Cluster, Payment Category, Payment Option,
+  Academic Year, Renewal Status, school_npsn, Revenue, **Grade** (lookup), **School Name** (kolom paling kanan).
 - `Payment Date` → tanggal asli, format `yyyy-mm-dd`.
 - `Month` → nama bulan 3 huruf dari kolom Month CSV (`1 Sept 2025` → `Sep`).
 - `Payment Option` → `FULL_PAYMENT`, selain itu `INSTALLMENT`.
@@ -23,15 +25,16 @@ Menambahkan menu **Import Transaksi → Upload CSV ke Raw Txn** di Google Sheet.
 - Semua sel berisi `null` dikosongkan (khusus `Revenue` diisi 0).
 - `Renewal Status` → boolean TRUE/FALSE (bukan teks; kolom diformat Automatic). `null` → sel kosong.
 - `Revenue` → angka, `null` → 0.
-- `School Name` diambil apa adanya (teks), `null` → sel kosong. Kolom teks lain juga ditulis sebagai teks.
-  **Ganti header kolom P di tab Raw Txn dari `school_npsn` menjadi `School Name`** (dan pastikan kolom `School Name`
-  ikut ada di tab `[Use] Raw Txn`).
+- `school_npsn`, `School Name` dan kolom teks lain ditulis sebagai teks (angka 0 di depan NPSN tidak hilang);
+  `null` → sel kosong. CSV wajib punya kolom `school_npsn` dan `School Name`.
+- Header kolom S1 tab `Raw Txn` harus `School Name`; tab `[Use] Raw Txn` juga perlu kolom berheader `School Name`
+  (dipakai School Partner › By Revenue).
 - Urutan baris mengikuti CSV (tidak diurutkan ulang).
 
 ## Keamanan data
-- Header baris 1 `Raw Txn` (kolom A–R) dicek harus sama dengan 18 kolom target (lihat `CONFIG.TARGET_COLUMNS`).
+- Header baris 1 `Raw Txn` (kolom A–S) dicek harus sama dengan 19 kolom target (lihat `CONFIG.TARGET_COLUMNS`).
 - Semua validasi dilakukan **sebelum** `Raw Txn` dibersihkan; jika ada error, sheet tidak diubah.
-- Yang dibersihkan hanya kolom A–R baris 2 ke bawah. Kolom formula di sebelah kanan tidak disentuh.
+- Yang dibersihkan hanya kolom A–S baris 2 ke bawah. Kolom formula di sebelah kanan tidak disentuh.
 - Konfigurasi (nama sheet, daftar kolom) ada di objek `CONFIG` di awal `Code.gs`.
 
 ---
