@@ -2449,6 +2449,16 @@
       /* Tooltip NPSN: rincian siswa per kelas di AY terpilih + 3 AY sebelumnya. */
       function npsnTipHtml(s) {
         var base = SC_CLASS_COLS[s.level] ? SC_CLASS_COLS[s.level].slice() : [];
+        // Jaga-jaga: 12 SMA & Gapyear selalu satu kolom "12 SMA + Gapyear".
+        s.history.forEach(function (h) {
+          Object.keys(h.classes).forEach(function (c) {
+            var k = c.replace(/\s+/g, ' ').trim().toLowerCase();
+            if (c !== '12 SMA + Gapyear' && (k === '12 sma' || k.indexOf('gap') >= 0)) {
+              h.classes['12 SMA + Gapyear'] = (h.classes['12 SMA + Gapyear'] || 0) + h.classes[c];
+              delete h.classes[c];
+            }
+          });
+        });
         var present = {};
         s.history.forEach(function (h) { Object.keys(h.classes).forEach(function (c) { present[c] = true; }); });
         if (s.level === 'SD') base = base.filter(function (c) { return present[c]; });
