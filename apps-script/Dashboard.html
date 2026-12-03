@@ -242,6 +242,14 @@
       .wk-table th.now { color: var(--accent-text); }
       .wk-table tfoot td { font-weight: 600; }
 
+      /* Pengelompokan per regional di tabel branch */
+      tr.rg-row td { background: var(--accent-soft); color: var(--accent-text); font-weight: 650; border-top: 1px solid var(--border); }
+      tr.rg-row td.rg-name { white-space: nowrap; }
+      tr.rg-row:hover td { background: var(--accent-soft) !important; }
+      tbody tr.br-row td.branch, tbody tr.br-row td.br-name { padding-left: 22px; }
+      .wk-table tr.rg-row td:first-child, .pv-table tr.rg-row td:first-child { background: var(--accent-soft); white-space: normal; }
+      .wk-table tr.br-row td:first-child, .pv-table tr.br-row td:first-child { padding-left: 22px; }
+
       /* Product Performance: pivot branch x produk */
       .pv-table { border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
       .pv-table th, .pv-table td { text-align: right; white-space: nowrap; padding: 7px 10px; border-bottom: 1px solid var(--grid); }
@@ -1201,6 +1209,35 @@
         return g >= 0 ? '<span class="up">+' + esc(fmtCompact.format(g)) + '</span>'
                       : '<span class="down">−' + esc(fmtCompact.format(-g)) + '</span>';
       }
+      /**
+       * Kelompokkan baris per region (urutan baris di dalam region mengikuti urutan asal).
+       * keys: field angka yang dijumlah untuk baris region (null bila semua null).
+       * rankFn(group.sum): nilai urutan region (terbesar di atas).
+       */
+      function groupByRegion(list, keys, rankFn) {
+        var map = {}, groups = [];
+        list.forEach(function (r) {
+          var k = r.region || '(Tanpa region)';
+          if (!map[k]) { map[k] = { region: k, items: [], sum: { region: k } }; groups.push(map[k]); }
+          map[k].items.push(r);
+        });
+        groups.forEach(function (g) {
+          keys.forEach(function (key) {
+            var any = false, t = 0;
+            g.items.forEach(function (r) { if (r[key] !== null && r[key] !== undefined) { any = true; t += r[key]; } });
+            g.sum[key] = any ? t : null;
+          });
+        });
+        groups.sort(function (a, b) {
+          var x = rankFn ? rankFn(a.sum) : 0, y = rankFn ? rankFn(b.sum) : 0;
+          return (y === null ? -Infinity : y) - (x === null ? -Infinity : x) || a.region.localeCompare(b.region);
+        });
+        return groups;
+      }
+      function rgLabel(region, n) {
+        return esc(region) + ' <span class="flat" style="font-weight:400">· ' + n + ' branch</span>';
+      }
+
       function miniBar(a) {
         var w = a === null ? 0 : Math.min(a, 1) * 100;
         return '<div class="mini"><div class="track"><div class="fill' + (a !== null && a >= 1 ? ' done' : '') +
@@ -1293,17 +1330,27 @@
         }
 
         // Tabel branch
-        html += '<div class="tg-sub">Per branch, urut dari capaian tertinggi</div><div class="table-scroll"><table><thead><tr>' +
-          '<th class="rank">#</th><th>Branch</th><th class="hide-sm">Region</th><th class="num">Revenue</th>' +
+        html += '<div class="tg-sub">Per branch dikelompokkan per region, urut dari capaian tertinggi</div><div class="table-scroll"><table><thead><tr>' +
+          '<th class="rank">#</th><th>Branch</th><th class="num">Revenue</th>' +
           '<th class="num hide-sm">Target</th><th>Capaian</th><th class="num hide-sm">Gap</th></tr></thead><tbody>';
-        d.branches.forEach(function (b, i) {
-          html += '<tr class="fade-up" style="animation-delay:' + Math.min(i * 25, 600) + 'ms">' +
-            '<td class="rank">' + (i + 1) + '</td><td class="branch">' + esc(b.branch) + '</td>' +
-            '<td class="hide-sm" style="color:var(--text-secondary)">' + esc(b.region.replace(/^Regional - /, '')) + '</td>' +
-            '<td class="num">' + esc(fmtCompact.format(b.revenue)) + '</td>' +
-            '<td class="num hide-sm">' + (b.target === null ? '<span class="flat">belum ada</span>' : esc(fmtCompact.format(b.target))) + '</td>' +
-            '<td class="cap">' + miniBar(b.achievement) + '</td>' +
-            '<td class="num hide-sm">' + gapHtml(b.revenue, b.target) + '</td></tr>';
+        var tgAch = function (s) { return s.target ? s.revenue / s.target : null; };
+        var tgRow = 0;
+        groupByRegion(d.branches, ['revenue', 'target'], tgAch).forEach(function (g) {
+          var s = g.sum;
+          html += '<tr class="rg-row fade-up" style="animation-delay:' + Math.min(tgRow++ * 25, 600) + 'ms"><td class="rank"></td>' +
+            '<td class="rg-name">' + rgLabel(g.region, g.items.length) + '</td>' +
+            '<td class="num">' + esc(fmtCompact.format(s.revenue)) + '</td>' +
+            '<td class="num hide-sm">' + (s.target ? esc(fmtCompact.format(s.target)) : '–') + '</td>' +
+            '<td class="cap">' + miniBar(tgAch(s)) + '</td>' +
+            '<td class="num hide-sm">' + gapHtml(s.revenue, s.target || null) + '</td></tr>';
+          g.items.forEach(function (b, i) {
+            html += '<tr class="br-row fade-up" style="animation-delay:' + Math.min(tgRow++ * 25, 600) + 'ms">' +
+              '<td class="rank">' + (i + 1) + '</td><td class="branch">' + esc(b.branch) + '</td>' +
+              '<td class="num">' + esc(fmtCompact.format(b.revenue)) + '</td>' +
+              '<td class="num hide-sm">' + (b.target === null ? '<span class="flat">belum ada</span>' : esc(fmtCompact.format(b.target))) + '</td>' +
+              '<td class="cap">' + miniBar(b.achievement) + '</td>' +
+              '<td class="num hide-sm">' + gapHtml(b.revenue, b.target) + '</td></tr>';
+          });
         });
         html += '</tbody></table></div>';
 
@@ -1446,13 +1493,25 @@
           (on ? '<th class="num hide-sm">' + esc(cmp.prevAcademicYear) + '</th><th class="num">Growth</th>' : '') +
           '<th class="num' + (on ? ' hide-sm' : '') + '">Transaksi</th><th class="num hide-sm">Porsi</th>' +
           '</tr></thead><tbody>';
-        rows.forEach(function (r, i) {
+        var bpRow = 0;
+        groupByRegion(rows, ['revenue', 'prevRevenue', 'txn'], function (s) { return s.revenue; }).forEach(function (g) {
+          var s = g.sum;
+          html += '<tr class="rg-row fade-up" style="animation-delay:' + Math.min(bpRow++ * 25, 600) + 'ms"><td class="rank"></td>' +
+            '<td class="rg-name">' + rgLabel(g.region, g.items.length) + '</td>' +
+            '<td>' + esc(fmtCompact.format(s.revenue)) + '</td>' +
+            (on ? '<td class="num hide-sm">' + esc(fmtCompact.format(s.prevRevenue)) + '</td>' +
+                  '<td class="num">' + growthHtml(s.revenue, s.prevRevenue) + '</td>' : '') +
+            '<td class="num' + (on ? ' hide-sm' : '') + '">' + fmtInt.format(s.txn) + '</td>' +
+            '<td class="num hide-sm">' + fmtPct.format(s.revenue / total) + '</td></tr>';
+          g.items.forEach(function (r, i) { bpBranchRow(r, i, bpRow++); });
+        });
+        function bpBranchRow(r, i, n) {
           var w = r.revenue / max * 100;
           var pw = on ? r.prevRevenue / max * 100 : 0;
           var tip = r.branch + ': ' + fmtRp.format(r.revenue) +
             (on ? '\n' + cmp.prevAcademicYear + ': ' + fmtRp.format(r.prevRevenue) : '');
-          var delay = Math.min(i * 25, 600);
-          html += '<tr class="fade-up" style="animation-delay:' + delay + 'ms" title="' + esc(tip) + '">' +
+          var delay = Math.min(n * 25, 600);
+          html += '<tr class="br-row fade-up" style="animation-delay:' + delay + 'ms" title="' + esc(tip) + '">' +
             '<td class="rank">' + (i + 1) + '</td>' +
             '<td class="branch">' + esc(r.branch) + '</td>' +
             '<td class="barcell"><div class="bar">' +
@@ -1466,7 +1525,7 @@
             '<td class="num' + (on ? ' hide-sm' : '') + '">' + fmtInt.format(r.txn) + '</td>' +
             '<td class="num hide-sm">' + fmtPct.format(r.revenue / total) + '</td>' +
             '</tr>';
-        });
+        }
         var t = data.totals;
         html += '</tbody><tfoot><tr><td class="rank"></td><td>Total</td>' +
           '<td>' + esc(fmtRp.format(t.revenue)) + '</td>' +
@@ -2102,8 +2161,8 @@
           '<th class="num hide-sm" title="' + esc(ly) + ', setahun penuh">Students LY (EOAY)</th>' +
           '<th class="num grp hide-sm" title="' + esc(l2y) + ', periode sama">Students L2Y (SP)</th>' +
           '<th class="num hide-sm" title="' + esc(l2y) + ', setahun penuh">Students L2Y (EOAY)</th></tr></thead><tbody>';
-        list.forEach(function (r, i) {
-          html += '<tr class="fade-up" style="animation-delay:' + Math.min(i * 25, 500) + 'ms"><td class="branch">' + esc(r.key) + '</td>' +
+        function row(r, cls, n, name) {
+          return '<tr class="' + cls + ' fade-up" style="animation-delay:' + Math.min(n * 25, 500) + 'ms">' + name +
             '<td class="num grp count">' + fmtInt.format(r.students) + '</td>' +
             '<td class="num">' + vs(r.students, r.prevStudents) + '</td>' +
             '<td class="num hide-sm">' + vs(r.students, r.l2yStudents) + '</td>' +
@@ -2111,6 +2170,11 @@
             '<td class="num hide-sm">' + num(r.lyFull) + '</td>' +
             '<td class="num grp hide-sm">' + num(r.l2yStudents) + '</td>' +
             '<td class="num hide-sm">' + num(r.l2yFull) + '</td></tr>';
+        }
+        var n = 0;
+        groupByRegion(list, ['students', 'prevStudents', 'lyFull', 'l2yStudents', 'l2yFull'], function (s) { return s.students; }).forEach(function (g) {
+          html += row(g.sum, 'rg-row', n++, '<td class="rg-name">' + rgLabel(g.region, g.items.length) + '</td>');
+          g.items.forEach(function (r) { html += row(r, 'br-row', n++, '<td class="branch">' + esc(r.key) + '</td>'); });
         });
         html += '</tbody><tfoot><tr><td>Total</td><td class="num grp count">' + fmtInt.format(tot.students) + '</td>' +
           '<td class="num">' + (d.hasPrev ? vs(tot.students, tot.prevStudents) : '–') + '</td>' +
@@ -2138,12 +2202,22 @@
             return '<th class="' + (i === last ? 'now' : '') + '"' + (i === last ? ' title="Minggu berjalan"' : '') + '>' +
               esc(dm(w.start)) + '<br>-<br>' + esc(dm(w.end)) + '</th>';
           }).join('') + '</tr></thead><tbody>';
-        wk.branches.forEach(function (b, r) {
-          html += '<tr class="fade-up" style="animation-delay:' + Math.min(r * 20, 400) + 'ms"><td>' + esc(b.key) + '</td>' +
-            b.counts.map(function (c, i) {
-              totals[i] += c;
-              return '<td class="' + (c ? '' : 'zero') + (i === last ? ' now' : '') + '">' + fmtInt.format(c) + '</td>';
-            }).join('') + '</tr>';
+        var wn = 0;
+        groupByRegion(wk.branches.map(function (b) {
+          var o = { key: b.key, region: b.region, total: 0 };
+          b.counts.forEach(function (c, i) { o['w' + i] = c; o.total += c; });
+          return o;
+        }), wk.weeks.map(function (w, i) { return 'w' + i; }).concat('total'), function (s) { return s.total; }).forEach(function (g) {
+          html += '<tr class="rg-row fade-up" style="animation-delay:' + Math.min(wn++ * 20, 400) + 'ms"><td title="' + esc(g.region) + '">' + rgLabel(g.region, g.items.length) + '</td>' +
+            wk.weeks.map(function (w, i) { return '<td class="' + (i === last ? 'now' : '') + '">' + fmtInt.format(g.sum['w' + i]) + '</td>'; }).join('') + '</tr>';
+          g.items.forEach(function (b) {
+            html += '<tr class="br-row fade-up" style="animation-delay:' + Math.min(wn++ * 20, 400) + 'ms"><td>' + esc(b.key) + '</td>' +
+              wk.weeks.map(function (w, i) {
+                var c = b['w' + i];
+                totals[i] += c;
+                return '<td class="' + (c ? '' : 'zero') + (i === last ? ' now' : '') + '">' + fmtInt.format(c) + '</td>';
+              }).join('') + '</tr>';
+          });
         });
         html += '</tbody><tfoot><tr><td>Total</td>' + totals.map(function (t, i) {
           return '<td class="' + (t ? '' : 'zero') + (i === last ? ' now' : '') + '">' + fmtInt.format(t) + '</td>';
@@ -2269,15 +2343,21 @@
         if (!rn.hasPrev) {
           html = '<div class="status">Data ' + esc(d.prevAcademicYear) + ' tidak tersedia, Renewal Rate tidak bisa dihitung.</div>';
         } else {
-          html = '<div class="table-scroll"><table><thead><tr><th class="rank">#</th><th>Branch</th><th class="hide-sm">Region</th>' +
+          html = '<div class="table-scroll"><table><thead><tr><th class="rank">#</th><th>Branch</th>' +
             '<th class="num wrap-sm">Renewal Leads</th><th class="num">Renew</th><th class="cap wrap-sm">Renewal Rate</th></tr></thead><tbody>';
-          rn.branches.forEach(function (r, i) {
-            html += '<tr class="fade-up" style="animation-delay:' + Math.min(i * 25, 500) + 'ms"><td class="rank">' + (i + 1) + '</td><td class="branch">' + esc(r.key) + '</td>' +
-              '<td class="hide-sm" style="color:var(--text-secondary)">' + esc((r.region || '').replace(/^Regional - /, '')) + '</td>' +
-              '<td class="num">' + fmtInt.format(r.leads) + '</td><td class="num">' + fmtInt.format(r.renew) + '</td>' +
-              '<td class="cap">' + shareBar(r.rate, LOYAL_VAR) + '</td></tr>';
+          var rnRate = function (s) { return s.leads ? s.renew / s.leads : null; };
+          var ln = 0;
+          groupByRegion(rn.branches, ['leads', 'renew'], rnRate).forEach(function (g) {
+            html += '<tr class="rg-row fade-up" style="animation-delay:' + Math.min(ln++ * 25, 500) + 'ms"><td class="rank"></td><td class="rg-name">' + rgLabel(g.region, g.items.length) + '</td>' +
+              '<td class="num">' + fmtInt.format(g.sum.leads) + '</td><td class="num">' + fmtInt.format(g.sum.renew) + '</td>' +
+              '<td class="cap">' + shareBar(rnRate(g.sum), LOYAL_VAR) + '</td></tr>';
+            g.items.forEach(function (r, i) {
+              html += '<tr class="br-row fade-up" style="animation-delay:' + Math.min(ln++ * 25, 500) + 'ms"><td class="rank">' + (i + 1) + '</td><td class="branch">' + esc(r.key) + '</td>' +
+                '<td class="num">' + fmtInt.format(r.leads) + '</td><td class="num">' + fmtInt.format(r.renew) + '</td>' +
+                '<td class="cap">' + shareBar(r.rate, LOYAL_VAR) + '</td></tr>';
+            });
           });
-          html += '</tbody><tfoot><tr><td class="rank"></td><td>Total</td><td class="hide-sm"></td>' +
+          html += '</tbody><tfoot><tr><td class="rank"></td><td>Total</td>' +
             '<td class="num">' + fmtInt.format(rn.leads) + '</td><td class="num">' + fmtInt.format(rn.renew) + '</td>' +
             '<td class="cap">' + pctOrDash(rn.rate) + '</td></tr></tfoot></table></div>' +
             '<div class="note">Renewal Leads = siswa ' + esc(d.prevAcademicYear) + ' selain kelas 12 SMA dan Gapyear, dikelompokkan menurut branch-nya di ' +
@@ -2473,16 +2553,25 @@
           d.products.map(function (pr) {
             return '<th' + (pr.unmapped ? ' class="pv-extra" title="Belum termasuk daftar kolom produk"' : ' title="' + esc(pr.key) + '"') + '>' + esc(pr.key) + '</th>';
           }).join('') + '</tr></thead><tbody>';
-        d.branches.forEach(function (b, i) {
-          html += '<tr class="fade-up" style="animation-delay:' + Math.min(i * 20, 400) + 'ms"><td>' + esc(b.branch) + '</td>' +
-            '<td class="pv-total" title="' + esc(fmtRp.format(b.total)) + '">' + esc(fmtCompact1.format(b.total)) + '</td>' +
-            d.products.map(function (pr) { return cell(b.values[pr.key] || 0); }).join('') + '</tr>';
+        var pn = 0;
+        groupByRegion(d.branches.map(function (b) {
+          var o = { branch: b.branch, region: b.region, total: b.total };
+          d.products.forEach(function (pr) { o['p:' + pr.key] = b.values[pr.key] || 0; });
+          return o;
+        }), d.products.map(function (pr) { return 'p:' + pr.key; }).concat('total'), function (s) { return s.total; }).forEach(function (g) {
+          [{ r: g.sum, cls: 'rg-row', name: rgLabel(g.region, g.items.length), title: g.region }].concat(g.items.map(function (b) {
+            return { r: b, cls: 'br-row', name: esc(b.branch), title: b.branch };
+          })).forEach(function (x) {
+            html += '<tr class="' + x.cls + ' fade-up" style="animation-delay:' + Math.min(pn++ * 20, 400) + 'ms"><td title="' + esc(x.title) + '">' + x.name + '</td>' +
+              '<td class="pv-total" title="' + esc(fmtRp.format(x.r.total)) + '">' + esc(fmtCompact1.format(x.r.total)) + '</td>' +
+              d.products.map(function (pr) { return cell(x.r['p:' + pr.key] || 0); }).join('') + '</tr>';
+          });
         });
         html += '</tbody><tfoot><tr><td>Total</td><td class="pv-total" title="' + esc(fmtRp.format(d.total)) + '">' + esc(fmtCompact1.format(d.total)) + '</td>' +
           d.products.map(function (pr) { return '<td title="' + esc(fmtRp.format(pr.total)) + '">' + esc(fmtCompact1.format(pr.total)) + '</td>'; }).join('') +
           '</tr></tfoot></table></div>' +
           '<div class="note">Retail revenue = Payment Category selain BULK_BUYING. Angka dalam rupiah (jt = juta, M = miliar); arahkan kursor ke sel untuk nilai lengkap. ' +
-          'Others = Others + Roboguru + Kalananti. Baris branch diurutkan dari Total Retail terbesar.' +
+          'Others = Others + Roboguru + Kalananti. Branch dikelompokkan per region; region & branch diurutkan dari Total Retail terbesar.' +
           (d.products.some(function (pr) { return pr.unmapped; }) ? ' Kolom bergaris miring di kanan = New Product Type yang belum masuk daftar kolom produk.' : '') + '</div>';
         el('ppTable').innerHTML = html;
       }

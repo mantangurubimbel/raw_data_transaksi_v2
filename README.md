@@ -184,6 +184,12 @@ File: `apps-script/Agents.gs`. Sumber `[Use] Raw Txn` (butuh kolom `Agent Name`)
 - Branch agent = branch dengan retail revenue terbesar (`+n` bila agent bertransaksi di beberapa branch).
 - Filter: Academic Year & Region (bar atas), Branch & Bulan (Agent Filters).
 
+## Pengelompokan per regional
+Semua tabel yang menampilkan daftar branch (Pencapaian Target per branch, tabel Branch Performance, Product Performance,
+Student Growth per branch & mingguan, Loyal Students per branch) dikelompokkan per region: baris region (berwarna,
+berisi subtotal region) lalu branch-branch di bawahnya. Region diurutkan dengan metrik utama tabel (revenue, capaian,
+jumlah siswa, Renewal Rate); urutan branch di dalam region tetap seperti sebelumnya, nomor # dihitung ulang per region.
+
 ## Sumber data: revenue vs siswa
 - Semua angka **revenue** (Executive Summary, Branch/Product Performance, Agent Productivity, School Partner › By Revenue)
   dari tab **[Use] Raw Txn**.

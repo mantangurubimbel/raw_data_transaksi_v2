@@ -239,7 +239,10 @@ function buildDashboard_(values, col, filters, timeZone, targets) {
     }
   }
 
-  var branches = Object.keys(byBranch).map(function (k) { return byBranch[k]; });
+  var branches = Object.keys(byBranch).map(function (k) {
+    byBranch[k].region = norm.regionOf[k] || '';
+    return byBranch[k];
+  });
   branches.sort(function (a, b) {
     return b.revenue - a.revenue || b.prevRevenue - a.prevRevenue || a.branch.localeCompare(b.branch);
   });
