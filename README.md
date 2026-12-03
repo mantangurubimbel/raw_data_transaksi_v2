@@ -160,7 +160,9 @@ Region diambil dari pasangan Cluster → Region di `[Use] Raw Txn` (nama `branch
 - **Siswa** = User ID unik per Academic Year (kolom `academic_year`; pendaftaran bisa dimulai sebelum Juli).
 - **Loyal** = User ID juga terdaftar di Academic Year sebelumnya (di branch mana pun). **Baru** = selain itu.
 - **Retensi** = siswa AY lalu yang terdaftar lagi di AY ini ÷ siswa AY lalu.
-- **Renewal Leads** = siswa AY lalu selain kelas `12 SMA` dan Gapyear (kolom `class` mengandung "gap"),
+- Kelas `12 SMA` dan Gapyear (kolom `class` mengandung "gap") digabung jadi satu kelas **12 SMA + Gapyear** di semua
+  perhitungan kelas.
+- **Renewal Leads** = siswa AY lalu selain kelas 12 SMA + Gapyear,
   dikelompokkan menurut branch-nya di AY lalu. **Renew** = Renewal Leads yang terdaftar lagi di AY ini.
   **Renewal Rate** = Renew ÷ Renewal Leads. Dipakai di tabel per branch dan riwayat halaman Loyal Students.
 - Perbandingan **periode sama**: `payment_date` digeser 1 tahun. Tanpa filter *Sampai tanggal*, AY berjalan dihitung
@@ -214,7 +216,7 @@ jumlah siswa, Renewal Rate); urutan branch di dalam region tetap seperti sebelum
   (dibatasi filter Region dan filter **Branch** bila dipilih).
 - **vs LY / vs L2Y** = dibandingkan 1 / 2 Academic Year sebelumnya, ditulis `periode sama / setahun penuh`.
 - **Level** = jenjang (kolom `grade`) terbanyak di sekolah tersebut; bisa difilter lewat *School level*.
-- Hover/ketuk **NPSN**: rincian siswa per kelas (10/11/12 SMA + Gapyear, 7/8/9 SMP, …) untuk AY terpilih + 3 AY
+- Hover/ketuk **NPSN**: rincian siswa per kelas (10 SMA, 11 SMA, 12 SMA + Gapyear, 7/8/9 SMP, …) untuk AY terpilih + 3 AY
   sebelumnya. Kelas di luar jenjang sekolah tetap ditampilkan sebagai kolom tambahan.
 
 ---

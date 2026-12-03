@@ -11,7 +11,8 @@
  *   - Loyal      = User ID juga terdaftar di Academic Year sebelumnya (di branch mana pun).
  *   - Baru       = selain Loyal.
  *   - Retensi    = siswa AY lalu yang terdaftar lagi di AY ini ÷ siswa AY lalu.
- *   - Renewal Leads = siswa AY lalu SELAIN kelas "12 SMA" dan Gapyear (kolom class mengandung "gap").
+ *   - Kelas "12 SMA" dan Gapyear (kolom class mengandung "gap") digabung jadi satu kelas: "12 SMA + Gapyear".
+ *   - Renewal Leads = siswa AY lalu SELAIN kelas "12 SMA + Gapyear".
  *   - Renew         = Renewal Leads yang terdaftar lagi di AY ini (di branch mana pun).
  *   - Renewal Rate  = Renew ÷ Renewal Leads. Dikelompokkan menurut branch siswa di AY lalu.
  *   - Periode sama tahun lalu: payment_date digeser 1 tahun (seperti perbandingan revenue).
@@ -30,6 +31,14 @@ var STUDENT_CONFIG = {
     school: 'school_name'
   }
 };
+
+/** Kelas gabungan untuk perhitungan: "12 SMA" dan Gapyear dihitung sebagai satu kelas. */
+var CLASS_12_GAP = '12 SMA + Gapyear';
+function classOf_(cls) {
+  var c = String(cls || '').replace(/\s+/g, ' ').trim();
+  var k = c.toLowerCase();
+  return k === '12 sma' || k.indexOf('gap') >= 0 ? CLASS_12_GAP : c;
+}
 
 /** Dipanggil dari Dashboard.html. filters: {academicYear, region, from, to, schoolBranch} */
 function getStudentData(filters) {
@@ -253,8 +262,7 @@ function buildStudents_(rows, regionOf, filters, refRows) {
 
   // Renewal: leads = siswa AY lalu non kelas 12 SMA & non Gapyear; renew = leads yang terdaftar di AY ini.
   function isRenewalLead(r) {
-    var c = String(r.cls || '').trim().toLowerCase();
-    return !(c === '12 sma' || c.indexOf('gap') >= 0);
+    return classOf_(r.cls) !== CLASS_12_GAP;
   }
   function renewalOf(targetAy, curSet) {
     var pAy = previousAcademicYear_(targetAy);
@@ -333,7 +341,7 @@ function buildStudents_(rows, regionOf, filters, refRows) {
     }
     if (histAys.indexOf(r.ay) >= 0) {
       var h = s.hist[r.ay] || (s.hist[r.ay] = {});
-      var c = /gap/i.test(r.cls || '') ? 'Gapyear' : (r.cls || 'Lainnya');
+      var c = classOf_(r.cls) || 'Lainnya';
       (h[c] || (h[c] = {}))[r.user] = true;
     }
   });

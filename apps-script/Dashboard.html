@@ -2109,7 +2109,7 @@
         else if (route === 'school-bac') renderSchools(d);
       }
 
-      /** KPI Renewal Rate = Renew ÷ Renewal Leads (siswa AY lalu non 12 SMA & non Gapyear). */
+      /** KPI Renewal Rate = Renew ÷ Renewal Leads (siswa AY lalu selain kelas 12 SMA + Gapyear). */
       function setRenewalKpi(valueId, noteId, d) {
         var rn = d.renewal || {};
         var rate = rn.hasPrev ? rn.rate : null;
@@ -2337,7 +2337,7 @@
           ], opts);
         }
 
-        // Per branch: Renewal Leads (siswa AY lalu non 12 SMA & non Gapyear), Renew, Renewal Rate
+        // Per branch: Renewal Leads (siswa AY lalu selain kelas 12 SMA + Gapyear), Renew, Renewal Rate
         var rn = d.renewal || { branches: [] };
         var html = '';
         if (!rn.hasPrev) {
@@ -2360,7 +2360,7 @@
           html += '</tbody><tfoot><tr><td class="rank"></td><td>Total</td>' +
             '<td class="num">' + fmtInt.format(rn.leads) + '</td><td class="num">' + fmtInt.format(rn.renew) + '</td>' +
             '<td class="cap">' + pctOrDash(rn.rate) + '</td></tr></tfoot></table></div>' +
-            '<div class="note">Renewal Leads = siswa ' + esc(d.prevAcademicYear) + ' selain kelas 12 SMA dan Gapyear, dikelompokkan menurut branch-nya di ' +
+            '<div class="note">Renewal Leads = siswa ' + esc(d.prevAcademicYear) + ' selain kelas 12 SMA + Gapyear, dikelompokkan menurut branch-nya di ' +
             esc(d.prevAcademicYear) + '. Renew = Renewal Leads yang terdaftar lagi di ' + esc(d.academicYear) + '. Renewal Rate = Renew ÷ Renewal Leads.</div>';
         }
         el('lyBranches').innerHTML = html;
@@ -2399,7 +2399,7 @@
       }
 
       var SC_CLASS_COLS = {
-        SMA: ['10 SMA', '11 SMA', '12 SMA', 'Gapyear'],
+        SMA: ['10 SMA', '11 SMA', '12 SMA + Gapyear'],
         SMP: ['7 SMP', '8 SMP', '9 SMP'],
         SD: ['1 SD', '2 SD', '3 SD', '4 SD', '5 SD', '6 SD']
       };
