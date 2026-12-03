@@ -23,7 +23,9 @@ Menambahkan menu **Import Transaksi → Upload CSV ke Raw Txn** di Google Sheet.
 - Semua sel berisi `null` dikosongkan (khusus `Revenue` diisi 0).
 - `Renewal Status` → boolean TRUE/FALSE (bukan teks; kolom diformat Automatic). `null` → sel kosong.
 - `Revenue` → angka, `null` → 0.
-- `school_npsn` dan kolom teks lain ditulis sebagai teks (angka 0 di depan tidak hilang).
+- `School Name` diambil apa adanya (teks), `null` → sel kosong. Kolom teks lain juga ditulis sebagai teks.
+  **Ganti header kolom P di tab Raw Txn dari `school_npsn` menjadi `School Name`** (dan pastikan kolom `School Name`
+  ikut ada di tab `[Use] Raw Txn`).
 - Urutan baris mengikuti CSV (tidak diurutkan ulang).
 
 ## Keamanan data
@@ -55,7 +57,8 @@ Menambahkan menu **Import Transaksi → Upload CSV ke Raw Txn** di Google Sheet.
 | Students Overview › Student Growth | KPI siswa/baru/loyal/Renewal Rate + YoY, grafik pendaftaran mulai Desember (kumulatif / per bulan) vs AY lalu, tabel **Forecast Pertumbuhan Siswa Mingguan** (8 minggu Senin–Minggu, minggu berjalan paling kanan), card tabel per branch: Students, vs LY (SP), vs L2Y (SP), Students LY/L2Y (SP & EOAY) |
 | Students Overview › Loyal Students | KPI loyal/baru/% loyal/Renewal Rate, pie Loyal vs Baru, stacked bar per region, tabel **Renewal** per branch, riwayat Renewal (AY terakhir di data + 3 AY sebelumnya) |
 | School Partner › By BAC Students | KPI sekolah/siswa/porsi 10 teratas, tabel ranking sekolah (NPSN, level, students, vs LY, vs L2Y) dengan filter Branch & School level; tooltip NPSN = siswa per kelas 4 AY |
-| School Partner › By Revenue, All Time Performance, Settings | *Segera hadir* |
+| School Partner › By Revenue | KPI sekolah, revenue sekolah, porsi Bulk Buying, porsi 10 teratas; tabel ranking sekolah (revenue, retail, bulk, invoice, vs LY, vs L2Y) dengan filter Branch & pencarian; tooltip nama sekolah = rincian per branch |
+| All Time Performance, Settings | *Segera hadir* |
 | Other Links | Data Bayar, Bedah chat Agent (tab baru) |
 
 
@@ -180,6 +183,22 @@ File: `apps-script/Agents.gs`. Sumber `[Use] Raw Txn` (butuh kolom `Agent Name`)
   Libur nasional tidak dikecualikan.
 - Branch agent = branch dengan retail revenue terbesar (`+n` bila agent bertransaksi di beberapa branch).
 - Filter: Academic Year & Region (bar atas), Branch & Bulan (Agent Filters).
+
+## Sumber data: revenue vs siswa
+- Semua angka **revenue** (Executive Summary, Branch/Product Performance, Agent Productivity, School Partner › By Revenue)
+  dari tab **[Use] Raw Txn**.
+- Semua angka **jumlah siswa** (Siswa BAC per region, Student Growth, Loyal Students, School Partner › By BAC Students)
+  dari tab **Raw User** (`npsn`, `school_name` hanya dipakai di sini). Kedua sumber tidak dicocokkan satu sama lain.
+
+## School Partner › By Revenue
+- Sekolah = kolom **School Name** di [Use] Raw Txn. Transaksi tanpa School Name (kosong/`null`) **tidak dihitung**.
+- Nama digabung tanpa membedakan huruf besar/kecil & spasi berlebih; nama yang tampil = ejaan yang paling sering muncul.
+- Revenue = Retail + Bulk Buying (keduanya juga ditampilkan terpisah); Invoice = jumlah invoice unik.
+- Sekolah di beberapa branch digabung jadi satu baris; hover/ketuk **nama sekolah** untuk rincian per branch
+  (10 branch teratas + sisanya digabung).
+- **vs LY / vs L2Y** = revenue dibandingkan 1 / 2 Academic Year sebelumnya, `periode sama / setahun penuh`.
+  Tanpa filter "Sampai tanggal", periode berjalan s/d transaksi terakhir AY terpilih.
+- Filter: Academic Year, Dari/Sampai tanggal, Region, Branch (di kartu tabel). File server: `apps-script/Schools.gs`.
 
 ## School Partner › By BAC Students
 - **Students** = siswa BAC (User ID unik) yang berasal dari sekolah tersebut, di branch mana pun ia terdaftar

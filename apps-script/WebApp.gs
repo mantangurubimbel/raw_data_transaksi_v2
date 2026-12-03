@@ -27,6 +27,10 @@ var WEB_CONFIG = {
     invoice: 'Invoice',
     paymentCategory: 'Payment Category',
     paymentOption: 'Payment Option'
+  },
+  // Kolom opsional: jika tidak ada, halaman lain tetap jalan (index -1).
+  OPTIONAL_HEADERS: {
+    school: 'School Name'
   }
 };
 
@@ -102,6 +106,9 @@ function resolveColumns_(header) {
   if (missing.length) {
     throw new Error('Kolom tidak ditemukan di "' + WEB_CONFIG.SHEET + '": ' + missing.join(', '));
   }
+  Object.keys(WEB_CONFIG.OPTIONAL_HEADERS || {}).forEach(function (key) {
+    if (col[key] === undefined) col[key] = norm.indexOf(WEB_CONFIG.OPTIONAL_HEADERS[key].toLowerCase());
+  });
   return col;
 }
 
@@ -136,7 +143,8 @@ function normalizeRows_(values, col, timeZone) {
       // Raw Txn sudah FULL_PAYMENT/INSTALLMENT; dinormalkan lagi untuk berjaga-jaga.
       po: String(v[col.paymentOption]).trim().toUpperCase() === 'FULL_PAYMENT' ? 'FULL_PAYMENT' : 'INSTALLMENT',
       region: String(v[col.region]).trim(),
-      revenue: Number(v[col.revenue]) || 0
+      revenue: Number(v[col.revenue]) || 0,
+      school: col.school >= 0 ? cleanText_(v[col.school]) : ''
     };
     rows.push(row);
     if (row.ay) ayOpts[row.ay] = true;
@@ -257,6 +265,12 @@ function buildDashboard_(values, col, filters, timeZone, targets) {
     },
     generatedAt: new Date().toISOString()
   };
+}
+
+/** Teks sel; "null" dianggap kosong. */
+function cleanText_(val) {
+  var t = String(val === null || val === undefined ? '' : val).trim();
+  return t.toLowerCase() === 'null' ? '' : t;
 }
 
 function inRange_(date, from, to) {

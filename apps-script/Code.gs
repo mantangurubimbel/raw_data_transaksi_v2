@@ -33,7 +33,7 @@ var CONFIG = {
     'Payment Option',
     'Academic Year',
     'Renewal Status',
-    'school_npsn',
+    'School Name',
     'Revenue'
   ],
 
@@ -54,7 +54,7 @@ var CONFIG = {
     'Payment Option',
     'Academic Year',
     'Renewal Status',
-    'school_npsn',
+    'School Name',
     'Revenue',
     'Grade'
   ],

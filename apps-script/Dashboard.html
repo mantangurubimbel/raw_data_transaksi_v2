@@ -211,6 +211,8 @@
         opacity: 0; transform: translateY(6px) scale(.98); transition: opacity .18s ease, transform .18s ease;
       }
       .npsn-tip.on { opacity: 1; transform: none; }
+      .sr-table td.school { cursor: help; text-decoration: underline dotted var(--text-secondary); text-underline-offset: 3px; }
+      .sr-table td.nb { color: var(--text-secondary); font-size: 12px; }
       .npsn-tip .nt-head { padding: 14px 16px 10px; }
       .npsn-tip .nt-title { font-weight: 700; font-size: 15px; }
       .npsn-tip .nt-sub { color: var(--text-secondary); font-size: 12px; margin-top: 2px; }
@@ -557,6 +559,7 @@
         .sc-table td.pair { white-space: normal; font-size: 12px; min-width: 70px; }
         .sc-table td.branch { max-width: 120px !important; white-space: normal; font-size: 13px; }
         .sc-table th { font-size: 10px; letter-spacing: 0; }
+        .sr-table td.school { max-width: 140px !important; white-space: normal; font-size: 13px; }
         .inline-label { width: 100%; }
         .inline-label select { flex: 1; }
         .ag-table td { font-size: 13px; }
@@ -969,6 +972,34 @@
               Arahkan kursor ke NPSN untuk melihat rincian siswa per kelas.</div>
           </div>
           <div class="npsn-tip" id="npsnTip" role="tooltip"></div>
+        </section>
+
+        <!-- ============ School Partner · By Revenue ============ -->
+        <section class="page st-page" data-page="school-revenue" hidden>
+          <div class="banner dim" id="srBanner"></div>
+          <div class="kpis dim">
+            <div class="kpi"><div class="label">Sekolah</div><div class="value" id="srSchools">–</div><div class="delta" id="srSchoolsNote"></div></div>
+            <div class="kpi"><div class="label">Revenue sekolah</div><div class="value" id="srRevenue">–</div><div class="delta" id="srRevenueNote"></div></div>
+            <div class="kpi"><div class="label">Porsi Bulk Buying</div><div class="value" id="srBulk">–</div><div class="delta" id="srBulkNote"></div></div>
+            <div class="kpi"><div class="label">Porsi 10 sekolah teratas</div><div class="value" id="srTop10">–</div><div class="delta" id="srTop10Note"></div></div>
+          </div>
+          <div class="card dim">
+            <div class="card-head">
+              <div><h2>School Partner</h2><div class="card-sub" id="srSub">Ranking sekolah berdasarkan revenue (Retail + Bulk Buying)</div></div>
+              <div class="fc-controls">
+                <label class="inline-label">Branch <select id="srBranch" aria-label="Branch"><option value="">Semua branch</option></select></label>
+                <input type="search" id="srSearch" class="search" placeholder="Cari sekolah…" aria-label="Cari sekolah">
+              </div>
+            </div>
+            <div id="srTable">
+              <div class="skeleton" style="height:22px"></div><div class="skeleton" style="height:22px;width:92%"></div>
+              <div class="skeleton" style="height:22px;width:84%"></div>
+            </div>
+            <div class="note">Sumber kolom <b>School Name</b> di [Use] Raw Txn; transaksi tanpa School Name tidak dihitung.
+              Revenue = Retail + Bulk Buying. vs LY / vs L2Y = revenue dibandingkan AY lalu / 2 AY lalu, ditulis <b>periode sama / setahun penuh</b>.
+              Arahkan kursor ke nama sekolah untuk melihat rincian per branch.</div>
+          </div>
+          <div class="npsn-tip" id="srTip" role="tooltip"></div>
         </section>
 
         <!-- ============ Halaman yang belum tersedia ============ -->
@@ -1875,6 +1906,7 @@
           studentState.stale = true;
           agentState.stale = true;
           productState.stale = true;
+          srState.stale = true;
           var dataKind = ROUTES[currentRoute] && ROUTES[currentRoute].data;
           if (dataKind === 'students') {
             revenueStale = true;
@@ -1883,6 +1915,10 @@
           } else if (dataKind === 'products') {
             revenueStale = true;
             if (id !== 'productType') loadProducts();
+          } else if (dataKind === 'schoolRevenue') {
+            revenueStale = true;
+            if (id === 'region') el('srBranch').value = '';
+            if (id !== 'productType') loadSchoolRevenue();
           } else if (dataKind === 'agents') {
             revenueStale = true;
             if (id === 'academicYear') el('agMonth').value = '';
@@ -1913,6 +1949,9 @@
         if (ROUTES[currentRoute] && ROUTES[currentRoute].data === 'agents') loadAgents();
         productState.stale = true;
         if (ROUTES[currentRoute] && ROUTES[currentRoute].data === 'products') loadProducts();
+        srState.stale = true;
+        el('srBranch').value = '';
+        if (ROUTES[currentRoute] && ROUTES[currentRoute].data === 'schoolRevenue') loadSchoolRevenue();
       });
 
       /* ---------------- Students Overview & School Partner (tab Raw User) ---------------- */
@@ -2448,6 +2487,160 @@
         el('ppTable').innerHTML = html;
       }
 
+      /* ---------------- School Partner › By Revenue ([Use] Raw Txn, kolom School Name) ---------------- */
+      var srState = { data: null, stale: true, seq: 0 };
+      var srShowAll = false;
+      var srRows = [];
+
+      function loadSchoolRevenue() {
+        if (!SESSION) { srState.stale = true; return; }
+        var seq = ++srState.seq;
+        srState.stale = false;
+        el('wrap').classList.add('st-loading');
+        spinner(1);
+        google.script.run
+          .withSuccessHandler(function (d) {
+            spinner(-1);
+            if (seq !== srState.seq) return;
+            el('wrap').classList.remove('st-loading');
+            srState.data = d;
+            addOptions('academicYear', d.options.academicYears);
+            addOptions('region', d.options.regions);
+            if (currentRoute === 'school-revenue') renderSchoolRevenue();
+          })
+          .withFailureHandler(function (err) {
+            checkAuthError(err);
+            spinner(-1);
+            if (seq !== srState.seq) return;
+            el('wrap').classList.remove('st-loading');
+            srState.stale = true;
+            el('srBanner').innerHTML = '<span class="down">' + esc((err && err.message) || err) + '</span>';
+            el('srTable').innerHTML = '';
+          })
+          .getSchoolRevenueData(tok({ academicYear: el('academicYear').value, region: el('region').value,
+                                      from: el('from').value, to: el('to').value, branch: el('srBranch').value }));
+      }
+
+      function renderSchoolRevenue() {
+        var d = srState.data;
+        if (!d) return;
+        var p = d.period;
+        var list = d.schools.filter(function (s) { return s.revenue > 0; });
+        var total = list.reduce(function (a, s) { return a + s.revenue; }, 0);
+        var bulk = list.reduce(function (a, s) { return a + s.bulk; }, 0);
+        var ly = d.schools.reduce(function (a, s) { return a + s.ly; }, 0);
+        var top10 = list.slice(0, 10).reduce(function (a, s) { return a + s.revenue; }, 0);
+        var lySchools = d.schools.filter(function (s) { return s.ly > 0; }).length;
+
+        var periodTxt = 'AY ' + d.academicYear + ' ' + (p.from ? fmtDate(p.from) + ' – ' : 's/d ') + fmtDate(p.to);
+        el('srBanner').innerHTML = (!el('academicYear').value ? 'Menampilkan <b>AY ' + esc(d.academicYear) + '</b> (pilih Academic Year untuk mengganti). ' : '') +
+          'Periode <b>' + esc(periodTxt) + '</b>' + (d.hasPrev ? ', dibandingkan periode sama ' + esc(d.prevAcademicYear) + '.' : '. Data ' + esc(d.prevAcademicYear) + ' tidak tersedia.') +
+          (d.branch ? ' Branch: <b>' + esc(d.branch) + '</b>.' : '');
+
+        setInt('srSchools', list.length);
+        el('srSchoolsNote').innerHTML = d.hasPrev ? ratioHtml(list.length, lySchools) + ' vs ' + esc(d.prevAcademicYear) + ' (' + fmtInt.format(lySchools) + ')' : '';
+        countTo(el('srRevenue'), total, function (x) { return rpShort(x); });
+        el('srRevenueNote').innerHTML = d.hasPrev ? ratioHtml(total, ly) + ' vs ' + esc(d.prevAcademicYear) + ' (' + esc(rpShort(ly)) + ')' : '';
+        countTo(el('srBulk'), total ? bulk / total : 0, function (x) { return total ? fmtPct.format(x) : '–'; });
+        el('srBulkNote').textContent = rpShort(bulk) + ' Bulk · ' + rpShort(total - bulk) + ' Retail';
+        countTo(el('srTop10'), total ? top10 / total : 0, function (x) { return total ? fmtPct.format(x) : '–'; });
+        el('srTop10Note').textContent = rpShort(top10) + ' dari 10 sekolah';
+        renderSchoolRevenueTable();
+      }
+
+      function renderSchoolRevenueTable() {
+        var d = srState.data;
+        if (!d) return;
+        setSelectOptions('srBranch', d.options.branches || [], 'Semua branch', d.branch || '');
+        var q = el('srSearch').value.trim().toLowerCase();
+        var all = d.schools.filter(function (s) { return s.revenue > 0 && (!q || s.school.toLowerCase().indexOf(q) >= 0); });
+        srRows = srShowAll || q ? all : all.slice(0, 50);
+        function money(v) { return v ? '<span title="' + esc(fmtRp.format(v)) + '">' + esc(fmtCompact1.format(v)) + '</span>' : '<span class="flat">–</span>'; }
+        var html = '<div class="table-scroll"><table class="sc-table sr-table"><thead><tr><th class="rank">#</th><th>School Name</th>' +
+          '<th class="num hide-sm">Branch</th><th class="num">Revenue</th><th class="num hide-sm">Retail</th><th class="num hide-sm">Bulk</th>' +
+          '<th class="num hide-sm">Invoice</th>' +
+          '<th class="num" title="Periode sama / setahun penuh">vs LY</th><th class="num hide-sm" title="Periode sama / setahun penuh">vs L2Y</th></tr></thead><tbody>';
+        srRows.forEach(function (s, i) {
+          html += '<tr' + (i < 40 ? ' class="fade-up" style="animation-delay:' + i * 15 + 'ms"' : '') + '><td class="rank">' + (i + 1) + '</td>' +
+            '<td class="branch school" data-i="' + i + '" tabindex="0" style="max-width:360px">' + esc(s.school) + '</td>' +
+            '<td class="num nb hide-sm">' + s.branches.length + '</td>' +
+            '<td class="num count">' + money(s.revenue) + '</td>' +
+            '<td class="num hide-sm">' + money(s.retail) + '</td>' +
+            '<td class="num hide-sm">' + money(s.bulk) + '</td>' +
+            '<td class="num hide-sm">' + fmtInt.format(s.invoices) + '</td>' +
+            '<td class="num pair">' + pairHtml(s.revenue, s.ly, s.lyFull, d.hasPrev) + '</td>' +
+            '<td class="num pair hide-sm">' + pairHtml(s.revenue, s.l2y, s.l2yFull, d.hasPrevPrev) + '</td></tr>';
+        });
+        if (!srRows.length) html += '<tr><td colspan="9" class="status">Tidak ada sekolah yang cocok.</td></tr>';
+        html += '</tbody></table></div>';
+        if (!q && all.length > 50) {
+          html += '<button type="button" class="link-btn" id="srToggle">' + (srShowAll ? 'Tampilkan 50 teratas' : 'Tampilkan semua (' + all.length + ' sekolah)') + '</button>';
+        }
+        el('srTable').innerHTML = html;
+        var t = el('srToggle');
+        if (t) t.addEventListener('click', function () { srShowAll = !srShowAll; renderSchoolRevenueTable(); });
+      }
+
+      /* Tooltip nama sekolah: rincian revenue per branch. */
+      function srTipHtml(s) {
+        var html = '<div class="nt-head"><div class="nt-title">' + esc(s.school) + '</div><div class="nt-sub">' +
+          s.branches.length + ' branch · AY ' + esc(srState.data.academicYear) + '</div></div>' +
+          '<table><thead><tr><th>Branch</th><th class="num">Retail</th><th class="num">Bulk</th><th class="num">Total</th><th class="num">Invoice</th></tr></thead><tbody>';
+        function c(v) { return v ? esc(fmtCompact1.format(v)) : '–'; }
+        var MAX = 10;
+        s.branches.slice(0, MAX).forEach(function (b) {
+          html += '<tr><td>' + esc(b.branch) + '</td><td class="num">' + c(b.retail) + '</td>' +
+            '<td class="num">' + c(b.bulk) + '</td><td class="num tot">' + c(b.revenue) + '</td>' +
+            '<td class="num">' + fmtInt.format(b.invoices) + '</td></tr>';
+        });
+        var rest = s.branches.slice(MAX);
+        if (rest.length) {
+          var sum = function (k) { return rest.reduce(function (a, b) { return a + b[k]; }, 0); };
+          html += '<tr><td>' + rest.length + ' branch lainnya</td><td class="num">' + c(sum('retail')) + '</td>' +
+            '<td class="num">' + c(sum('bulk')) + '</td><td class="num tot">' + c(sum('revenue')) + '</td>' +
+            '<td class="num">' + fmtInt.format(sum('invoices')) + '</td></tr>';
+        }
+        return html + '</tbody></table><div class="nt-foot">Total ' + esc(fmtRp.format(s.revenue)) + '</div>';
+      }
+      function showSrTip(cell) {
+        var s = srRows[Number(cell.getAttribute('data-i'))];
+        if (!s) return;
+        var tip = el('srTip');
+        var wasOn = tip.classList.contains('on');
+        tip.innerHTML = srTipHtml(s);
+        var r = cell.getBoundingClientRect();
+        var w = tip.offsetWidth, h = tip.offsetHeight;
+        var x = Math.min(Math.max(12, r.left), window.innerWidth - w - 12);
+        var y = r.bottom + 8;
+        if (y + h > window.innerHeight - 12) y = Math.max(12, r.top - h - 8);
+        if (!wasOn) tip.style.transition = 'none';
+        tip.style.left = x + 'px'; tip.style.top = y + 'px';
+        if (!wasOn) { void tip.offsetWidth; tip.style.transition = ''; }
+        tip.classList.add('on');
+      }
+      function hideSrTip() { el('srTip').classList.remove('on'); }
+      el('srTable').addEventListener('mouseover', function (e) {
+        var c = e.target.closest && e.target.closest('td.school');
+        if (c) showSrTip(c);
+      });
+      el('srTable').addEventListener('mouseout', function (e) {
+        var c = e.target.closest && e.target.closest('td.school');
+        if (c && !(e.relatedTarget && c.contains(e.relatedTarget))) hideSrTip();
+      });
+      el('srTable').addEventListener('focusin', function (e) { if (e.target.matches('td.school')) showSrTip(e.target); });
+      el('srTable').addEventListener('focusout', hideSrTip);
+      document.addEventListener('click', function (e) {
+        var c = e.target.closest && e.target.closest('#srTable td.school');
+        if (c) showSrTip(c); else hideSrTip();
+      });
+      window.addEventListener('scroll', hideSrTip, { passive: true });
+      el('srBranch').addEventListener('change', function () { srShowAll = false; loadSchoolRevenue(); });
+      var srSearchTimer;
+      el('srSearch').addEventListener('input', function () {
+        clearTimeout(srSearchTimer);
+        srSearchTimer = setTimeout(renderSchoolRevenueTable, 150);
+      });
+
       /* ---------------- Revenue Overview › Agent Productivity ---------------- */
       var agentState = { data: null, stale: true, seq: 0 };
       var agSort = { key: 'retailRevenue', dir: -1 };
@@ -2644,7 +2837,7 @@
         SESSION = null;
         try { localStorage.removeItem(TOKEN_KEY); } catch (e) { /* abaikan */ }
         // Bersihkan data & pilihan filter milik pengguna sebelumnya.
-        ['academicYear', 'region', 'productType', 'agBranch', 'agMonth', 'scBranch', 'scLevel'].forEach(function (id) {
+        ['academicYear', 'region', 'productType', 'agBranch', 'agMonth', 'scBranch', 'scLevel', 'srBranch'].forEach(function (id) {
           var sel = el(id);
           while (sel.options.length > 1) sel.remove(1);
           sel.value = '';
@@ -2654,6 +2847,8 @@
         studentState.data = null; studentState.stale = true;
         agentState.data = null; agentState.stale = true;
         productState.data = null; productState.stale = true;
+        srState.data = null; srState.stale = true;
+        el('srSearch').value = '';
         targetState.month = ''; targetState.week = '';
       }
 
@@ -2773,8 +2968,7 @@
         'agent-productivity': { title: 'Agent Productivity', group: 'revenue', page: 'agent-productivity', data: 'agents', filters: ['academicYear', 'region'] },
         'student-growth': { title: 'Student Growth', group: 'students', page: 'student-growth', data: 'students', filters: ['academicYear', 'from', 'to', 'region'] },
         'loyal-students': { title: 'Loyal Students', group: 'students', page: 'loyal-students', data: 'students', filters: ['academicYear', 'from', 'to', 'region'] },
-        'school-revenue': { title: 'School Partner · By Revenue', group: 'school',
-          desc: 'Revenue per sekolah (NPSN). Menunggu kolom School Name / master NPSN.' },
+        'school-revenue': { title: 'School Partner · By Revenue', group: 'school', page: 'school-revenue', data: 'schoolRevenue', filters: ['academicYear', 'from', 'to', 'region'] },
         'school-bac': { title: 'School Partner · By BAC Students', group: 'school', page: 'school-bac', data: 'students', filters: ['academicYear', 'from', 'to', 'region'] },
         'alltime-branch': { title: 'All Time Performance · Branch', group: 'alltime',
           desc: 'Revenue setiap branch di semua Academic Year.' },
@@ -2812,6 +3006,7 @@
         });
         el('pageSub').innerHTML = r.data === 'students' ? 'Sumber: sheet <b>Raw User</b> (siswa BAC)'
           : r.data === 'agents' || r.data === 'products' ? 'Sumber: sheet <b>[Use] Raw Txn</b> · retail = selain Bulk Buying'
+          : r.data === 'schoolRevenue' ? 'Sumber: sheet <b>[Use] Raw Txn</b> (kolom School Name) · Retail + Bulk Buying'
           : r.page ? 'Sumber: sheet <b>[Use] Raw Txn</b>' : 'Segera hadir';
         // Data dimuat saat dibutuhkan halaman.
         if (r.data === 'students') {
@@ -2820,6 +3015,8 @@
           if (agentState.stale) loadAgents(); else renderAgents();
         } else if (r.data === 'products') {
           if (productState.stale) loadProducts(); else renderProducts();
+        } else if (r.data === 'schoolRevenue') {
+          if (srState.stale) loadSchoolRevenue(); else renderSchoolRevenue();
         } else if (r.data === 'revenue' && revenueStale) {
           revenueStale = false;
           load();
