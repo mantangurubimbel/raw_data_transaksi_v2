@@ -62,7 +62,8 @@ Menambahkan menu **Import Transaksi → Upload CSV ke Raw Txn** di Google Sheet.
 | School Partner › By BAC Students | KPI sekolah/siswa/porsi 10 teratas, tabel ranking sekolah (NPSN, level, students, vs LY, vs L2Y) dengan filter Branch & School level; tooltip NPSN = siswa per kelas 4 AY |
 | School Partner › By Revenue | KPI sekolah, revenue sekolah, porsi Bulk Buying, porsi 10 teratas; tabel ranking sekolah (revenue, retail, bulk, invoice, vs LY, vs L2Y) dengan filter Branch & pencarian; tooltip nama sekolah = rincian per branch |
 | All Time Performance › Branch | Pilih branch + rentang bulan; KPI Total Target, Total Revenue, Capaian, jumlah Minggu; grafik mingguan Revenue vs Revenue LY vs Target Mingguan; tabel Performa Mingguan |
-| All Time Performance › Agent, Settings | *Segera hadir* |
+| All Time Performance › Agent Career History | Pilih agent + rentang bulan; KPI Total Target, Total Revenue, Capaian, New Transaction (+ New Txn BAC), jumlah Branch; grafik mingguan Revenue vs Target; tabel Performa Mingguan (berhalaman); Ringkasan per Branch |
+| Settings | *Segera hadir* |
 | Other Links | Data Bayar, Bedah chat Agent (tab baru) |
 
 
@@ -203,6 +204,14 @@ jumlah siswa, Renewal Rate); urutan branch di dalam region tetap seperti sebelum
   Buying) menurut Payment Date. Target = tab **Target Mingguan**.
 - **Revenue LY** = minggu bernomor sama di bulan yang sama tahun lalu (W4 Sep 2026 vs W4 Sep 2025); `–` bila minggu itu
   tidak ada tahun lalu (mis. W5). Capaian = Revenue ÷ Target Mingguan.
+
+## All Time Performance › Agent Career History
+- Hanya minggu ketika agent punya transaksi (Senin–Minggu, bulan mengikuti hari Kamis) dalam rentang bulan terpilih.
+- **Branch** minggu itu = branch tempat agent paling banyak bertransaksi minggu itu.
+- **Revenue** = revenue selain Bulk Buying. **New Transaction** = invoice unik NEW_TXN; New Txn BAC = produk BAC.
+- **Target agent** = Target Mingguan branch ÷ jumlah agent yang bertransaksi di branch itu pada minggu yang sama
+  (rincian terlihat di tooltip grafik / hover baris tabel).
+- Fungsi server ada di `apps-script/AllTime.gs` (`getAgentAllTimeData`).
 
 ## Sumber data: revenue vs siswa
 - Semua angka **revenue** (Executive Summary, Branch/Product Performance, Agent Productivity, School Partner › By Revenue)

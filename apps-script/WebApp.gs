@@ -30,7 +30,8 @@ var WEB_CONFIG = {
   },
   // Kolom opsional: jika tidak ada, halaman lain tetap jalan (index -1).
   OPTIONAL_HEADERS: {
-    school: 'School Name'
+    school: 'School Name',
+    agent: 'Agent Name'
   }
 };
 
@@ -144,7 +145,8 @@ function normalizeRows_(values, col, timeZone) {
       po: String(v[col.paymentOption]).trim().toUpperCase() === 'FULL_PAYMENT' ? 'FULL_PAYMENT' : 'INSTALLMENT',
       region: String(v[col.region]).trim(),
       revenue: Number(v[col.revenue]) || 0,
-      school: col.school >= 0 ? cleanText_(v[col.school]) : ''
+      school: col.school >= 0 ? cleanText_(v[col.school]) : '',
+      agent: col.agent >= 0 ? cleanText_(v[col.agent]) : ''
     };
     rows.push(row);
     if (row.ay) ayOpts[row.ay] = true;
