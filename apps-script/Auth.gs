@@ -190,18 +190,37 @@ function purgeExpiredSessions_(props) {
 
 /** Baca tab "User Access" (cache singkat) dan kembalikan akses untuk email, atau null. */
 function loadAccess_(email) {
+  return parseAccess_(accessTable_(), email);
+}
+
+/** Isi tab "User Access" (cache 60 detik). */
+function accessTable_() {
   var cache = CacheService.getScriptCache();
   var raw = cache.get('access-table');
+  if (raw) return JSON.parse(raw);
+  var sheet = SpreadsheetApp.openById(WEB_CONFIG.SPREADSHEET_ID).getSheetByName(AUTH_CONFIG.ACCESS_SHEET);
+  if (!sheet) throw new Error('Tab "' + AUTH_CONFIG.ACCESS_SHEET + '" tidak ditemukan.');
+  var values = sheet.getDataRange().getDisplayValues();
+  try { cache.put('access-table', JSON.stringify(values), AUTH_CONFIG.ACCESS_CACHE_SECONDS); } catch (e) { /* terlalu besar: tanpa cache */ }
+  return values;
+}
+
+/**
+ * Nama pengguna dashboard (kolom Nama di User Access, semua baris termasuk yang tidak aktif) sebagai kunci agentKey_.
+ * Dipakai untuk menyembunyikan pengguna dashboard (mis. manajer/leader) dari daftar agent.
+ */
+function accessNameKeys_() {
+  var out = {};
   var values;
-  if (raw) {
-    values = JSON.parse(raw);
-  } else {
-    var sheet = SpreadsheetApp.openById(WEB_CONFIG.SPREADSHEET_ID).getSheetByName(AUTH_CONFIG.ACCESS_SHEET);
-    if (!sheet) throw new Error('Tab "' + AUTH_CONFIG.ACCESS_SHEET + '" tidak ditemukan.');
-    values = sheet.getDataRange().getDisplayValues();
-    try { cache.put('access-table', JSON.stringify(values), AUTH_CONFIG.ACCESS_CACHE_SECONDS); } catch (e) { /* terlalu besar: tanpa cache */ }
+  try { values = accessTable_(); } catch (e) { return out; }
+  if (!values || values.length < 2) return out;
+  var cn = values[0].map(function (h) { return String(h).trim().toLowerCase(); }).indexOf('nama');
+  if (cn < 0) return out;
+  for (var i = 1; i < values.length; i++) {
+    var k = agentKey_(values[i][cn]); // AllTime.gs
+    if (k) out[k] = true;
   }
-  return parseAccess_(values, email);
+  return out;
 }
 
 /**

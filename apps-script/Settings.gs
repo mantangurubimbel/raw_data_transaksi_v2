@@ -76,6 +76,7 @@ function getSettingsAdminData(filters) {
   // Tabel target
   try { ctx.targets = readTargetTables_(ss); } catch (e) { ctx.targetsError = e.message; }
   ctx.agentTargets = readAgentTargetsRaw_(ss, tz);
+  ctx.excludeAgents = accessNameKeys_(); // Auth.gs: pengguna dashboard tidak dihitung sebagai agent
   ctx.validationExists = !!ss.getSheetByName(typeof CONFIG !== 'undefined' ? CONFIG.VALIDATION_SHEET : 'Validation');
 
   // Catatan impor terakhir (Code.gs / TargetImport.gs -> recordImport_)
@@ -443,7 +444,8 @@ function buildTargetCompleteness_(ctx, rows, regionOf) {
     if (r.month !== cur.month || r.target === null || r.week < 1 || r.week > curWeeks) return;
     (agentWeeks[agentKey_(r.agent)] || (agentWeeks[agentKey_(r.agent)] = {}))[r.week] = true;
   });
-  var agentGaps = Object.keys(agents).map(function (k) {
+  var exclude = ctx.excludeAgents || {};
+  var agentGaps = Object.keys(agents).filter(function (k) { return !exclude[k]; }).map(function (k) {
     var a = agents[k];
     var br = Object.keys(a.branchCount).sort(function (x, y) { return a.branchCount[y] - a.branchCount[x] || x.localeCompare(y); })[0];
     var covered = agentWeeks[k] ? Object.keys(agentWeeks[k]).length : 0;
@@ -465,7 +467,7 @@ function buildTargetCompleteness_(ctx, rows, regionOf) {
     agentSheetExists: !!at.exists,
     agentGaps: agentGaps.slice(0, 200),
     agentGapCount: agentGaps.length,
-    activeAgents: Object.keys(agents).length
+    activeAgents: Object.keys(agents).filter(function (k) { return !exclude[k]; }).length
   };
 }
 

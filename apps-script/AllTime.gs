@@ -181,6 +181,7 @@ function getAgentAllTimeData(filters) {
   var agentTargets = readAgentTargets_(ss);
   filters = filters || {};
   filters.today = todayIso_(ss);
+  filters.excludeAgents = accessNameKeys_(); // Auth.gs: nama pengguna dashboard tidak ditampilkan sebagai agent
   return buildAgentAllTime_(src.values, src.col, agentTargets, filters, ss.getSpreadsheetTimeZone());
 }
 
@@ -227,8 +228,7 @@ function buildAgentAllTime_(values, col, agentTargets, filters, timeZone) {
 
   var invalidTargets = 0;
   (agentTargets.rows || []).forEach(function (t) {
-    var key = agentKey_(t.agent);
-    if (!agentName[key]) agentName[key] = t.agent;
+    var key = agentKey_(t.agent); // agent yang hanya ada di Target Agent (belum pernah bertransaksi) tidak masuk daftar
     if (!/^\d{4}-\d{2}$/.test(t.month) || !t.week) { if (key === selKey) invalidTargets++; return; }
     monthSet[t.month] = true;
     if (key !== selKey || !selKey) return;
@@ -261,7 +261,8 @@ function buildAgentAllTime_(values, col, agentTargets, filters, timeZone) {
     targetSheet: AGENT_TARGET_SPEC.sheet,
     targetSheetMissing: !!agentTargets.missing,
     options: {
-      agents: Object.keys(agentName).map(function (k) { return agentName[k]; }).sort(function (a, b) { return a.localeCompare(b); }),
+      agents: Object.keys(agentName).filter(function (k) { return !(filters.excludeAgents || {})[k]; })
+        .map(function (k) { return agentName[k]; }).sort(function (a, b) { return a.localeCompare(b); }),
       months: months
     },
     weeks: []

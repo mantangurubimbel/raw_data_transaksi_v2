@@ -219,6 +219,11 @@ jumlah siswa, Renewal Rate); urutan branch di dalam region tetap seperti sebelum
 - **Revenue** = selain Bulk Buying. **New Transaction** = invoice unik NEW_TXN; New Txn BAC = produk BAC.
 - Fungsi server: `apps-script/AllTime.gs` (`getAgentAllTimeData`).
 
+- Daftar agent hanya berisi nama yang pernah muncul di kolom Agent Name `[Use] Raw Txn`; nama yang hanya ada di tab
+  Target Agent tidak ditampilkan (cek ejaannya di Settings › Kesehatan data).
+- Nama yang juga ada di kolom **Nama** tab User Access (pengguna dashboard, mis. leader/manajer) tidak ditampilkan
+  sebagai agent, termasuk di Settings › Kelengkapan target (spasi ganda & huruf besar/kecil diabaikan).
+
 ## Sumber data: revenue vs siswa
 - Semua angka **revenue** (Executive Summary, Branch/Product Performance, Agent Productivity, School Partner › By Revenue)
   dari tab **[Use] Raw Txn**.
