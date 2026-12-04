@@ -8,6 +8,7 @@
  *   - AOV New Txn     = revenue NEW_TXN ÷ Retail New Txn.
  *   - Productivity    = Retail New Txn ÷ jumlah hari kerja (Senin–Jumat) dalam periode,
  *                       dihitung s/d tanggal transaksi terakhir di data. Libur nasional tidak dikecualikan.
+ * Nama yang juga ada di kolom Nama tab User Access (pengguna dashboard) tidak dihitung sebagai agent.
  * Bulan memakai kolom Month (minggu Senin–Minggu, bulan ditentukan hari Kamis).
  */
 
@@ -25,6 +26,7 @@ function getAgentData(filters) {
   if (agentCol < 0) throw new Error('Kolom "' + AGENT_HEADER + '" tidak ditemukan di "' + WEB_CONFIG.SHEET + '".');
   filters = filters || {};
   filters.today = todayIso_(ss);
+  filters.excludeAgents = accessNameKeys_(); // Auth.gs: pengguna dashboard (User Access) tidak dihitung sebagai agent
   return buildAgents_(src.values, src.col, agentCol, filters, ss.getSpreadsheetTimeZone());
 }
 
@@ -71,6 +73,8 @@ function buildAgents_(values, col, agentCol, filters, timeZone) {
   var byAgent = {};
   var latestSel = '';
   var totals = { retailRevenue: 0, newInvoices: {}, newRevenue: 0 };
+  var exclude = filters.excludeAgents || {};
+  var hidden = { agents: {}, retailRevenue: 0 };
   norm.rows.forEach(function (x, i) {
     if (x.ay !== ay) return;
     if (rg && norm.regionOf[x.branch] !== rg) return;
@@ -79,6 +83,11 @@ function buildAgents_(values, col, agentCol, filters, timeZone) {
     if (x.date && x.date > latestSel) latestSel = x.date;
     if (x.pc === 'BULK_BUYING') return;
     var name = agents[i] || '(tanpa agent)';
+    if (agents[i] && exclude[agentKey_(agents[i])]) { // nama ada di User Access: disembunyikan
+      hidden.agents[agentKey_(agents[i])] = true;
+      hidden.retailRevenue += x.revenue;
+      return;
+    }
     var a = byAgent[name] || (byAgent[name] = { agent: name, retailRevenue: 0, newInvoices: {}, newRevenue: 0, branches: {} });
     a.retailRevenue += x.revenue;
     a.branches[x.branch] = (a.branches[x.branch] || 0) + x.revenue;
@@ -134,6 +143,7 @@ function buildAgents_(values, col, agentCol, filters, timeZone) {
       aovNewTxn: totalNew ? totals.newRevenue / totalNew : null,
       productivityPerAgent: workingDays && list.length ? totalNew / workingDays / list.length : null
     },
-    agents: list
+    agents: list,
+    hidden: { agents: Object.keys(hidden.agents).length, retailRevenue: hidden.retailRevenue }
   };
 }

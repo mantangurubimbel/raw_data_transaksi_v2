@@ -223,6 +223,8 @@ jumlah siswa, Renewal Rate); urutan branch di dalam region tetap seperti sebelum
   Target Agent tidak ditampilkan (cek ejaannya di Settings › Kesehatan data).
 - Nama yang juga ada di kolom **Nama** tab User Access (pengguna dashboard, mis. leader/manajer) tidak ditampilkan
   sebagai agent, termasuk di Settings › Kelengkapan target (spasi ganda & huruf besar/kecil diabaikan).
+- Aturan User Access yang sama berlaku di **Agent Productivity**: baris agent tsb. tidak tampil dan tidak ikut total
+  (jumlah & retail revenue yang disembunyikan disebut di keterangan bawah tabel).
 
 ## Sumber data: revenue vs siswa
 - Semua angka **revenue** (Executive Summary, Branch/Product Performance, Agent Productivity, School Partner › By Revenue)

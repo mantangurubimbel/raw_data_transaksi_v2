@@ -3402,7 +3402,8 @@
         replay(el('agInfo'), 'fade-in');
         el('agNote').textContent = 'Retail = semua Payment Category selain BULK_BUYING. Retail New Txn = jumlah invoice unik NEW_TXN. ' +
           'AOV New Txn = revenue NEW_TXN ÷ Retail New Txn. Productivity = Retail New Txn ÷ jumlah hari kerja (Senin–Jumat) dalam periode; ' +
-          'hari libur nasional tidak dikecualikan. Branch = branch dengan retail revenue terbesar untuk agent tersebut.';
+          'hari libur nasional tidak dikecualikan. Branch = branch dengan retail revenue terbesar untuk agent tersebut.' +
+          (d.hidden && d.hidden.agents ? ' ' + d.hidden.agents + ' nama yang terdaftar di User Access (pengguna dashboard) tidak ditampilkan dan tidak ikut total (retail Rp ' + fmtFull.format(d.hidden.retailRevenue) + ').' : '');
         renderAgentTable();
       }
 
