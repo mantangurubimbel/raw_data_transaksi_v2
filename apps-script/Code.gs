@@ -104,6 +104,23 @@ function checkDialogNonce_(nonce) {
   }
 }
 
+/**
+ * Catat impor terakhir (dibaca halaman Settings › Status data). Disimpan di Script Properties
+ * "import:<jenis>". Email pengimpor hanya terisi bila Google mengizinkan (akun satu domain).
+ */
+function recordImport_(kind, info) {
+  try {
+    var by = '';
+    try { by = Session.getActiveUser().getEmail() || ''; } catch (e) { /* tidak tersedia */ }
+    info.at = new Date().toISOString();
+    info.by = by;
+    ['unmappedProductTypes', 'unmappedClassNames'].forEach(function (k) {
+      if (info[k] && info[k].length > 30) info[k] = info[k].slice(0, 30).concat(['… +' + (info[k].length - 30) + ' lainnya']);
+    });
+    PropertiesService.getScriptProperties().setProperty('import:' + kind, JSON.stringify(info));
+  } catch (e) { /* pencatatan gagal tidak boleh menggagalkan impor */ }
+}
+
 function showUploadDialog() {
   var html = HtmlService.createTemplateFromFile('Upload');
   html.columns = CONFIG.CSV_COLUMNS;
@@ -148,6 +165,10 @@ function importRawTxn(rows, fileName, nonce) {
     }
 
     writeToTarget_(target, result.data);
+    recordImport_('rawTxn', {
+      file: fileName || '', rows: result.data.length,
+      unmappedProductTypes: result.unmappedProductTypes, unmappedClassNames: result.unmappedClassNames
+    });
 
     return {
       rows: result.data.length,

@@ -67,6 +67,7 @@ function importMasterTarget(table, fileName, nonce) {
 
     var months = {};
     parsed.records.forEach(function (r) { months[r.month] = true; });
+    recordImport_('target', { file: fileName || '', rows: parsed.records.length, months: Object.keys(months).sort() });
     return {
       fileName: fileName || '',
       records: parsed.records.length,

@@ -260,6 +260,64 @@
       .at-pager button:disabled { opacity: .45; cursor: default; }
       .at-table td .sub2 { display: block; color: var(--text-secondary); font-size: 11px; margin-top: 2px; }
       .kpis.k5 { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+
+      /* Settings */
+      html[data-text="large"] .main > * { zoom: 1.1; }
+      .set-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: 16px; }
+      .set-grid .card { margin-bottom: 0; }
+      .set-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 0; border-top: 1px solid var(--border); }
+      .set-row:first-of-type { border-top: 0; padding-top: 4px; }
+      .set-row .lbl { font-size: 14px; font-weight: 600; }
+      .set-row .hint { display: block; font-size: 12px; color: var(--text-secondary); font-weight: 400; margin-top: 2px; }
+      .set-row select { height: 32px; min-width: 200px; max-width: 100%; padding: 0 8px; border: 1px solid var(--border); border-radius: 6px;
+        background: var(--surface-1); color: var(--text-primary); font: inherit; font-size: 13px; }
+      .set-acc { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 13px; margin: 2px 0 14px; }
+      .set-acc dt { color: var(--text-secondary); }
+      .set-acc dd { margin: 0; word-break: break-word; }
+      .role-pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--accent-soft); color: var(--accent-text); }
+      .set-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+      .danger-btn { color: var(--critical) !important; }
+      .set-admin-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 2px 12px; }
+      .set-admin-head h2 { font-size: 17px; margin: 0; display: flex; align-items: center; gap: 8px; }
+      .set-admin-head .ic { width: 20px; height: 20px; color: var(--accent); }
+      .src-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+      .src { border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+      .src .nm { font-weight: 600; font-size: 14px; }
+      .src .big { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; margin: 6px 0 2px; }
+      .src .meta { font-size: 12px; color: var(--text-secondary); }
+      .age-ok { color: var(--accent-text); } .age-warn { color: var(--critical); }
+      .chk-sum { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+      .chk-pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); font-size: 12px; }
+      .sd { width: 9px; height: 9px; border-radius: 50%; flex: none; display: inline-block; }
+      .sd-ok { background: var(--good); } .sd-warn { background: var(--series-4); } .sd-error { background: var(--critical); } .sd-info { background: var(--text-secondary); }
+      .chk-group { font-size: 11px; text-transform: uppercase; letter-spacing: .4px; color: var(--text-secondary); margin: 14px 0 4px; font-weight: 600; }
+      .chk { border-top: 1px solid var(--border); padding: 10px 0; }
+      .chk-h { display: flex; gap: 10px; align-items: baseline; }
+      .chk-h .sd { position: relative; top: 1px; }
+      .chk-t { font-weight: 600; font-size: 14px; }
+      .chk-s { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+      .chk details { margin: 6px 0 0 19px; font-size: 13px; }
+      .chk summary { cursor: pointer; color: var(--series-1); font-size: 12px; }
+      .chk ul { margin: 6px 0 0; padding-left: 18px; max-height: 220px; overflow: auto; }
+      .chk li { margin: 2px 0; word-break: break-word; }
+      .chk .hint2 { font-size: 12px; color: var(--text-secondary); margin: 6px 0 0; }
+      .tc-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--text-secondary); margin: 0 0 10px; }
+      .tc-legend span { display: inline-flex; align-items: center; gap: 6px; }
+      .tc-table th, .tc-table td { text-align: center; padding: 6px 4px; font-size: 12px; white-space: nowrap; }
+      .tc-table th:first-child, .tc-table td:first-child { text-align: left; position: sticky; left: 0; z-index: 1; background: var(--surface-1); min-width: 170px; padding-left: 8px; }
+      .tc-table th.now { color: var(--accent-text); }
+      .tc-c { display: inline-flex; align-items: center; justify-content: center; min-width: 38px; height: 22px; border-radius: 5px; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+      .tc-c.ok { background: var(--accent-soft); color: var(--accent-text); }
+      .tc-c.partial { background: rgba(210, 142, 5, .16); color: var(--series-4); }
+      .tc-c.none { background: rgba(220, 60, 61, .12); color: var(--critical); }
+      .tc-c.fut { opacity: .45; }
+      .tc-table tr.rg-row td { background: var(--surface-0); font-weight: 600; text-align: left; }
+      .tc-sub { font-size: 14px; font-weight: 600; margin: 18px 0 8px; }
+      @media (max-width: 760px) {
+        .set-grid { grid-template-columns: 1fr; }
+        .set-row select { min-width: 0; width: 100%; }
+        .tc-table th:first-child, .tc-table td:first-child { min-width: 120px; max-width: 130px; white-space: normal; }
+      }
       .at-foot { padding: 10px 2px 0; color: var(--text-secondary); font-size: 12px; }
       @media (max-width: 760px) {
         .at-page .fc-controls { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
@@ -1128,6 +1186,92 @@
           </div>
         </section>
 
+        <!-- ============ Settings ============ -->
+        <section class="page st-page set-page" data-page="settings" hidden>
+          <div class="set-grid">
+            <div class="card">
+              <div class="card-head"><h2>Tampilan</h2><span class="note" style="margin:0">Tersimpan di browser ini</span></div>
+              <div class="set-row">
+                <div><span class="lbl">Tema</span><span class="hint">Otomatis mengikuti pengaturan perangkat.</span></div>
+                <div class="seg" role="group" aria-label="Tema">
+                  <button type="button" data-theme-opt="auto" aria-pressed="true">Otomatis</button>
+                  <button type="button" data-theme-opt="light" aria-pressed="false">Terang</button>
+                  <button type="button" data-theme-opt="dark" aria-pressed="false">Gelap</button>
+                </div>
+              </div>
+              <div class="set-row">
+                <div><span class="lbl">Ukuran teks</span><span class="hint">Memperbesar isi halaman sekitar 10%.</span></div>
+                <div class="seg" role="group" aria-label="Ukuran teks">
+                  <button type="button" data-text-opt="normal" aria-pressed="true">Normal</button>
+                  <button type="button" data-text-opt="large" aria-pressed="false">Besar</button>
+                </div>
+              </div>
+              <div class="set-row">
+                <div><span class="lbl">Format angka</span><span class="hint" id="setNumPreview"></span></div>
+                <div class="seg" role="group" aria-label="Format angka">
+                  <button type="button" data-num-opt="compact" aria-pressed="true">Ringkas</button>
+                  <button type="button" data-num-opt="full" aria-pressed="false">Lengkap</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><h2>Saat dashboard dibuka</h2><span class="note" style="margin:0">Tersimpan di browser ini</span></div>
+              <div class="set-row">
+                <div><span class="lbl">Halaman awal</span><span class="hint">Dipakai bila alamat tidak menunjuk halaman tertentu.</span></div>
+                <select id="setStart" aria-label="Halaman awal"></select>
+              </div>
+              <div class="set-row">
+                <div><span class="lbl">Filter Region bawaan</span><span class="hint">Terpilih otomatis saat dibuka & saat Reset.</span></div>
+                <select id="setRegion" aria-label="Filter Region bawaan"><option value="">Semua region</option></select>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head"><h2>Akun</h2></div>
+              <dl class="set-acc">
+                <dt>Nama</dt><dd id="setName">–</dd>
+                <dt>Email</dt><dd id="setEmail">–</dd>
+                <dt>Akses</dt><dd id="setAccess">–</dd>
+                <dt>Peran</dt><dd><span class="role-pill" id="setRole">–</span></dd>
+              </dl>
+              <div class="set-actions">
+                <button type="button" class="ghost-btn" id="setLogout">Keluar</button>
+                <button type="button" class="ghost-btn danger-btn" id="setLogoutAll">Keluar dari semua perangkat</button>
+              </div>
+              <p class="note" id="setAccMsg" style="margin-top:10px">Sesi berlaku 30 hari sejak terakhir dipakai. Gunakan "Keluar dari semua perangkat" bila pernah masuk di perangkat lain yang tidak Anda pegang.</p>
+            </div>
+          </div>
+
+          <div id="setAdmin" hidden>
+            <div class="set-admin-head">
+              <h2><svg class="ic"><use href="#i-gauge"/></svg>Admin · Status & kesehatan data</h2>
+              <div class="set-actions">
+                <button type="button" class="ghost-btn" id="setRecheck"><svg class="ic"><use href="#i-reset"/></svg>Periksa ulang</button>
+                <button type="button" class="ghost-btn" id="setReload"><svg class="ic"><use href="#i-history"/></svg>Muat ulang cache</button>
+              </div>
+            </div>
+            <p class="note" id="setAdminMsg" style="margin:-4px 2px 12px"></p>
+            <div class="card">
+              <div class="card-head"><h2>Status data</h2><span class="note" style="margin:0" id="setToday"></span></div>
+              <div class="src-grid" id="setSources"></div>
+              <div class="src-grid" id="setImports" style="margin-top:12px"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h2>Kesehatan data</h2></div>
+              <div class="chk-sum" id="setChkSum"></div>
+              <div id="setChecks"></div>
+            </div>
+            <div class="card">
+              <div class="card-head">
+                <h2>Kelengkapan target</h2>
+                <div class="tg-controls"><label class="inline-label">Academic Year <select id="setAy"></select></label></div>
+              </div>
+              <div id="setTc"></div>
+            </div>
+          </div>
+        </section>
+
         <!-- ============ Halaman yang belum tersedia ============ -->
         <section class="page" data-page="placeholder" hidden>
           <div class="card placeholder">
@@ -1141,7 +1285,14 @@
 
     <script>
       var fmtRp = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
-      var fmtCompact = new Intl.NumberFormat('id-ID', { notation: 'compact', maximumFractionDigits: 2 });
+      /* Format angka (Settings): 'compact' = ringkas (1,25 M), 'full' = lengkap (1.250.000.000). Sumbu grafik tetap ringkas. */
+      var NUM_KEY = 'jt-num-format';
+      var NUM_MODE = storeGet(NUM_KEY, 'compact') === 'full' ? 'full' : 'compact';
+      var fmtFull = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
+      function modeFormat(compact) {
+        return { format: function (n) { return NUM_MODE === 'full' ? fmtFull.format(n) : compact.format(n); } };
+      }
+      var fmtCompact = modeFormat(new Intl.NumberFormat('id-ID', { notation: 'compact', maximumFractionDigits: 2 }));
       var fmtAxis = new Intl.NumberFormat('id-ID', { notation: 'compact', maximumFractionDigits: 1 });
       var fmtInt = new Intl.NumberFormat('id-ID');
       var fmtPct = new Intl.NumberFormat('id-ID', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -1170,6 +1321,20 @@
           b.addEventListener('click', function () { applyTheme(b.getAttribute('data-theme-opt')); });
         });
       })();
+
+      /* Ukuran teks (Settings) */
+      var TEXT_KEY = 'jt-text-size';
+      function applyTextSize(t) {
+        t = t === 'large' ? 'large' : 'normal';
+        if (t === 'large') document.documentElement.setAttribute('data-text', 'large');
+        else document.documentElement.removeAttribute('data-text');
+        document.querySelectorAll('[data-text-opt]').forEach(function (b) {
+          b.setAttribute('aria-pressed', String(b.getAttribute('data-text-opt') === t));
+        });
+        storeSet(TEXT_KEY, t);
+        if (typeof charts !== 'undefined' && charts) requestAnimationFrame(function () { Object.keys(charts).forEach(function (k) { charts[k].resize(); }); });
+      }
+      applyTextSize(storeGet(TEXT_KEY, 'normal'));
 
       /* ---------- Animasi angka ---------- */
       function countTo(node, to, format) {
@@ -1534,6 +1699,7 @@
           fillSelect('academicYear', data.options.academicYears);
           fillSelect('productType', data.options.productTypes);
           fillSelect('region', data.options.regions);
+          fillSettingsRegion();
           ['from', 'to'].forEach(function (id) {
             el(id).min = data.options.minDate;
             el(id).max = data.options.maxDate;
@@ -2116,6 +2282,8 @@
       });
       el('reset').addEventListener('click', function () {
         ['from', 'to', 'academicYear', 'region', 'productType'].forEach(function (id) { el(id).value = ''; });
+        var dr = storeGet(REGION_KEY, '');
+        if (dr) { addOptions('region', [dr]); el('region').value = dr; }
         targetState.month = ''; targetState.week = '';
         initialLoad = true; // Reset kembali ke Academic Year default
         studentState.stale = true;
@@ -3174,7 +3342,7 @@
       var agentState = { data: null, stale: true, seq: 0 };
       var agSort = { key: 'retailRevenue', dir: -1 };
       var agShowAll = false;
-      var fmtCompact1 = new Intl.NumberFormat('id-ID', { notation: 'compact', maximumFractionDigits: 1 });
+      var fmtCompact1 = modeFormat(new Intl.NumberFormat('id-ID', { notation: 'compact', maximumFractionDigits: 1 }));
       var AG_COLS = [
         { key: 'agent', label: 'Agent', type: 'text' },
         { key: 'branch', label: 'Branch', type: 'text', cls: 'hide-sm' },
@@ -3379,6 +3547,8 @@
         srState.data = null; srState.stale = true;
         atState.data = null; atState.stale = true;
         aaState.data = null; aaState.stale = true; aaPage = 0;
+        setState.data = null; setState.stale = true; setState.ay = '';
+        el('setAdmin').hidden = true;
         el('srSearch').value = '';
         targetState.month = ''; targetState.week = '';
       }
@@ -3442,18 +3612,29 @@
         var name = user.name || user.email;
         el('userName').textContent = name;
         el('userEmail').textContent = user.email;
-        el('userAccess').textContent = 'Akses: ' + (user.label || '–');
         el('userBox').title = user.email + ' · Akses: ' + (user.label || '–');
         var parts = name.split('@')[0].split(/[\s._-]+/).filter(Boolean);
         el('userAvatar').textContent = ((parts[0] || '?').charAt(0) + (parts[1] || '').charAt(0)).toUpperCase();
         document.body.classList.remove('locked');
+        el('userAccess').textContent = 'Akses: ' + (user.label || '–') + (user.admin ? ' · Admin' : '');
         studentState.stale = true;
         agentState.stale = true;
         productState.stale = true;
+        setState.stale = true;
         revenueStale = false;
         initialLoad = true;
+        // Filter Region bawaan (Settings): dipilih sebelum data pertama dimuat.
+        var dr = storeGet(REGION_KEY, '');
+        if (dr) { addOptions('region', [dr]); el('region').value = dr; }
         load();
-        go(currentRoute || location.hash, false);
+        // Halaman awal (Settings): hanya bila alamat tidak menunjuk halaman tertentu.
+        var route = currentRoute || location.hash;
+        if (!startApplied) {
+          startApplied = true;
+          var sp = storeGet(START_KEY, '');
+          if (!urlRoute && sp && ROUTES[sp]) route = sp;
+        }
+        go(route, false);
       }
 
       function authInit() {
@@ -3492,6 +3673,274 @@
 
       /* ---------------- Navigasi: sidebar & halaman ---------------- */
       // Halaman yang belum dibuat memakai template "Segera hadir" beserta rencana isinya.
+
+      /* ---------------- Settings ---------------- */
+      var START_KEY = 'jt-start-page';
+      var REGION_KEY = 'jt-default-region';
+      var setState = { data: null, stale: true, seq: 0, ay: '' };
+      var targetReload = false;
+
+      /** Tandai semua data perlu dimuat ulang dari server (dipakai "Muat ulang cache"). */
+      function markAllStale() {
+        [studentState, agentState, productState, srState, atState, aaState].forEach(function (st) { st.stale = true; });
+        revenueStale = true;
+        targetReload = true;
+      }
+
+      /** Format angka berubah: tampilkan ulang halaman dengan data yang sudah ada (tanpa memuat dari server). */
+      function rerenderForFormat() {
+        if (lastData) render(lastData);
+        if (SESSION) loadTarget();
+      }
+
+      function numPreview() {
+        var n = 1250000000;
+        el('setNumPreview').textContent = 'Contoh: ' + rpShort(n) + (NUM_MODE === 'full' ? ' (ringkas: Rp 1,25 M)' : ' (lengkap: Rp 1.250.000.000)');
+        document.querySelectorAll('[data-num-opt]').forEach(function (b) {
+          b.setAttribute('aria-pressed', String(b.getAttribute('data-num-opt') === NUM_MODE));
+        });
+      }
+
+      /** Opsi Region bawaan = opsi filter Region (terisi setelah data revenue pertama dimuat). */
+      function fillSettingsRegion() {
+        var regions = Array.prototype.map.call(el('region').options, function (o) { return o.value; }).filter(Boolean);
+        var dr = storeGet(REGION_KEY, '');
+        if (dr && regions.indexOf(dr) < 0) regions.push(dr);
+        setSelectOptions('setRegion', regions.sort(), 'Semua region', dr);
+      }
+
+      function renderSettings() {
+        numPreview();
+        // Halaman awal
+        var ss = el('setStart');
+        if (!ss.options.length) {
+          ss.innerHTML = Object.keys(ROUTES).filter(function (k) { return ROUTES[k].page; }).map(function (k) {
+            return '<option value="' + esc(k) + '">' + esc(ROUTES[k].title) + '</option>';
+          }).join('');
+        }
+        var sp = storeGet(START_KEY, DEFAULT_ROUTE);
+        ss.value = ROUTES[sp] ? sp : DEFAULT_ROUTE;
+        fillSettingsRegion();
+        // Akun
+        var u = (SESSION && SESSION.user) || {};
+        el('setName').textContent = u.name || '–';
+        el('setEmail').textContent = u.email || '–';
+        el('setAccess').textContent = u.label || '–';
+        el('setRole').textContent = u.role || 'Viewer';
+        // Admin
+        el('setAdmin').hidden = !u.admin;
+        if (u.admin) {
+          if (setState.stale) loadSettingsAdmin(); else renderSettingsAdmin();
+        }
+      }
+
+      function loadSettingsAdmin() {
+        if (!SESSION) { setState.stale = true; return; }
+        if (typeof google.script.run.getSettingsAdminData !== 'function') {
+          el('setAdminMsg').textContent = 'Fungsi server getSettingsAdminData belum ada. Salin file Settings.gs ke Apps Script lalu deploy versi baru.';
+          return;
+        }
+        var seq = ++setState.seq;
+        setState.stale = false;
+        el('setAdminMsg').textContent = 'Memeriksa data…';
+        el('setAdmin').style.opacity = '.55';
+        spinner(1);
+        google.script.run
+          .withSuccessHandler(function (d) {
+            spinner(-1);
+            if (seq !== setState.seq) return;
+            el('setAdmin').style.opacity = '';
+            setState.data = d;
+            el('setAdminMsg').textContent = (setState.notice ? setState.notice + ' ' : '') + 'Diperiksa ' + new Date().toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) + '.';
+            setState.notice = '';
+            renderSettingsAdmin();
+          })
+          .withFailureHandler(function (err) {
+            checkAuthError(err);
+            spinner(-1);
+            if (seq !== setState.seq) return;
+            el('setAdmin').style.opacity = '';
+            setState.stale = true;
+            el('setAdminMsg').textContent = '';
+            el('setChecks').innerHTML = '<div class="status error">' + esc((err && err.message) || err) + '</div>';
+          })
+          .getSettingsAdminData(tok({ academicYear: setState.ay }));
+      }
+
+      function ageHtml(days) {
+        if (days === null || days === undefined) return '';
+        var cls = days > 3 ? 'age-warn' : 'age-ok';
+        return ' · <span class="' + cls + '">' + (days <= 0 ? 'hari ini' : days + ' hari lalu') + '</span>';
+      }
+
+      function renderSettingsAdmin() {
+        var d = setState.data;
+        if (!d) return;
+        el('setToday').textContent = 'Hari ini: ' + fmtDate(d.today);
+        el('setSources').innerHTML = d.sources.map(function (s) {
+          return '<div class="src"><div class="nm">' + esc(s.sheet) + '</div>' +
+            (s.exists
+              ? '<div class="big">' + fmtInt.format(s.rows) + ' <span class="meta" style="font-weight:400">baris</span></div>' +
+                '<div class="meta">' + (s.lastDate ? 'Tanggal terakhir: <b>' + esc(fmtDate(s.lastDate)) + '</b>' + ageHtml(s.ageDays) : esc(s.note)) + '</div>' +
+                (s.lastDate ? '<div class="meta">' + esc(s.note) + '</div>' : '')
+              : '<div class="big" style="color:var(--critical);font-size:15px">Sheet tidak ditemukan</div>') +
+            '</div>';
+        }).join('');
+        function imp(title, x, extra) {
+          if (!x) return '<div class="src"><div class="nm">' + esc(title) + '</div><div class="meta" style="margin-top:6px">Belum tercatat. Tercatat otomatis mulai impor berikutnya lewat menu spreadsheet.</div></div>';
+          var at = new Date(x.at);
+          return '<div class="src"><div class="nm">' + esc(title) + '</div>' +
+            '<div class="meta" style="margin-top:6px">Waktu: <b>' + esc(at.toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })) + '</b></div>' +
+            '<div class="meta">Oleh: ' + esc(x.by || 'tidak diketahui') + '</div>' +
+            '<div class="meta">File: ' + esc(x.file || '–') + ' · ' + fmtInt.format(x.rows || 0) + ' ' + extra + '</div></div>';
+        }
+        el('setImports').innerHTML = imp('Impor CSV terakhir (Raw Txn)', d.imports.rawTxn, 'baris') +
+          imp('Impor Master Target terakhir', d.imports.target, 'branch-bulan');
+
+        var c = d.counts;
+        el('setChkSum').innerHTML = [['error', 'Bermasalah'], ['warn', 'Perlu dicek'], ['ok', 'Aman'], ['info', 'Info']]
+          .filter(function (x) { return c[x[0]]; })
+          .map(function (x) { return '<span class="chk-pill"><span class="sd sd-' + x[0] + '"></span>' + c[x[0]] + ' ' + x[1] + '</span>'; }).join('');
+        var html = '', grp = '';
+        var order = { error: 0, warn: 1, info: 2, ok: 3 };
+        var list = d.checks.slice().sort(function (a, b) {
+          return a.group === b.group ? order[a.status] - order[b.status] : 0;
+        });
+        list.forEach(function (k) {
+          if (k.group !== grp) { grp = k.group; html += '<div class="chk-group">' + esc(grp) + '</div>'; }
+          html += '<div class="chk"><div class="chk-h"><span class="sd sd-' + k.status + '"></span><div>' +
+            '<div class="chk-t">' + esc(k.title) + '</div><div class="chk-s">' + esc(k.summary) + '</div></div></div>';
+          if (k.items.length || k.hint) {
+            html += '<details' + (k.status === 'error' ? ' open' : '') + '><summary>' + (k.items.length ? 'Lihat ' + fmtInt.format(k.items.length + k.more) + ' item' : 'Petunjuk') + '</summary>';
+            if (k.items.length) html += '<ul>' + k.items.map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') +
+              (k.more ? '<li class="flat">… dan ' + fmtInt.format(k.more) + ' lainnya</li>' : '') + '</ul>';
+            if (k.hint) html += '<p class="hint2">' + esc(k.hint) + '</p>';
+            html += '</details>';
+          }
+          html += '</div>';
+        });
+        el('setChecks').innerHTML = html;
+        replay(el('setChecks'), 'fade-in');
+        renderTargetCompleteness(d.completeness);
+      }
+
+      function renderTargetCompleteness(t) {
+        setSelectOptions('setAy', t.academicYears, '', t.academicYear);
+        el('setAy').options[0].remove();
+        el('setAy').value = t.academicYear;
+        setState.ay = t.academicYear;
+        var html = '';
+        if (t.missingSheets.length) html += '<div class="warn">Tab ' + esc(t.missingSheets.join(', ')) + ' belum ada.</div>';
+        var incomplete = t.branches.filter(function (b) { return b.missingUpToNow > 0; }).length;
+        var noAnnual = t.branches.filter(function (b) { return b.annual === null; }).length;
+        html += '<p class="note" style="margin-top:0">' + fmtInt.format(t.branches.length) + ' branch (bertransaksi di AY ini/AY lalu atau sudah punya target). ' +
+          '<b>' + fmtInt.format(incomplete) + '</b> branch belum lengkap sampai bulan berjalan (' + esc(monthLabel(t.currentMonth)) + ')' +
+          ', <b>' + fmtInt.format(noAnnual) + '</b> belum punya Target Annual.</p>';
+        html += '<div class="tc-legend">' +
+          '<span><span class="tc-c ok">✓</span>Bulanan + semua minggu terisi</span>' +
+          '<span><span class="tc-c partial">M 3/5</span>Sebagian (M = ada bulanan, angka = minggu terisi)</span>' +
+          '<span><span class="tc-c none">–</span>Belum ada</span>' +
+          '<span><span class="tc-c ok fut">✓</span>Bulan belum berjalan (pudar)</span></div>';
+        if (!t.branches.length) {
+          html += '<div class="at-empty">Belum ada branch untuk Academic Year ini.</div>';
+        } else {
+          html += '<div class="table-scroll at-scroll"><table class="tc-table"><thead><tr><th>Branch</th><th>Annual</th>' +
+            t.months.map(function (m) {
+              return '<th class="' + (m === t.currentMonth ? 'now' : '') + '">' + esc(MONTHS_ID[Number(m.substring(5, 7)) - 1]) + '<span class="sub2" style="display:block;font-weight:400">' + t.weeksInMonth[m] + ' mg</span></th>';
+            }).join('') + '</tr></thead><tbody>';
+          groupByRegion(t.branches, [], null).forEach(function (g) {
+            html += '<tr class="rg-row"><td colspan="' + (t.months.length + 2) + '">' + rgLabel(g.region, g.items.length) + '</td></tr>';
+            g.items.forEach(function (b) {
+              html += '<tr><td title="' + esc(b.branch) + '">' + esc(b.branch) + (b.missingUpToNow ? ' <span class="flat" style="font-size:11px">· ' + b.missingUpToNow + ' bln</span>' : '') + '</td>' +
+                '<td>' + (b.annual === null ? '<span class="tc-c none">–</span>' : '<span class="tc-c ok" title="' + esc(fmtRp.format(b.annual)) + '">' + esc(fmtAxis.format(b.annual)) + '</span>') + '</td>' +
+                b.cells.map(function (c) {
+                  var fut = c.month > t.currentMonth ? ' fut' : '';
+                  var txt = c.status === 'ok' ? '✓' : c.status === 'none' ? '–' : (c.monthly ? 'M ' : '') + c.weeks + '/' + c.weeksTotal;
+                  var tip = monthLabel(c.month) + ': target bulanan ' + (c.monthly ? 'ada' : 'belum ada') + ', mingguan ' + c.weeks + ' dari ' + c.weeksTotal + ' minggu';
+                  return '<td><span class="tc-c ' + c.status + fut + '" title="' + esc(tip) + '">' + esc(txt) + '</span></td>';
+                }).join('') + '</tr>';
+            });
+          });
+          html += '</tbody></table></div>';
+        }
+
+        html += '<div class="tc-sub">Cek Target Mingguan vs Bulanan</div>';
+        if (!t.mismatchCount) {
+          html += '<p class="note"><span class="sd sd-ok"></span> Semua total target mingguan sama dengan target bulanannya (AY ' + esc(t.academicYear) + ').</p>';
+        } else {
+          html += '<p class="note">' + fmtInt.format(t.mismatchCount) + ' branch-bulan: total mingguan berbeda dengan bulanan.</p>' +
+            '<div class="table-scroll at-scroll" style="max-height:320px"><table class="at-table"><thead><tr><th>Bulan</th><th>Branch</th><th class="num">Bulanan</th><th class="num">Total mingguan</th><th class="num">Selisih</th></tr></thead><tbody>' +
+            t.mismatches.map(function (i) {
+              var diff = i.weekly - i.monthly;
+              return '<tr><td>' + esc(monthLabel(i.month)) + '</td><td class="wrap">' + esc(i.branch) + '</td><td class="num">' + esc(fmtFull.format(i.monthly)) +
+                '</td><td class="num">' + esc(fmtFull.format(i.weekly)) + '</td><td class="num ' + (diff > 0 ? 'up' : 'down') + '">' + (diff > 0 ? '+' : '−') + esc(fmtFull.format(Math.abs(diff))) + '</td></tr>';
+            }).join('') + '</tbody></table></div>';
+        }
+
+        html += '<div class="tc-sub">Target Agent bulan berjalan (' + esc(monthLabel(t.currentMonth)) + ')</div>';
+        if (!t.agentSheetExists) {
+          html += '<p class="note">Tab Target Agent belum ada.</p>';
+        } else if (!t.agentGapCount) {
+          html += '<p class="note"><span class="sd sd-ok"></span> Semua ' + fmtInt.format(t.activeAgents) + ' agent aktif (bertransaksi 8 minggu terakhir) sudah punya target untuk semua minggu bulan ini.</p>';
+        } else {
+          html += '<p class="note">' + fmtInt.format(t.agentGapCount) + ' dari ' + fmtInt.format(t.activeAgents) + ' agent aktif (bertransaksi 8 minggu terakhir) belum punya target lengkap untuk bulan ini.</p>' +
+            '<div class="table-scroll at-scroll" style="max-height:360px"><table class="at-table"><thead><tr><th>Agent</th><th>Branch</th><th>Transaksi terakhir</th><th class="num">Minggu bertarget</th></tr></thead><tbody>' +
+            t.agentGaps.map(function (a) {
+              return '<tr><td class="wrap">' + esc(a.agent) + '</td><td class="wrap">' + esc(a.branch) + '</td><td>' + esc(fmtDate(a.lastTxn)) +
+                '</td><td class="num ' + (a.covered ? '' : 'ach-low') + '">' + a.covered + ' / ' + a.total + '</td></tr>';
+            }).join('') + '</tbody></table></div>';
+        }
+        el('setTc').innerHTML = html;
+      }
+
+      (function initSettings() {
+        document.querySelectorAll('[data-text-opt]').forEach(function (b) {
+          b.addEventListener('click', function () { applyTextSize(b.getAttribute('data-text-opt')); });
+        });
+        document.querySelectorAll('[data-num-opt]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            var m = b.getAttribute('data-num-opt') === 'full' ? 'full' : 'compact';
+            if (m === NUM_MODE) return;
+            NUM_MODE = m;
+            storeSet(NUM_KEY, m);
+            numPreview();
+            rerenderForFormat();
+          });
+        });
+        el('setStart').addEventListener('change', function () { storeSet(START_KEY, this.value); });
+        el('setRegion').addEventListener('change', function () { storeSet(REGION_KEY, this.value); });
+        el('setAy').addEventListener('change', function () { setState.ay = this.value; loadSettingsAdmin(); });
+        el('setRecheck').addEventListener('click', function () { loadSettingsAdmin(); });
+        el('setReload').addEventListener('click', function () {
+          var btn = this;
+          btn.disabled = true;
+          google.script.run
+            .withSuccessHandler(function () {
+              btn.disabled = false;
+              markAllStale();
+              setState.notice = 'Cache server dibersihkan; semua halaman memuat data terbaru saat dibuka.';
+              loadSettingsAdmin();
+            })
+            .withFailureHandler(function (err) { btn.disabled = false; checkAuthError(err); el('setAdminMsg').textContent = (err && err.message) || String(err); })
+            .adminClearCache(tok({}));
+        });
+        el('setLogout').addEventListener('click', function () { el('logoutBtn').click(); });
+        el('setLogoutAll').addEventListener('click', function () {
+          if (!SESSION) return;
+          if (!confirm('Keluar dari semua perangkat? Anda dan semua perangkat lain yang memakai email ini harus masuk ulang dengan kode email.')) return;
+          var t = SESSION.token, btn = this;
+          btn.disabled = true;
+          google.script.run
+            .withSuccessHandler(function (r) {
+              btn.disabled = false;
+              endSession();
+              showLogin('Anda telah keluar dari ' + r.sessions + ' sesi di semua perangkat.');
+            })
+            .withFailureHandler(function (err) { btn.disabled = false; checkAuthError(err); el('setAccMsg').textContent = (err && err.message) || String(err); })
+            .logoutAll(t);
+        });
+      })();
+
       var ROUTES = {
         'executive-summary': { title: 'Executive Summary', page: 'executive-summary', data: 'revenue', extra: 'students', filters: ['academicYear', 'from', 'to', 'region', 'productType'] },
         'branch-performance': { title: 'Branch Performance', group: 'revenue', page: 'branch-performance', data: 'revenue', filters: ['academicYear', 'from', 'to', 'region', 'productType'] },
@@ -3503,10 +3952,12 @@
         'school-bac': { title: 'School Partner · By BAC Students', group: 'school', page: 'school-bac', data: 'students', filters: ['academicYear', 'from', 'to', 'region'] },
         'alltime-branch': { title: 'All Time Performance · Branch', group: 'alltime', page: 'alltime-branch', data: 'alltimeBranch' },
         'alltime-agent': { title: 'All Time Performance · Agent Career History', group: 'alltime', page: 'alltime-agent', data: 'alltimeAgent' },
-        'settings': { title: 'Settings', desc: 'Menu pengaturan belum tersedia.' }
+        'settings': { title: 'Settings', page: 'settings', data: 'settings' }
       };
       var DEFAULT_ROUTE = 'executive-summary';
       var currentRoute = null;
+      var urlRoute = null;      // halaman yang diminta lewat alamat (#...) saat dibuka
+      var startApplied = false; // halaman awal (Settings) hanya dipakai sekali per pembukaan
       var hasGsHistory = !!(window.google && google.script && google.script.history && google.script.url);
 
       function storeGet(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
@@ -3538,6 +3989,7 @@
           : r.data === 'schoolRevenue' ? 'Sumber: sheet <b>[Use] Raw Txn</b> (kolom School Name) · Retail + Bulk Buying'
           : r.data === 'alltimeBranch' ? 'Performa target mingguan dan revenue sepanjang periode yang dipilih.'
           : r.data === 'alltimeAgent' ? 'Performa target mingguan dan revenue agent sepanjang periode karier yang dipilih.'
+          : r.data === 'settings' ? 'Pengaturan tampilan, akun' + (SESSION && SESSION.user && SESSION.user.admin ? ', serta status & kesehatan data (Admin).' : '.')
           : r.page ? 'Sumber: sheet <b>[Use] Raw Txn</b>' : 'Segera hadir';
         // Data dimuat saat dibutuhkan halaman.
         if (r.data === 'students') {
@@ -3552,9 +4004,12 @@
           if (atState.stale) loadAllTimeBranch(); else renderAllTimeBranch();
         } else if (r.data === 'alltimeAgent') {
           if (aaState.stale) loadAgentCareer(); else renderAgentCareer();
+        } else if (r.data === 'settings') {
+          renderSettings();
         } else if (r.data === 'revenue' && revenueStale) {
           revenueStale = false;
           load();
+          if (targetReload) { targetReload = false; loadTarget(); }
         }
         // Halaman revenue yang juga menampilkan data siswa (Executive Summary).
         if (r.extra === 'students') {
@@ -3626,9 +4081,10 @@
         if (hasGsHistory) {
           // Web app Apps Script: alamat halaman disimpan di URL utama (…/exec#branch-performance).
           google.script.history.setChangeHandler(function (e) { go((e.location && e.location.hash) || DEFAULT_ROUTE, false); });
-          google.script.url.getLocation(function (loc) { go(loc.hash || DEFAULT_ROUTE, false); });
+          google.script.url.getLocation(function (loc) { urlRoute = loc.hash || ''; go(loc.hash || DEFAULT_ROUTE, false); });
         } else {
           window.addEventListener('popstate', function () { go(location.hash, false); });
+          urlRoute = location.hash.replace(/^#/, '');
           go(location.hash, false);
         }
       })();

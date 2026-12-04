@@ -12,9 +12,11 @@
  * Sesi: sliding 30 hari tanpa batas maksimum — setiap kali dashboard dipakai masa berlaku dihitung ulang
  * 30 hari. Kedaluwarsa hanya bila tidak dipakai 30 hari berturut-turut, atau pengguna menekan Keluar.
  *
- * Tab "User Access": Email | Akses | Nama | Aktif
+ * Tab "User Access": Email | Akses | Nama | Aktif | Peran
  *   Akses: ALL, nama Region, atau nama Branch (Cluster); satu email boleh banyak baris.
  *   Aktif: FALSE = akses dicabut (kosong dianggap aktif).
+ *   Peran: Admin atau Viewer (kosong = Viewer). Admin melihat bagian admin di halaman Settings.
+ *          Bila kolom Peran belum ada, pengguna dengan Akses ALL dianggap Admin.
  */
 
 var AUTH_CONFIG = {
@@ -108,6 +110,28 @@ function logout(token) {
   return { ok: true };
 }
 
+/** Keluar dari semua perangkat: hapus semua sesi milik email pengguna ini (termasuk sesi sekarang). */
+function logoutAll(token) {
+  var s = checkSession_(token);
+  var props = PropertiesService.getScriptProperties();
+  var all = props.getProperties();
+  var n = 0;
+  Object.keys(all).forEach(function (k) {
+    if (k.indexOf('sess:') !== 0) return;
+    try {
+      if (normalizeEmail_(JSON.parse(all[k]).e) === s.email) { props.deleteProperty(k); n++; }
+    } catch (e) { /* abaikan entri rusak */ }
+  });
+  return { ok: true, sessions: n };
+}
+
+/** Untuk fungsi khusus Admin: cek sesi lalu tolak bila pengguna bukan Admin. */
+function requireAdmin_(filters) {
+  var access = requireSession_(filters);
+  if (!access.admin) throw new Error('Hanya Admin yang dapat membuka bagian ini. Minta pemilik dashboard mengisi kolom Peran = Admin di tab "' + AUTH_CONFIG.ACCESS_SHEET + '".');
+  return access;
+}
+
 /* ------------------------------------------------------------------ */
 /* Pemeriksaan sesi & hak akses (dipakai fungsi data)                  */
 /* ------------------------------------------------------------------ */
@@ -188,6 +212,7 @@ function parseAccess_(values, email) {
   if (!values || values.length < 2) return null;
   var header = values[0].map(function (h) { return String(h).trim().toLowerCase(); });
   var ce = header.indexOf('email'), ca = header.indexOf('akses'), cn = header.indexOf('nama'), cx = header.indexOf('aktif');
+  var cp = header.indexOf('peran');
   if (ce < 0 || ca < 0) throw new Error('Tab "' + AUTH_CONFIG.ACCESS_SHEET + '" harus punya kolom Email dan Akses.');
   var target = normalizeEmail_(email);
   var acc = { all: false, keys: {}, name: '', items: [] };
@@ -201,12 +226,16 @@ function parseAccess_(values, email) {
     if (!a) continue;
     found = true;
     if (!acc.name && cn >= 0) acc.name = String(r[cn]).trim();
+    if (cp >= 0 && String(r[cp]).trim().toLowerCase() === 'admin') acc.admin = true;
     if (a.toLowerCase() === 'all') acc.all = true;
     acc.keys[a.toLowerCase()] = true;
     acc.items.push(a);
   }
   if (!found) return null;
   acc.label = acc.all ? 'Semua branch' : acc.items.join(', ');
+  if (cp < 0) acc.admin = acc.all; // kolom Peran belum ada: Akses ALL = Admin
+  acc.admin = !!acc.admin;
+  acc.roleFromColumn = cp >= 0;
   return acc;
 }
 
@@ -247,7 +276,7 @@ function randomCode_() {
 }
 
 function userInfo_(email, access) {
-  return { email: email, name: access.name || '', label: access.label || '' };
+  return { email: email, name: access.name || '', label: access.label || '', role: access.admin ? 'Admin' : 'Viewer', admin: !!access.admin };
 }
 
 /** Jalankan sekali dari editor untuk memberi izin kirim email (MailApp) ke script. */

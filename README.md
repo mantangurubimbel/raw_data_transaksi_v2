@@ -63,7 +63,7 @@ Menambahkan menu **Import Transaksi → Upload CSV ke Raw Txn** di Google Sheet.
 | School Partner › By Revenue | KPI sekolah, revenue sekolah, porsi Bulk Buying, porsi 10 teratas; tabel ranking sekolah (revenue, retail, bulk, invoice, vs LY, vs L2Y) dengan filter Branch & pencarian; tooltip nama sekolah = rincian per branch |
 | All Time Performance › Branch | Pilih branch + rentang bulan; KPI Total Target, Total Revenue, Capaian, jumlah Minggu; grafik mingguan Revenue vs Revenue LY vs Target Mingguan; tabel Performa Mingguan |
 | All Time Performance › Agent Career History | Pilih agent + rentang bulan; KPI Total Target, Total Revenue, Capaian, New Transaction (+ New Txn BAC), jumlah Branch; grafik mingguan Revenue vs Target; tabel Performa Mingguan (berhalaman); Ringkasan per Branch |
-| Settings | *Segera hadir* |
+| Settings | Pengaturan pribadi (tema, ukuran teks, format angka, halaman awal, filter Region bawaan), info akun + **Keluar dari semua perangkat**; khusus **Admin**: Status data, Kesehatan data, Kelengkapan target |
 | Other Links | Data Bayar, Bedah chat Agent (tab baru) |
 
 
@@ -262,16 +262,42 @@ Google dan tanpa akses ke spreadsheet. File: `apps-script/Auth.gs`.
    mengubah branch berlaku ≤ 1 menit, walaupun sesi masih berlaku.
 
 ## Tab `User Access`
-| Email | Akses | Nama | Aktif |
-|---|---|---|---|
-| budi@ruangguru.com | ALL | Budi | TRUE |
-| sari@brainacademy.id | Regional - Malang Raya | Sari | TRUE |
-| andi@gmail.com | Malang - Klojen | Andi | TRUE |
-| andi@gmail.com | Batu - Agus Salim | Andi | TRUE |
+| Email | Akses | Nama | Aktif | Peran |
+|---|---|---|---|---|
+| budi@ruangguru.com | ALL | Budi | TRUE | Admin |
+| sari@brainacademy.id | Regional - Malang Raya | Sari | TRUE | Viewer |
+| andi@gmail.com | Malang - Klojen | Andi | TRUE | |
+| andi@gmail.com | Batu - Agus Salim | Andi | TRUE | |
 
 - **Akses**: `ALL`, nama **Region**, atau nama **Branch** (Cluster); satu email boleh banyak baris; tidak peka huruf besar/kecil.
 - **Aktif** `FALSE` = akses dicabut (kosong dianggap aktif).
+- **Peran** (opsional): `Admin` atau `Viewer` (kosong = Viewer). Admin melihat bagian admin di halaman Settings.
+  Bila kolom **Peran** belum ada, pengguna dengan Akses `ALL` otomatis dianggap Admin. Peran tidak mengubah hak akses
+  branch — tetap mengikuti kolom Akses.
 - Semua data (revenue, target, siswa, agent, sekolah) disaring **di server** sesuai akses.
+
+## Settings
+**Pengaturan pribadi** (tersimpan di browser masing-masing, tidak memengaruhi pengguna lain):
+- **Tema** Otomatis/Terang/Gelap, **Ukuran teks** Normal/Besar (±10%).
+- **Format angka** Ringkas (Rp 1,25 M) / Lengkap (Rp 1.250.000.000) untuk tabel & kartu; sumbu grafik tetap ringkas.
+- **Halaman awal** setelah dashboard dibuka (bila alamat tidak menunjuk halaman tertentu) dan **Filter Region bawaan**
+  (terpilih saat dibuka & saat Reset).
+- **Akun**: nama, email, akses, peran; **Keluar** dan **Keluar dari semua perangkat** (menghapus semua sesi email tsb.).
+
+**Admin** (`Settings.gs`, membaca seluruh isi spreadsheet tanpa saringan branch):
+- **Status data**: jumlah baris & tanggal transaksi terakhir `[Use] Raw Txn` dan `Raw User` (merah bila > 3 hari),
+  jumlah baris `Raw Txn`, serta **impor terakhir** (waktu, oleh siapa, file, jumlah baris) untuk Upload CSV dan
+  Import Master Target. Impor mulai tercatat setelah `Code.gs` & `TargetImport.gs` versi ini dipasang
+  ("oleh" hanya terisi bila Google mengizinkan membaca email pengimpor).
+- **Kesehatan data**: kolom wajib/opsional `[Use] Raw Txn`, header `Raw Txn` A–S, kolom `Raw User`, sheet Validation;
+  branch tanpa Region; baris tanpa Payment Date/Academic Year; New Product Type yang tidak masuk kolom produk;
+  nilai yang tidak ada di Validation saat impor terakhir; branch `Raw User` yang tidak ada di transaksi;
+  Week tidak valid & Cluster tak dikenal di tab target; nama Target Agent yang tidak ada di transaksi dan baris
+  Target Agent yang tidak valid.
+- **Kelengkapan target** per Academic Year: matriks branch × bulan (✓ = Target Bulanan + semua minggu terisi,
+  `M 3/5` = sebagian, – = belum ada), Target Annual, hasil **Cek Target Mingguan vs Bulanan**, dan agent aktif
+  (bertransaksi 8 minggu terakhir) yang belum punya Target Agent lengkap untuk bulan berjalan.
+- **Muat ulang cache**: membersihkan cache server (tab User Access) dan memuat ulang data semua halaman.
 
 ## Keamanan tambahan
 - Fungsi impor (`importRawTxn`, `importMasterTarget`) hanya bisa dijalankan dari dialog yang dibuka lewat **menu
