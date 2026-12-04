@@ -1102,7 +1102,7 @@
             <div class="kpis k5 dim">
               <div class="kpi ik"><svg class="ic"><use href="#i-target"/></svg><div class="label">Total Target</div><div class="value" id="aaTarget">–</div><div class="delta" id="aaTargetNote">Periode karier terpilih</div></div>
               <div class="kpi ik"><svg class="ic"><use href="#i-money"/></svg><div class="label">Total Revenue</div><div class="value" id="aaRevenue">–</div><div class="delta">Revenue selain Bulk Buying</div></div>
-              <div class="kpi ik"><svg class="ic"><use href="#i-gauge"/></svg><div class="label">Capaian</div><div class="value" id="aaAch">–</div><div class="delta">Total revenue ÷ total target</div></div>
+              <div class="kpi ik"><svg class="ic"><use href="#i-gauge"/></svg><div class="label">Capaian</div><div class="value" id="aaAch">–</div><div class="delta">Revenue ÷ target (minggu bertarget)</div></div>
               <div class="kpi ik"><svg class="ic"><use href="#i-hash"/></svg><div class="label">New Transaction</div><div class="value" id="aaNew">–</div><div class="delta" id="aaNewNote"></div></div>
               <div class="kpi ik"><svg class="ic"><use href="#i-building"/></svg><div class="label">Branch</div><div class="value" id="aaBranches">–</div><div class="delta">Branch unik yang ditempati</div></div>
             </div>
@@ -3065,7 +3065,7 @@
         el('aaShowing').innerHTML = 'Menampilkan performa karier <b>' + esc(d.agent) + '</b> · ' +
           esc(monthLabel(d.fromMonth)) + ' – ' + esc(monthLabel(d.toMonth)) + '.';
         if (!d.weeks.length) {
-          el('aaInfo').querySelector('span').innerHTML = 'Agent ini tidak punya transaksi pada periode terpilih.';
+          el('aaInfo').querySelector('span').innerHTML = 'Agent ini tidak punya transaksi maupun target pada periode terpilih.';
           ['aaTarget', 'aaRevenue', 'aaAch', 'aaNew', 'aaBranches'].forEach(function (id) { el(id).textContent = '–'; });
           el('aaNewNote').textContent = '';
           noChart(el('aaChart'), 'Tidak ada transaksi pada periode ini.', 'aa');
@@ -3075,9 +3075,13 @@
           return;
         }
         var t = d.totals;
-        el('aaInfo').querySelector('span').innerHTML = 'Tanggal transaksi terakhir untuk pilihan ini: <b>' + (d.latest ? esc(fmtDate(d.latest)) : '–') + '</b>';
+        el('aaInfo').querySelector('span').innerHTML = 'Tanggal transaksi terakhir untuk pilihan ini: <b>' + (d.latest ? esc(fmtDate(d.latest)) : '–') + '</b>' +
+          (d.targetSheetMissing ? ' · <span class="down">Tab <b>' + esc(d.targetSheet) + '</b> belum ada, target tampil "–".</span>' : '') +
+          (t.invalidTargets ? ' · <span class="down">' + t.invalidTargets + ' baris target agent ini punya Bulan/Week tidak valid.</span>' : '');
         countTo(el('aaTarget'), t.target, function (x) { return t.weeksWithTarget ? rpShort(x) : '–'; });
-        el('aaTargetNote').textContent = t.weeksWithTarget ? 'Periode karier terpilih · ' + t.weeksWithTarget + ' minggu bertarget' : 'Belum ada target mingguan';
+        el('aaTargetNote').textContent = t.weeksWithTarget
+          ? 'Periode karier terpilih · ' + t.weeksWithTarget + ' minggu bertarget' + (t.weeksWithoutTarget ? ', ' + t.weeksWithoutTarget + ' tanpa target' : '')
+          : 'Belum ada target di tab ' + d.targetSheet;
         countTo(el('aaRevenue'), t.revenue, function (x) { return rpShort(x); });
         countTo(el('aaAch'), t.achievement || 0, function (x) { return t.achievement === null ? '–' : fmtPct.format(x); });
         setInt('aaNew', t.newTxn);
@@ -3107,14 +3111,15 @@
         var html = '<div class="table-scroll"><table class="at-table"><thead><tr><th>Minggu</th><th class="hide-sm">Bulan</th><th>Branch</th>' +
           '<th class="num">Target Mingguan</th><th class="num">Revenue</th><th class="num">Capaian</th></tr></thead><tbody>';
         rows.slice(aaPage * AA_PAGE_SIZE, (aaPage + 1) * AA_PAGE_SIZE).forEach(function (w, i) {
-          var tip = shortDate(w.start) + ' – ' + fmtDate(w.end) + (w.branchTarget !== null ? ' · target branch ' + fmtRp.format(w.branchTarget) + ' ÷ ' + w.agentsInBranch + ' agent' : '');
-          html += '<tr class="fade-up" style="animation-delay:' + i * 15 + 'ms" title="' + esc(tip) + '">' +
+          var tip = shortDate(w.start) + ' – ' + fmtDate(w.end) + (w.noTxn ? ' · tidak ada transaksi' : '') + (w.target === null ? ' · tidak ada target' : '');
+          html += '<tr class="' + (w.future ? 'future ' : '') + 'fade-up" style="animation-delay:' + i * 15 + 'ms" title="' + esc(tip) + '">' +
             '<td>W' + w.week + '<span class="at-m"> ' + esc(MONTHS_ID[Number(w.month.substring(5, 7)) - 1] + ' ' + w.month.substring(2, 4)) + '</span></td>' +
             '<td class="hide-sm">' + esc(monthLabel(w.month)) + '</td><td class="wrap">' + esc(w.branch) + '</td>' +
             '<td class="num">' + (w.target === null ? '<span class="flat">–</span>' : esc(rpShort(w.target))) + '</td>' +
             '<td class="num rev">' + esc(rpShort(w.revenue)) + '</td>' + achCell(w.achievement) + '</tr>';
         });
-        html += '</tbody></table></div><div class="at-pager"><span>' + rows.length + ' minggu · halaman ' + (aaPage + 1) + ' dari ' + pages + '</span>' +
+        html += '</tbody></table></div><div class="at-foot">Target dari tab <b>' + esc(d.targetSheet) + '</b>; minggu tanpa target = "–" dan tidak dihitung di Capaian. ' +
+          'Minggu pudar = belum berjalan.</div><div class="at-pager"><span>' + rows.length + ' minggu · halaman ' + (aaPage + 1) + ' dari ' + pages + '</span>' +
           (pages > 1 ? '<span class="pg"><button type="button" id="aaPrev"' + (aaPage === 0 ? ' disabled' : '') + '>Sebelumnya</button>' +
             '<span>' + (aaPage + 1) + ' / ' + pages + '</span><button type="button" id="aaNext"' + (aaPage >= pages - 1 ? ' disabled' : '') + '>Berikutnya</button></span>' : '') +
           '</div>';
@@ -3127,7 +3132,7 @@
         var box = el('aaChart');
         var labels = d.weeks.map(function (w) { return 'W' + w.week + ' ' + monthLabel(w.month); });
         var series = [
-          { key: 'rev', name: 'Revenue Aktual', values: d.weeks.map(function (w) { return w.revenue; }), varName: '--series-1' },
+          { key: 'rev', name: 'Revenue Aktual', values: d.weeks.map(function (w) { return w.future ? null : w.revenue; }), varName: '--series-1' },
           { key: 'tgt', name: 'Target Mingguan', values: d.weeks.map(function (w) { return w.target; }), varName: '--text-secondary', dashed: true }
         ];
         el('aaLegend').innerHTML = series.map(function (s) { return '<span class="key">' + lineSwatch(s.varName, s.dashed) + esc(s.name) + '</span>'; }).join('');
@@ -3153,7 +3158,6 @@
           html += tipRow('Target', lineSwatch('--text-secondary', true), w.target === null ? '–' : esc(fmtRp.format(Math.round(w.target))));
           html += tipRow('Revenue', lineSwatch('--series-1'), esc(fmtRp.format(w.revenue)));
           html += tipRow('Capaian', '', achievementHtml(w.achievement));
-          if (w.branchTarget !== null) html += tipRow('Target branch ÷ agent', '', esc(rpShort(w.branchTarget)) + ' ÷ ' + w.agentsInBranch);
           return html;
         });
       }

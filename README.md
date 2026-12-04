@@ -206,12 +206,18 @@ jumlah siswa, Renewal Rate); urutan branch di dalam region tetap seperti sebelum
   tidak ada tahun lalu (mis. W5). Capaian = Revenue ÷ Target Mingguan.
 
 ## All Time Performance › Agent Career History
-- Hanya minggu ketika agent punya transaksi (Senin–Minggu, bulan mengikuti hari Kamis) dalam rentang bulan terpilih.
-- **Branch** minggu itu = branch tempat agent paling banyak bertransaksi minggu itu.
-- **Revenue** = revenue selain Bulk Buying. **New Transaction** = invoice unik NEW_TXN; New Txn BAC = produk BAC.
-- **Target agent** = Target Mingguan branch ÷ jumlah agent yang bertransaksi di branch itu pada minggu yang sama
-  (rincian terlihat di tooltip grafik / hover baris tabel).
-- Fungsi server ada di `apps-script/AllTime.gs` (`getAgentAllTimeData`).
+- Target dari tab **`Target Agent`** (diisi langsung di sheet), header baris 1:
+  `Bulan | Week | Agent Name | Cluster | Target Mingguan` (urutan bebas, kolom lain diabaikan).
+  - `Bulan` = `yyyy-mm`, `Week` = 1–5 mengikuti aturan minggu yang sama (Senin–Minggu, bulan mengikuti hari Kamis).
+    Week yang tidak ada di bulan itu (mis. W5 pada bulan 4 minggu) diabaikan dan diberi peringatan di halaman.
+  - `Agent Name` dicocokkan tanpa membedakan huruf besar/kecil & spasi berlebih. Baris ganda dijumlahkan.
+  - `Cluster` dipakai untuk hak akses dan sebagai branch agent minggu itu.
+- Minggu yang tampil = minggu dengan transaksi agent **atau** baris target, dalam rentang bulan terpilih
+  (minggu bertarget tanpa transaksi tampil dengan Revenue 0).
+- Minggu tanpa target = `–` dan tidak dihitung di Capaian (Capaian = revenue minggu bertarget ÷ total target).
+- Branch minggu tanpa target = branch tempat agent paling banyak bertransaksi minggu itu.
+- **Revenue** = selain Bulk Buying. **New Transaction** = invoice unik NEW_TXN; New Txn BAC = produk BAC.
+- Fungsi server: `apps-script/AllTime.gs` (`getAgentAllTimeData`).
 
 ## Sumber data: revenue vs siswa
 - Semua angka **revenue** (Executive Summary, Branch/Product Performance, Agent Productivity, School Partner › By Revenue)
