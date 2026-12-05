@@ -364,10 +364,10 @@
       .pv-table tbody tr:hover td { background: var(--hover); }
       .pv-table tfoot td { font-weight: 700; border-top: 1px solid var(--border); border-bottom: 0; }
       .pv3 th.pv-grp { text-align: center; border-left: 1px solid var(--border); }
-      .pv3 th.pv-sub { font-size: 10px; text-transform: none; letter-spacing: 0; color: var(--text-secondary); font-weight: 600; white-space: nowrap; min-width: 0; }
+      .pv3 th.pv-sub { font-size: 11px; text-transform: none; letter-spacing: 0; color: var(--text-secondary); font-weight: 600; white-space: nowrap; min-width: 0; }
+      .pv3 th.pv-sub.pv-pcth { font-size: 9px; letter-spacing: -.1px; }
       .pv3 td.pv-rev, .pv3 th.pv-rev { border-left: 1px solid var(--border); }
-      .pv3 td.pv-pct { font-size: 11px; color: var(--text-secondary); }
-      .pv3 td.pv-ly { font-size: 12px; }
+      .pv3 td.pv-pct { color: var(--text-secondary); }
       .pv3 .pv-total { border-right: 0; }
       .pv3 td.pv-total { font-weight: 700; }
       .pv3 thead tr + tr th:first-child { left: auto; min-width: 0; max-width: none; text-align: right; border-right: 0; overflow: visible; }
@@ -2883,7 +2883,7 @@
             return '<th colspan="3" class="pv-grp ' + c.cls + '" title="' + esc(t) + '">' + esc(c.label) + '</th>';
           }).join('') + '</tr><tr>' +
           cols.map(function () {
-            return '<th class="pv-sub pv-rev">Rev</th><th class="pv-sub" title="Revenue kolom ÷ total revenue branch termasuk Bulk Buying">% to Total Rev</th>' +
+            return '<th class="pv-sub pv-rev">Rev</th><th class="pv-sub pv-pcth" title="Revenue kolom ÷ total revenue branch termasuk Bulk Buying">% to Total Rev</th>' +
               '<th class="pv-sub" title="Dibanding periode yang sama Academic Year lalu">vs LY</th>';
           }).join('') + '</tr></thead><tbody>';
         var keys = ['total', 'gross', 'ly:total'];
