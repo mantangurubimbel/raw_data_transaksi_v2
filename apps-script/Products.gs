@@ -4,6 +4,7 @@
  * Tabel pivot: baris = Branch (Cluster), kolom = produk (urutan PRODUCT_COLUMNS), isi = RETAIL revenue
  * (Payment Category selain BULK_BUYING). Sumber "[Use] Raw Txn", disaring hak akses (Auth.gs).
  * Filter: Academic Year, rentang Payment Date, Region.
+ * Tiap kolom: Rev, % to Total Rev (÷ total revenue branch TERMASUK Bulk Buying), vs LY (periode sama AY lalu).
  */
 
 /**
@@ -55,42 +56,71 @@ function buildProducts_(values, col, filters, timeZone) {
   var to = filters.to || '';
   var rg = filters.region || '';
 
-  var byBranch = {};
-  var productTotals = {};
-  var grand = 0;
+  // Periode berjalan: tanggal transaksi terakhir pada pilihan ini (dipakai sebagai batas pembanding LY).
   var latest = '';
   norm.rows.forEach(function (x) {
-    if (x.ay !== ay) return;
-    if (rg && norm.regionOf[x.branch] !== rg) return;
-    if (!inRange_(x.date, from, to)) return;
-    if (x.pc === 'BULK_BUYING') return; // retail saja
+    if (x.ay !== ay || (rg && norm.regionOf[x.branch] !== rg) || !inRange_(x.date, from, to)) return;
     if (x.date && x.date > latest) latest = x.date;
+  });
+
+  // Pembanding LY: Academic Year sebelumnya, tanggal digeser 1 tahun (seperti Executive Summary).
+  var prevAy = previousAcademicYear_(ay);
+  var cutoff = to || latest;
+  var ly = { enabled: !!(prevAy && norm.ayOpts[prevAy] && cutoff), academicYear: prevAy,
+    from: from ? shiftYear_(from, -1) : '', to: cutoff ? shiftYear_(cutoff, -1) : '' };
+
+  var byBranch = {};
+  function branchOf(name) {
+    return byBranch[name] || (byBranch[name] = { branch: name, region: norm.regionOf[name] || '', values: {}, total: 0,
+      gross: 0, lyValues: {}, lyTotal: 0, current: false });
+  }
+  norm.rows.forEach(function (x) {
+    if (rg && norm.regionOf[x.branch] !== rg) return;
+    var cur = x.ay === ay && inRange_(x.date, from, to);
+    var prev = !cur && ly.enabled && x.ay === prevAy && inRange_(x.date, ly.from, ly.to);
+    if (!cur && !prev) return;
+    var b = branchOf(x.branch);
+    if (cur) { b.current = true; b.gross += x.revenue; } // total revenue branch termasuk Bulk Buying
+    if (x.pc === 'BULK_BUYING') return; // kolom produk = retail saja
     var p = productColumnOf_(x.pt) || x.pt || '(tanpa produk)';
-    var b = byBranch[x.branch] || (byBranch[x.branch] = { branch: x.branch, region: norm.regionOf[x.branch] || '', values: {}, total: 0 });
-    b.values[p] = (b.values[p] || 0) + x.revenue;
-    b.total += x.revenue;
-    productTotals[p] = (productTotals[p] || 0) + x.revenue;
-    grand += x.revenue;
+    if (cur) {
+      b.values[p] = (b.values[p] || 0) + x.revenue;
+      b.total += x.revenue;
+    } else {
+      b.lyValues[p] = (b.lyValues[p] || 0) + x.revenue;
+      b.lyTotal += x.revenue;
+    }
+  });
+
+  // Hanya branch yang bertransaksi di periode berjalan; total LY = jumlah branch yang ditampilkan.
+  var branches = Object.keys(byBranch).map(function (k) { return byBranch[k]; })
+    .filter(function (b) { return b.current; })
+    .sort(function (a, b) { return b.total - a.total || a.branch.localeCompare(b.branch); });
+  var productTotals = {}, lyTotals = {}, grand = 0, grossGrand = 0, lyGrand = 0;
+  branches.forEach(function (b) {
+    delete b.current;
+    Object.keys(b.values).forEach(function (p) { productTotals[p] = (productTotals[p] || 0) + b.values[p]; });
+    Object.keys(b.lyValues).forEach(function (p) { lyTotals[p] = (lyTotals[p] || 0) + b.lyValues[p]; });
+    grand += b.total; grossGrand += b.gross; lyGrand += b.lyTotal;
   });
 
   // Kolom tetap sesuai PRODUCT_COLUMNS (selalu tampil), lalu nilai tak dikenali di paling kanan.
-  var fixed = PRODUCT_COLUMNS.map(function (c) { return { key: c.key, total: productTotals[c.key] || 0 }; });
+  var fixed = PRODUCT_COLUMNS.map(function (c) { return { key: c.key, total: productTotals[c.key] || 0, ly: lyTotals[c.key] || 0 }; });
   var extra = Object.keys(productTotals)
     .filter(function (k) { return !PRODUCT_COLUMNS.some(function (c) { return c.key === k; }); })
-    .map(function (k) { return { key: k, total: productTotals[k], unmapped: true }; })
+    .map(function (k) { return { key: k, total: productTotals[k], ly: lyTotals[k] || 0, unmapped: true }; })
     .sort(function (a, b) { return b.total - a.total || a.key.localeCompare(b.key); });
-  var products = fixed.concat(extra);
-  var branches = Object.keys(byBranch)
-    .map(function (k) { return byBranch[k]; })
-    .sort(function (a, b) { return b.total - a.total || a.branch.localeCompare(b.branch); });
 
   return {
     academicYear: ay,
     region: rg,
     period: { from: from, to: to, latest: latest },
-    products: products,
+    comparison: ly,
+    products: fixed.concat(extra),
     branches: branches,
     total: grand,
+    gross: grossGrand,
+    lyTotal: lyGrand,
     options: { academicYears: Object.keys(norm.ayOpts).sort(), regions: Object.keys(norm.rgOpts).sort() }
   };
 }
