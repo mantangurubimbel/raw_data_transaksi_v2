@@ -967,6 +967,7 @@
           <div class="card dim">
             <div class="card-head">
               <div><h2>Retail revenue per branch &amp; produk</h2><div class="card-sub" id="ppSub"></div></div>
+              <div class="tg-controls"><label class="inline-label">Bulan <select id="ppMonth" aria-label="Bulan"><option value="">Semua bulan</option></select></label></div>
             </div>
             <div id="ppTable">
               <div class="skeleton" style="height:22px"></div><div class="skeleton" style="height:22px;width:92%"></div>
@@ -2272,6 +2273,7 @@
             if (id !== 'productType') loadStudents();
           } else if (dataKind === 'products') {
             revenueStale = true;
+            if (id === 'academicYear') el('ppMonth').value = '';
             if (id !== 'productType') loadProducts();
           } else if (dataKind === 'schoolRevenue') {
             revenueStale = true;
@@ -2308,6 +2310,7 @@
         if (ROUTES[currentRoute] && (ROUTES[currentRoute].data === 'students' || ROUTES[currentRoute].extra === 'students')) loadStudents();
         if (ROUTES[currentRoute] && ROUTES[currentRoute].data === 'agents') loadAgents();
         productState.stale = true;
+        el('ppMonth').value = '';
         if (ROUTES[currentRoute] && ROUTES[currentRoute].data === 'products') loadProducts();
         srState.stale = true;
         el('srBranch').value = '';
@@ -2847,14 +2850,15 @@
             productState.stale = true;
             el('ppTable').innerHTML = '<div class="status error">' + esc((err && err.message) || err) + '</div>';
           })
-          .getProductData(tok({ academicYear: el('academicYear').value, region: el('region').value, from: el('from').value, to: el('to').value }));
+          .getProductData(tok({ academicYear: el('academicYear').value, region: el('region').value, from: el('from').value, to: el('to').value, month: el('ppMonth').value }));
       }
 
       function renderProducts() {
         var d = productState.data;
         if (!d) return;
         var p = d.period;
-        el('ppSub').textContent = 'AY ' + d.academicYear + (p.from || p.to ? ' · ' + (p.from ? fmtDate(p.from) : 'awal') + ' – ' + (p.to ? fmtDate(p.to) : 'data terakhir') : '') +
+        setSelectOptions('ppMonth', d.options.months || [], 'Semua bulan', d.month, monthLabel);
+        el('ppSub').textContent = 'AY ' + d.academicYear + (d.month ? ' · ' + monthLabel(d.month) : '') + (p.from || p.to ? ' · ' + (p.from ? fmtDate(p.from) : 'awal') + ' – ' + (p.to ? fmtDate(p.to) : 'data terakhir') : '') +
           (p.latest ? ' · transaksi terakhir ' + fmtDate(p.latest) : '') + (d.region ? ' · ' + d.region : '');
         if (!d.branches.length) { el('ppTable').innerHTML = '<div class="status fade-in">Tidak ada data untuk filter ini.</div>'; return; }
         var cmp = d.comparison || {};
@@ -2906,7 +2910,8 @@
         html += '</tbody><tfoot><tr><td>Total</td>' + rowCells(foot) + '</tr></tfoot></table></div>' +
           '<div class="note">Retail revenue = Payment Category selain BULK_BUYING. Angka dalam rupiah (jt = juta, M = miliar); arahkan kursor ke sel untuk nilai lengkap. ' +
           '<b>% to Total Rev</b> = revenue kolom ÷ total revenue branch (region/total) <b>termasuk Bulk Buying</b>, jadi Total Retail bisa kurang dari 100%. ' +
-          (lyOn ? '<b>vs LY</b> = dibanding periode yang sama AY ' + esc(cmp.academicYear) + ' (' + (cmp.from ? esc(fmtDate(cmp.from)) : 'awal AY') + ' – ' + esc(fmtDate(cmp.to)) + '); Baru = tahun lalu 0. '
+          (lyOn ? '<b>vs LY</b> = dibanding periode yang sama AY ' + esc(cmp.academicYear) + (cmp.month ? ' bulan ' + esc(monthLabel(cmp.month)) + (cmp.to ? ' (s/d ' + esc(fmtDate(cmp.to)) + ')' : ' (sebulan penuh)')
+            : ' (' + (cmp.from ? esc(fmtDate(cmp.from)) : 'awal AY') + ' – ' + esc(fmtDate(cmp.to)) + ')') + '; Baru = tahun lalu 0. '
             : '<b>vs LY</b> tidak tersedia: data Academic Year sebelumnya tidak ada. ') +
           'Others = Others + Roboguru + Kalananti. Branch dikelompokkan per region; region & branch diurutkan dari Total Retail terbesar.' +
           (d.products.some(function (pr) { return pr.unmapped; }) ? ' Kolom bergaris miring di kanan = New Product Type yang belum masuk daftar kolom produk.' : '') + '</div>';
@@ -3506,6 +3511,7 @@
       }
 
       ['agBranch', 'agMonth'].forEach(function (id) { el(id).addEventListener('change', loadAgents); });
+      el('ppMonth').addEventListener('change', function () { productState.stale = false; loadProducts(); });
       el('agReset').addEventListener('click', function () {
         el('agBranch').value = ''; el('agMonth').value = ''; el('agSearch').value = '';
         agSort = { key: 'retailRevenue', dir: -1 };
@@ -3576,7 +3582,7 @@
         SESSION = null;
         try { localStorage.removeItem(TOKEN_KEY); } catch (e) { /* abaikan */ }
         // Bersihkan data & pilihan filter milik pengguna sebelumnya.
-        ['academicYear', 'region', 'productType', 'agBranch', 'agMonth', 'scBranch', 'scLevel', 'srBranch', 'atBranch', 'atFrom', 'atTo', 'aaAgent', 'aaFrom', 'aaTo'].forEach(function (id) {
+        ['academicYear', 'region', 'productType', 'agBranch', 'agMonth', 'ppMonth', 'scBranch', 'scLevel', 'srBranch', 'atBranch', 'atFrom', 'atTo', 'aaAgent', 'aaFrom', 'aaTo'].forEach(function (id) {
           var sel = el(id);
           while (sel.options.length > 1) sel.remove(1);
           sel.value = '';

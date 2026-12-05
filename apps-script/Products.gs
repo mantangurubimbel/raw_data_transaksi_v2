@@ -3,7 +3,7 @@
  *
  * Tabel pivot: baris = Branch (Cluster), kolom = produk (urutan PRODUCT_COLUMNS), isi = RETAIL revenue
  * (Payment Category selain BULK_BUYING). Sumber "[Use] Raw Txn", disaring hak akses (Auth.gs).
- * Filter: Academic Year, rentang Payment Date, Region.
+ * Filter: Academic Year, rentang Payment Date, Region, Bulan (kolom Month; LY = bulan yang sama tahun lalu).
  * Tiap kolom: Rev, % to Total Rev (÷ total revenue branch TERMASUK Bulk Buying), vs LY (periode sama AY lalu).
  */
 
@@ -38,7 +38,7 @@ function productColumnOf_(name) {
   return productColumnOf_.map[n] || null;
 }
 
-/** Dipanggil dari Dashboard.html. filters: {academicYear, from, to, region} */
+/** Dipanggil dari Dashboard.html. filters: {academicYear, from, to, region, month} */
 function getProductData(filters) {
   requireSession_(filters); // Auth.gs
   var ss = SpreadsheetApp.openById(WEB_CONFIG.SPREADSHEET_ID);
@@ -55,19 +55,30 @@ function buildProducts_(values, col, filters, timeZone) {
   var from = filters.from || '';
   var to = filters.to || '';
   var rg = filters.region || '';
+  var ayMonths = monthsOfAcademicYear_(ay);
+  var month = filters.month && ayMonths.indexOf(filters.month) >= 0 ? filters.month : '';
+  var lyMonth = month ? addMonths_(month, -12) : ''; // AllTime.gs
+
+  // Opsi bulan: bulan AY terpilih s/d bulan transaksi terakhir di AY tsb.
+  var monthHas = {};
+  norm.rows.forEach(function (x) { if (x.ay === ay && x.month) monthHas[x.month] = true; });
+  var lastMonth = Object.keys(monthHas).sort().pop() || '';
+  var monthOpts = ayMonths.filter(function (m) { return lastMonth && m <= lastMonth; });
 
   // Periode berjalan: tanggal transaksi terakhir pada pilihan ini (dipakai sebagai batas pembanding LY).
   var latest = '';
   norm.rows.forEach(function (x) {
-    if (x.ay !== ay || (rg && norm.regionOf[x.branch] !== rg) || !inRange_(x.date, from, to)) return;
+    if (x.ay !== ay || (rg && norm.regionOf[x.branch] !== rg) || !inRange_(x.date, from, to) || (month && x.month !== month)) return;
     if (x.date && x.date > latest) latest = x.date;
   });
 
   // Pembanding LY: Academic Year sebelumnya, tanggal digeser 1 tahun (seperti Executive Summary).
   var prevAy = previousAcademicYear_(ay);
-  var cutoff = to || latest;
-  var ly = { enabled: !!(prevAy && norm.ayOpts[prevAy] && cutoff), academicYear: prevAy,
-    from: from ? shiftYear_(from, -1) : '', to: cutoff ? shiftYear_(cutoff, -1) : '' };
+  // Bulan yang sudah selesai dibandingkan penuh dengan bulan yang sama tahun lalu; bulan berjalan / tanpa filter
+  // bulan dipotong di tanggal transaksi terakhir (digeser 1 tahun).
+  var cutoff = to || (month && month < lastMonth ? '' : latest);
+  var ly = { enabled: !!(prevAy && norm.ayOpts[prevAy] && (cutoff || month)), academicYear: prevAy,
+    from: from ? shiftYear_(from, -1) : '', to: cutoff ? shiftYear_(cutoff, -1) : '', month: lyMonth };
 
   var byBranch = {};
   function branchOf(name) {
@@ -76,8 +87,8 @@ function buildProducts_(values, col, filters, timeZone) {
   }
   norm.rows.forEach(function (x) {
     if (rg && norm.regionOf[x.branch] !== rg) return;
-    var cur = x.ay === ay && inRange_(x.date, from, to);
-    var prev = !cur && ly.enabled && x.ay === prevAy && inRange_(x.date, ly.from, ly.to);
+    var cur = x.ay === ay && inRange_(x.date, from, to) && (!month || x.month === month);
+    var prev = !cur && ly.enabled && x.ay === prevAy && inRange_(x.date, ly.from, ly.to) && (!month || x.month === lyMonth);
     if (!cur && !prev) return;
     var b = branchOf(x.branch);
     if (cur) { b.current = true; b.gross += x.revenue; } // total revenue branch termasuk Bulk Buying
@@ -114,6 +125,7 @@ function buildProducts_(values, col, filters, timeZone) {
   return {
     academicYear: ay,
     region: rg,
+    month: month,
     period: { from: from, to: to, latest: latest },
     comparison: ly,
     products: fixed.concat(extra),
@@ -121,6 +133,6 @@ function buildProducts_(values, col, filters, timeZone) {
     total: grand,
     gross: grossGrand,
     lyTotal: lyGrand,
-    options: { academicYears: Object.keys(norm.ayOpts).sort(), regions: Object.keys(norm.rgOpts).sort() }
+    options: { academicYears: Object.keys(norm.ayOpts).sort(), regions: Object.keys(norm.rgOpts).sort(), months: monthOpts }
   };
 }
