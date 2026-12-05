@@ -261,6 +261,12 @@
       .at-table td .sub2 { display: block; color: var(--text-secondary); font-size: 11px; margin-top: 2px; }
       .kpis.k5 { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
 
+      /* Tabel panjang: tampil 15 baris, scroll vertikal, header tetap (tinggi dihitung oleh fitTableRows) */
+      .rows15 { overflow: auto; -webkit-overflow-scrolling: touch; }
+      .rows15 thead th { position: sticky; top: 0; z-index: 2; background: var(--surface-1); box-shadow: inset 0 -1px 0 var(--border); }
+      .rows15 thead th:first-child { z-index: 3; }
+      .rows15 thead th.now { background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--surface-1); }
+
       /* Settings */
       html[data-text="large"] .main > * { zoom: 1.1; }
       .set-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: 16px; }
@@ -1332,6 +1338,7 @@
           b.setAttribute('aria-pressed', String(b.getAttribute('data-text-opt') === t));
         });
         storeSet(TEXT_KEY, t);
+        if (typeof fitAllTables === 'function') fitAllTables();
         if (typeof charts !== 'undefined' && charts) requestAnimationFrame(function () { Object.keys(charts).forEach(function (k) { charts[k].resize(); }); });
       }
       applyTextSize(storeGet(TEXT_KEY, 'normal'));
@@ -1613,7 +1620,7 @@
         }
 
         // Tabel branch
-        html += '<div class="tg-sub">Per branch dikelompokkan per region, urut dari capaian tertinggi</div><div class="table-scroll"><table><thead><tr>' +
+        html += '<div class="tg-sub">Per branch dikelompokkan per region, urut dari capaian tertinggi</div><div class="table-scroll rows15"><table><thead><tr>' +
           '<th class="rank">#</th><th>Branch</th><th class="num">Revenue</th>' +
           '<th class="num hide-sm">Target</th><th>Capaian</th><th class="num hide-sm">Gap</th></tr></thead><tbody>';
         var tgAch = function (s) { return s.target ? s.revenue / s.target : null; };
@@ -1772,7 +1779,7 @@
         rows.forEach(function (r) { max = Math.max(max, r.revenue, on ? r.prevRevenue : 0); });
         var total = data.totals.revenue || 1;
 
-        var html = '<div class="table-scroll"><table><thead><tr>' +
+        var html = '<div class="table-scroll rows15"><table><thead><tr>' +
           '<th class="rank">#</th><th>Branch</th><th>Revenue</th>' +
           (on ? '<th class="num hide-sm">' + esc(cmp.prevAcademicYear) + '</th><th class="num">Growth</th>' : '') +
           '<th class="num' + (on ? ' hide-sm' : '') + '">Transaksi</th><th class="num hide-sm">Porsi</th>' +
@@ -2439,7 +2446,7 @@
         function num(v) { return v === null || v === undefined ? '<span class="flat">–</span>' : fmtInt.format(v); }
         var tot = { students: 0, prevStudents: 0, lyFull: 0, l2yStudents: 0, l2yFull: 0 };
         list.forEach(function (r) { Object.keys(tot).forEach(function (k) { tot[k] += r[k] || 0; }); });
-        var html = '<div class="table-scroll"><table class="st-table"><thead><tr><th>' + label + '</th>' +
+        var html = '<div class="table-scroll rows15"><table class="st-table"><thead><tr><th>' + label + '</th>' +
           '<th class="num grp">Students</th>' +
           '<th class="num" title="vs ' + esc(ly) + ', periode sama">vs LY (SP)</th>' +
           '<th class="num hide-sm" title="vs ' + esc(l2y) + ', periode sama">vs L2Y (SP)</th>' +
@@ -2483,7 +2490,7 @@
         var last = wk.isRunning ? wk.weeks.length - 1 : -1;
         var lastIdx = wk.weeks.length - 1;
         var totals = wk.weeks.map(function () { return 0; });
-        var html = '<div class="wk-scroll" id="wkScroll"><table class="wk-table"><thead><tr><th>Branch</th>' +
+        var html = '<div class="wk-scroll rows15" id="wkScroll"><table class="wk-table"><thead><tr><th>Branch</th>' +
           wk.weeks.map(function (w, i) {
             return '<th class="' + (i === last ? 'now' : '') + '"' + (i === last ? ' title="Minggu berjalan"' : '') + '>' +
               esc(dm(w.start)) + '<br>-<br>' + esc(dm(w.end)) + '</th>';
@@ -2629,7 +2636,7 @@
         if (!rn.hasPrev) {
           html = '<div class="status">Data ' + esc(d.prevAcademicYear) + ' tidak tersedia, Renewal Rate tidak bisa dihitung.</div>';
         } else {
-          html = '<div class="table-scroll"><table><thead><tr><th class="rank">#</th><th>Branch</th>' +
+          html = '<div class="table-scroll rows15"><table><thead><tr><th class="rank">#</th><th>Branch</th>' +
             '<th class="num wrap-sm">Renewal Leads</th><th class="num">Renew</th><th class="cap wrap-sm">Renewal Rate</th></tr></thead><tbody>';
           var rnRate = function (s) { return s.leads ? s.renew / s.leads : null; };
           var ln = 0;
@@ -2710,7 +2717,7 @@
             (!q || s.school.toLowerCase().indexOf(q) >= 0 || (s.npsn || '').indexOf(q) >= 0);
         });
         scRows = scShowAll || q ? all : all.slice(0, 50);
-        var html = '<div class="table-scroll"><table class="sc-table"><thead><tr><th class="rank">#</th><th>NPSN</th><th>School Name</th>' +
+        var html = '<div class="table-scroll rows15"><table class="sc-table"><thead><tr><th class="rank">#</th><th>NPSN</th><th>School Name</th>' +
           '<th class="hide-sm">Level</th><th class="num">Students</th>' +
           '<th class="num" title="Periode sama / setahun penuh">vs LY</th><th class="num hide-sm" title="Periode sama / setahun penuh">vs L2Y</th></tr></thead><tbody>';
         scRows.forEach(function (s, i) {
@@ -2845,7 +2852,7 @@
         function cell(v) {
           return v ? '<td title="' + esc(fmtRp.format(v)) + '">' + esc(fmtCompact1.format(v)) + '</td>' : '<td class="nil">–</td>';
         }
-        var html = '<div class="wk-scroll pv-scroll"><table class="pv-table"><thead><tr><th>Branch</th><th class="pv-total">Total Retail</th>' +
+        var html = '<div class="wk-scroll pv-scroll rows15"><table class="pv-table"><thead><tr><th>Branch</th><th class="pv-total">Total Retail</th>' +
           d.products.map(function (pr) {
             return '<th' + (pr.unmapped ? ' class="pv-extra" title="Belum termasuk daftar kolom produk"' : ' title="' + esc(pr.key) + '"') + '>' + esc(pr.key) + '</th>';
           }).join('') + '</tr></thead><tbody>';
@@ -2955,7 +2962,7 @@
         var all = d.schools.filter(function (s) { return s.revenue > 0 && (!q || s.school.toLowerCase().indexOf(q) >= 0); });
         srRows = srShowAll || q ? all : all.slice(0, 50);
         function money(v) { return v ? '<span title="' + esc(fmtRp.format(v)) + '">' + esc(fmtCompact1.format(v)) + '</span>' : '<span class="flat">–</span>'; }
-        var html = '<div class="table-scroll"><table class="sc-table sr-table"><thead><tr><th class="rank">#</th><th>School Name</th>' +
+        var html = '<div class="table-scroll rows15"><table class="sc-table sr-table"><thead><tr><th class="rank">#</th><th>School Name</th>' +
           '<th class="num hide-sm">Branch</th><th class="num">Revenue</th><th class="num hide-sm">Retail</th><th class="num hide-sm">Bulk</th>' +
           '<th class="num hide-sm">Invoice</th>' +
           '<th class="num" title="Periode sama / setahun penuh">vs LY</th><th class="num hide-sm" title="Periode sama / setahun penuh">vs L2Y</th></tr></thead><tbody>';
@@ -3107,7 +3114,7 @@
         renderAllTimeChart(d);
 
         var rows = d.weeks.slice().reverse();
-        var html = '<div class="at-scroll"><table class="at-table"><thead><tr><th>Minggu</th><th class="hide-sm">Bulan</th>' +
+        var html = '<div class="at-scroll rows15"><table class="at-table"><thead><tr><th>Minggu</th><th class="hide-sm">Bulan</th>' +
           '<th class="num">Target Mingguan</th><th class="num">Revenue</th><th class="num hide-sm">Revenue LY</th><th class="num">Capaian</th></tr></thead><tbody>';
         rows.forEach(function (w, i) {
           var a = w.achievement;
@@ -3259,7 +3266,7 @@
         renderAgentCareerChart(d);
         renderAgentCareerTable();
 
-        var bh = '<div class="table-scroll"><table class="at-table"><thead><tr><th>Branch</th><th class="num">Minggu</th>' +
+        var bh = '<div class="table-scroll rows15"><table class="at-table"><thead><tr><th>Branch</th><th class="num">Minggu</th>' +
           '<th class="num">Target</th><th class="num">Revenue</th><th class="num">Capaian</th></tr></thead><tbody>';
         d.branches.forEach(function (b, i) {
           bh += '<tr class="fade-up" style="animation-delay:' + i * 30 + 'ms"><td class="wrap">' + esc(b.branch) +
@@ -3423,7 +3430,7 @@
         });
         var rows = agShowAll || q ? list : list.slice(0, 50);
 
-        var html = '<div class="table-scroll"><table class="ag-table"><thead><tr><th class="rank">Rank</th>' +
+        var html = '<div class="table-scroll rows15"><table class="ag-table"><thead><tr><th class="rank">Rank</th>' +
           AG_COLS.map(function (c) {
             var sorted = c.key === agSort.key;
             var icon = sorted ? (agSort.dir < 0 ? 'i-down' : 'i-up') : 'i-sort';
@@ -3675,6 +3682,28 @@
       /* ---------------- Navigasi: sidebar & halaman ---------------- */
       // Halaman yang belum dibuat memakai template "Segera hadir" beserta rencana isinya.
 
+
+      /* ---------- Tabel 15 baris ---------- */
+      var TABLE_ROWS = 15;
+      /** Batasi tinggi area scroll .rows15 = header + 15 baris pertama (mengikuti tinggi baris sebenarnya). */
+      function fitTableRows(box) {
+        var t = box.querySelector('table');
+        if (!t || !box.offsetParent) return; // tersembunyi: dihitung saat halaman dibuka
+        var rows = t.tBodies[0] ? t.tBodies[0].rows : [];
+        if (rows.length <= TABLE_ROWS) { box.style.maxHeight = ''; return; }
+        // Jarak dari atas tabel sampai bawah baris ke-15 (posisi sebenarnya, tidak terpengaruh scroll).
+        var h = rows[TABLE_ROWS - 1].getBoundingClientRect().bottom - t.getBoundingClientRect().top;
+        var zoom = box.getBoundingClientRect().height / (box.offsetHeight || 1) || 1; // teks besar (CSS zoom)
+        box.style.maxHeight = Math.ceil(h / zoom + box.offsetHeight - box.clientHeight) + 'px'; // + scrollbar horizontal bila ada
+      }
+      var fitTimer = null;
+      function fitAllTables() {
+        clearTimeout(fitTimer);
+        fitTimer = setTimeout(function () { document.querySelectorAll('.rows15').forEach(fitTableRows); }, 60);
+      }
+      if (window.MutationObserver) new MutationObserver(fitAllTables).observe(el('wrap'), { childList: true, subtree: true });
+      window.addEventListener('resize', fitAllTables);
+
       /* ---------------- Settings ---------------- */
       var START_KEY = 'jt-start-page';
       var REGION_KEY = 'jt-default-region';
@@ -3845,7 +3874,7 @@
         if (!t.branches.length) {
           html += '<div class="at-empty">Belum ada branch untuk Academic Year ini.</div>';
         } else {
-          html += '<div class="table-scroll at-scroll"><table class="tc-table"><thead><tr><th>Branch</th><th>Annual</th>' +
+          html += '<div class="table-scroll at-scroll rows15"><table class="tc-table"><thead><tr><th>Branch</th><th>Annual</th>' +
             t.months.map(function (m) {
               return '<th class="' + (m === t.currentMonth ? 'now' : '') + '">' + esc(MONTHS_ID[Number(m.substring(5, 7)) - 1]) + '<span class="sub2" style="display:block;font-weight:400">' + t.weeksInMonth[m] + ' mg</span></th>';
             }).join('') + '</tr></thead><tbody>';
@@ -3870,7 +3899,7 @@
           html += '<p class="note"><span class="sd sd-ok"></span> Semua total target mingguan sama dengan target bulanannya (AY ' + esc(t.academicYear) + ').</p>';
         } else {
           html += '<p class="note">' + fmtInt.format(t.mismatchCount) + ' branch-bulan: total mingguan berbeda dengan bulanan.</p>' +
-            '<div class="table-scroll at-scroll" style="max-height:320px"><table class="at-table"><thead><tr><th>Bulan</th><th>Branch</th><th class="num">Bulanan</th><th class="num">Total mingguan</th><th class="num">Selisih</th></tr></thead><tbody>' +
+            '<div class="table-scroll at-scroll rows15"><table class="at-table"><thead><tr><th>Bulan</th><th>Branch</th><th class="num">Bulanan</th><th class="num">Total mingguan</th><th class="num">Selisih</th></tr></thead><tbody>' +
             t.mismatches.map(function (i) {
               var diff = i.weekly - i.monthly;
               return '<tr><td>' + esc(monthLabel(i.month)) + '</td><td class="wrap">' + esc(i.branch) + '</td><td class="num">' + esc(fmtFull.format(i.monthly)) +
@@ -3885,7 +3914,7 @@
           html += '<p class="note"><span class="sd sd-ok"></span> Semua ' + fmtInt.format(t.activeAgents) + ' agent aktif (bertransaksi 8 minggu terakhir) sudah punya target untuk semua minggu bulan ini.</p>';
         } else {
           html += '<p class="note">' + fmtInt.format(t.agentGapCount) + ' dari ' + fmtInt.format(t.activeAgents) + ' agent aktif (bertransaksi 8 minggu terakhir) belum punya target lengkap untuk bulan ini.</p>' +
-            '<div class="table-scroll at-scroll" style="max-height:360px"><table class="at-table"><thead><tr><th>Agent</th><th>Branch</th><th>Transaksi terakhir</th><th class="num">Minggu bertarget</th></tr></thead><tbody>' +
+            '<div class="table-scroll at-scroll rows15"><table class="at-table"><thead><tr><th>Agent</th><th>Branch</th><th>Transaksi terakhir</th><th class="num">Minggu bertarget</th></tr></thead><tbody>' +
             t.agentGaps.map(function (a) {
               return '<tr><td class="wrap">' + esc(a.agent) + '</td><td class="wrap">' + esc(a.branch) + '</td><td>' + esc(fmtDate(a.lastTxn)) +
                 '</td><td class="num ' + (a.covered ? '' : 'ach-low') + '">' + a.covered + ' / ' + a.total + '</td></tr>';
@@ -4028,6 +4057,7 @@
         // Chart di halaman yang tadinya tersembunyi perlu menyesuaikan ukuran.
         requestAnimationFrame(function () {
           if (typeof charts !== 'undefined' && charts) Object.keys(charts).forEach(function (k) { charts[k].resize(); });
+          fitAllTables();
         });
 
         if (push) {
