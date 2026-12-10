@@ -213,6 +213,13 @@ jumlah siswa, Renewal Rate); urutan branch di dalam region tetap seperti sebelum
 - **Revenue LY** = minggu bernomor sama di bulan yang sama tahun lalu (W4 Sep 2026 vs W4 Sep 2025); `–` bila minggu itu
   tidak ada tahun lalu (mis. W5). Capaian = Revenue ÷ Target Mingguan.
 
+**Grafik Pertumbuhan Revenue Setahun** (di atas grafik mingguan): revenue branch Jul–Jun AY terpilih (pilihan AY di
+kartu, default AY berjalan) vs AY sebelumnya, tampilan **Kumulatif** (default) atau **Per bulan**. Bulan mengikuti
+aturan minggu (hari Kamis), revenue = semua transaksi. Garis AY terpilih berhenti di bulan berjalan. Tooltip: revenue
+bulan tsb. & agregat Jul–bulan tsb. untuk kedua AY, serta growth bulan & agregat. Untuk bulan berjalan, pembanding
+tahun lalu dihitung s/d tanggal yang sama (tanggal data terakhir digeser 1 tahun). Bila branch tidak punya data di AY
+sebelumnya, garis pembanding tidak ditampilkan.
+
 ## All Time Performance › Agent Career History
 - Target dari tab **`Target Agent`** (diisi langsung di sheet), header baris 1:
   `Bulan | Week | Agent Name | Cluster | Target Mingguan` (urutan bebas, kolom lain diabaikan).

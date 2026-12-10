@@ -1143,6 +1143,20 @@
             </div>
             <div class="card dim">
               <div class="card-head">
+                <div><h2>Pertumbuhan Revenue Setahun</h2><div class="card-sub" id="atyrSub">Revenue Jul–Jun AY terpilih vs AY sebelumnya.</div></div>
+                <div class="tg-controls">
+                  <div class="seg" role="group" aria-label="Tampilan grafik">
+                    <button type="button" data-atyr="cum" aria-pressed="true">Kumulatif</button>
+                    <button type="button" data-atyr="month" aria-pressed="false">Per bulan</button>
+                  </div>
+                  <label class="inline-label">AY <select id="atAy" aria-label="Academic Year grafik"></select></label>
+                </div>
+              </div>
+              <div class="legend" id="atyrLegend" style="margin:-4px 0 8px"></div>
+              <div class="chart chart-box" id="atyrChart"><div class="skeleton" style="height:260px"></div></div>
+            </div>
+            <div class="card dim">
+              <div class="card-head">
                 <div><h2>Target Mingguan vs Revenue</h2><div class="card-sub">Revenue mingguan dari semua transaksi, target, dan perbandingan dengan LY.</div></div>
                 <div class="legend" id="atLegend"></div>
               </div>
@@ -3119,7 +3133,7 @@
             el('atEmpty').hidden = false;
             el('atEmpty').innerHTML = '<span class="down">' + esc((err && err.message) || err) + '</span>';
           })
-          .getBranchAllTimeData(tok({ branch: el('atBranch').value, fromMonth: el('atFrom').value, toMonth: el('atTo').value }));
+          .getBranchAllTimeData(tok({ branch: el('atBranch').value, fromMonth: el('atFrom').value, toMonth: el('atTo').value, chartAy: el('atAy').value }));
       }
 
       function renderAllTimeBranch() {
@@ -3151,6 +3165,7 @@
         setInt('atWeeks', d.weeks.length);
 
         renderAllTimeChart(d);
+        renderAnnualGrowth(d.annual);
 
         var rows = d.weeks.slice().reverse();
         var html = '<div class="at-scroll rows15"><table class="at-table"><thead><tr><th>Minggu</th><th class="hide-sm">Bulan</th>' +
@@ -3208,6 +3223,82 @@
         });
       }
 
+
+      /* Grafik pertumbuhan revenue setahun (Jul–Jun): AY terpilih vs AY sebelumnya */
+      var atyrMode = 'cum';
+      function renderAnnualGrowth(a) {
+        var box = el('atyrChart');
+        if (!a) { setSelectOptions('atAy', [], '–', ''); noChart(box, 'Tidak ada data untuk grafik tahunan.', 'atyr'); el('atyrLegend').innerHTML = ''; return; }
+        setSelectOptions('atAy', a.academicYears, '', a.academicYear);
+        if (el('atAy').options[0] && !el('atAy').options[0].value) el('atAy').options[0].remove();
+        el('atAy').value = a.academicYear;
+        var cum = atyrMode === 'cum';
+        var ms = a.months;
+        // Nilai kumulatif
+        var cc = 0, pc = 0;
+        var cur = [], prev = [], curCum = [], prevCum = [];
+        ms.forEach(function (m) {
+          if (m.previous === null) { prevCum.push(null); prev.push(null); } else { pc += m.previous; prevCum.push(pc); prev.push(m.previous); }
+          if (m.current === null) { cur.push(null); curCum.push(null); return; }
+          cc += m.current; curCum.push(cc); cur.push(m.current);
+        });
+        el('atyrSub').innerHTML = (cum ? 'Revenue kumulatif' : 'Revenue per bulan') + ' Jul–Jun · AY <b>' + esc(a.academicYear) + '</b> vs <b>' + esc(a.prevAcademicYear) + '</b>' +
+          (a.runningMonth ? ' · ' + esc(monthLabel(a.runningMonth)) + ' berjalan (data s/d ' + esc(fmtDate(a.cutoff)) + ')' : '') + '. Semua transaksi (retail + bulk).' +
+          (a.hasPrevious ? '' : ' <span class="down">Data AY ' + esc(a.prevAcademicYear) + ' untuk branch ini tidak tersedia.</span>');
+        var series = [
+          { key: 'cur', name: 'AY ' + a.academicYear, values: cum ? curCum : cur, varName: '--series-1' },
+          { key: 'prev', name: 'AY ' + a.prevAcademicYear, values: cum ? prevCum : prev, varName: '--series-2' }
+        ];
+        if (!a.hasPrevious) series.pop();
+        el('atyrLegend').innerHTML = series.map(function (x) { return '<span class="key">' + lineSwatch(x.varName) + esc(x.name) + '</span>'; }).join('');
+        if (!hasChartJs) { noChart(box, 'Grafik tidak dapat dimuat (library Chart.js gagal diunduh).', 'atyr'); return; }
+        var labels = ms.map(function (m) { return MONTHS_ID[Number(m.month.substring(5, 7)) - 1]; });
+        var datasets = series.map(function (x, si) {
+          var color = function () { return cssVar(x.varName); };
+          return {
+            key: x.key, label: x.name, data: x.values,
+            borderColor: color, pointBackgroundColor: color, pointHoverBackgroundColor: color,
+            backgroundColor: si === 0 ? areaGradient(x.varName) : 'transparent',
+            fill: si === 0 ? 'origin' : false,
+            borderWidth: 2.5, pointHoverRadius: 5, spanGaps: false, order: si + 1
+          };
+        });
+        upsertChart('atyr', box, labels, datasets, function (chart, i) {
+          var m = ms[i];
+          var first = monthLabel(ms[0].month).split(' ')[0];
+          var mName = MONTHS_ID[Number(m.month.substring(5, 7)) - 1];
+          var running = m.month === a.runningMonth;
+          // Pembanding LY: bulan berjalan dihitung s/d tanggal yang sama tahun lalu.
+          var pMonth = running && m.previousSamePeriod !== null ? m.previousSamePeriod : m.previous;
+          var pAgg = (i ? prevCum[i - 1] : 0) + pMonth;
+          var html = '<div class="t-title">' + esc(monthLabel(m.month)) + (running ? ' <span style="font-weight:400;color:var(--text-secondary)">· berjalan s/d ' + esc(shortDate(a.cutoff)) + '</span>' : '') + '</div>';
+          html += '<div style="font-weight:600;margin:6px 0 2px">AY ' + esc(a.academicYear) + '</div>';
+          if (m.current === null) {
+            html += tipRow(mName, lineSwatch('--series-1'), '<span class="flat">belum berjalan</span>');
+          } else {
+            html += tipRow(mName, lineSwatch('--series-1'), esc(fmtRp.format(m.current)));
+            html += tipRow('Agregat ' + first + '–' + mName, lineSwatch('--series-1'), esc(fmtRp.format(curCum[i])));
+          }
+          if (!a.hasPrevious) return html + '<div style="margin-top:8px;color:var(--text-secondary)">AY ' + esc(a.prevAcademicYear) + ': data tidak tersedia</div>';
+          html += '<div style="font-weight:600;margin:8px 0 2px">AY ' + esc(a.prevAcademicYear) + (running ? ' <span style="font-weight:400;color:var(--text-secondary)">(s/d ' + esc(shortDate(a.lyCutoff)) + ')</span>' : '') + '</div>';
+          html += tipRow(mName, lineSwatch('--series-2'), esc(fmtRp.format(pMonth)));
+          html += tipRow('Agregat ' + first + '–' + mName, lineSwatch('--series-2'), esc(fmtRp.format(pAgg)));
+          if (m.current !== null) {
+            html += '<div style="font-weight:600;margin:8px 0 2px">Growth</div>';
+            html += tipRow(mName, '', growthHtml(m.current, pMonth));
+            html += tipRow('Agregat', '', growthHtml(curCum[i], pAgg));
+          }
+          return html;
+        });
+      }
+      document.querySelectorAll('[data-atyr]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          atyrMode = b.getAttribute('data-atyr');
+          document.querySelectorAll('[data-atyr]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+          if (atState.data) renderAnnualGrowth(atState.data.annual);
+        });
+      });
+      el('atAy').addEventListener('change', function () { loadAllTimeBranch(); });
       el('atBranch').addEventListener('change', function () { loadAllTimeBranch(); });
       el('atFrom').addEventListener('change', function () { loadAllTimeBranch(); });
       el('atTo').addEventListener('change', function () { loadAllTimeBranch(); });
@@ -3582,7 +3673,7 @@
         SESSION = null;
         try { localStorage.removeItem(TOKEN_KEY); } catch (e) { /* abaikan */ }
         // Bersihkan data & pilihan filter milik pengguna sebelumnya.
-        ['academicYear', 'region', 'productType', 'agBranch', 'agMonth', 'ppMonth', 'scBranch', 'scLevel', 'srBranch', 'atBranch', 'atFrom', 'atTo', 'aaAgent', 'aaFrom', 'aaTo'].forEach(function (id) {
+        ['academicYear', 'region', 'productType', 'agBranch', 'agMonth', 'ppMonth', 'scBranch', 'scLevel', 'srBranch', 'atBranch', 'atFrom', 'atTo', 'atAy', 'aaAgent', 'aaFrom', 'aaTo'].forEach(function (id) {
           var sel = el(id);
           while (sel.options.length > 1) sel.remove(1);
           sel.value = '';

@@ -9,7 +9,7 @@
  * - Default rentang: Juli Academic Year berjalan s/d bulan terakhir yang punya data/target.
  */
 
-/** Dipanggil dari Dashboard.html. filters: {branch, fromMonth, toMonth} (bulan "yyyy-mm") */
+/** Dipanggil dari Dashboard.html. filters: {branch, fromMonth, toMonth, chartAy} (bulan "yyyy-mm"; chartAy = AY grafik tahunan) */
 function getBranchAllTimeData(filters) {
   requireSession_(filters); // Auth.gs
   var ss = SpreadsheetApp.openById(WEB_CONFIG.SPREADSHEET_ID);
@@ -128,7 +128,61 @@ function buildBranchAllTime_(values, col, targets, filters, timeZone) {
   out.totals = totals;
   out.latest = latest;
   out.region = norm.regionOf[branch] || '';
+  out.annual = buildBranchAnnual_(norm, branch, filters.chartAy, todayMonth, wi);
   return out;
+}
+
+/**
+ * Grafik pertumbuhan revenue setahun (Jul–Jun): AY terpilih vs AY sebelumnya untuk satu branch.
+ * Bulan mengikuti aturan minggu (hari Kamis), sama dengan tabel mingguan. Revenue = semua transaksi.
+ * Bulan berjalan: garis AY terpilih berhenti di bulan ini; pembanding LY bulan ini juga dihitung s/d tanggal yang sama
+ * (tanggal data terakhir digeser 1 tahun) agar growth adil.
+ */
+function buildBranchAnnual_(norm, branch, chartAy, todayMonth, wi) {
+  var ayOpts = {};
+  var curAy = todayMonth ? academicYearOfMonth_(todayMonth) : '';
+  var rows = [];
+  norm.rows.forEach(function (x) {
+    if (x.branch !== branch || !x.date) return;
+    var m = wi(x.date).month;
+    rows.push({ date: x.date, month: m, revenue: x.revenue });
+    ayOpts[academicYearOfMonth_(m)] = true;
+  });
+  if (curAy) ayOpts[curAy] = true;
+  var ay = chartAy && ayOpts[chartAy] ? chartAy : (curAy || Object.keys(ayOpts).sort().pop() || '');
+  var months = monthsOfAcademicYear_(ay);
+  if (!months.length) return null;
+  var prevAy = previousAcademicYear_(ay);
+  var hasPrev = !!ayOpts[prevAy]; // branch punya data di AY sebelumnya
+  var cutoff = norm.maxDate || '';               // tanggal data terakhir (semua branch)
+  var lastMonth = todayMonth && months.indexOf(todayMonth) >= 0 ? todayMonth : months[11];
+  var running = lastMonth === todayMonth;
+  var lyCut = running && cutoff ? shiftYear_(cutoff, -1) : '';
+  var lyRunning = running ? addMonths_(lastMonth, -12) : '';
+
+  var byMonth = {}, prevSame = 0;
+  rows.forEach(function (r) {
+    byMonth[r.month] = (byMonth[r.month] || 0) + r.revenue;
+    if (lyRunning && r.month === lyRunning && r.date <= lyCut) prevSame += r.revenue;
+  });
+  return {
+    academicYear: ay,
+    prevAcademicYear: prevAy,
+    hasPrevious: hasPrev,
+    academicYears: Object.keys(ayOpts).filter(function (a) { return monthsOfAcademicYear_(a).length; }).sort().reverse(),
+    runningMonth: running ? lastMonth : '',
+    cutoff: running ? cutoff : '',
+    lyCutoff: lyCut,
+    months: months.map(function (m) {
+      var lm = addMonths_(m, -12);
+      return {
+        month: m,
+        current: m <= lastMonth ? (byMonth[m] || 0) : null,
+        previous: hasPrev ? (byMonth[lm] || 0) : null,
+        previousSamePeriod: hasPrev && m === lastMonth && running ? prevSame : null
+      };
+    })
+  };
 }
 
 /* ------------------------------------------------------------------ */
