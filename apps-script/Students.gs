@@ -256,6 +256,42 @@ function buildStudents_(rows, regionOf, filters, refRows) {
     }).filter(function (s) { return s.students || s.prevStudents || s.lyFull; })
       .sort(function (a, b) { return b.students - a.students || a.key.localeCompare(b.key); });
   }
+  // Siswa per kelas & per jenjang (Student Growth): AY terpilih vs LY & L2Y periode sama (SP).
+  // Kelas = kolom class (12 SMA + Gapyear digabung); jenjang = kolom grade (kosong -> dari nama kelas).
+  var l2ySp = {};
+  if (hasPrevPrevAy) rows.forEach(function (r) {
+    if (r.ay === prevPrevAy && inRegion(r) && inRange_(r.date, grpL2From, grpL2To) && !l2ySp[r.user]) l2ySp[r.user] = r;
+  });
+  function levelOf(r) {
+    var g = String(r.grade || '').trim().toUpperCase();
+    if (g) return g;
+    var m = String(r.cls || '').toUpperCase().match(/\b(SD|SMP|SMA|SMK|MA|MTS)\b/);
+    return m ? m[1] : (classOf_(r.cls) === CLASS_12_GAP ? 'SMA' : 'Lainnya');
+  }
+  function tally(keyFn) {
+    var g = {};
+    function slot(k) { return g[k] || (g[k] = { key: k, students: 0, ly: 0, l2y: 0 }); }
+    curUsers.forEach(function (u) { slot(keyFn(cur[u])).students++; });
+    prevUsers.forEach(function (u) { slot(keyFn(prev[u])).ly++; });
+    Object.keys(l2ySp).forEach(function (u) { slot(keyFn(l2ySp[u])).l2y++; });
+    return Object.keys(g).map(function (k) {
+      var x = g[k];
+      if (!hasPrev) x.ly = null;
+      if (!hasPrevPrevAy) x.l2y = null;
+      return x;
+    });
+  }
+  var LEVEL_ORDER = ['SMA', 'SMK', 'MA', 'SMP', 'MTS', 'SD'];
+  function levelRank(k) { var i = LEVEL_ORDER.indexOf(k); return i < 0 ? 99 : i; }
+  function classNum(k) { var m = String(k).match(/^(\d+)/); return m ? Number(m[1]) : -1; }
+  var byGrade = {
+    classes: tally(function (r) { return classOf_(r.cls) || 'Lainnya'; }).sort(function (a, b) {
+      // Kelas tertinggi di kiri (12 SMA + Gapyear, 11 SMA, ...), kelas tanpa angka di belakang.
+      return classNum(b.key) - classNum(a.key) || a.key.localeCompare(b.key);
+    }),
+    levels: tally(levelOf).sort(function (a, b) { return levelRank(a.key) - levelRank(b.key) || a.key.localeCompare(b.key); })
+  };
+
   var branches = group(function (r) { return r.branch || '(tanpa branch)'; });
   branches.forEach(function (b) { b.region = regionOf[b.key] || ''; });
   var regions = group(function (r) { return r.region || '(tanpa region)'; });
@@ -424,6 +460,7 @@ function buildStudents_(rows, regionOf, filters, refRows) {
     history: history,
     renewal: renewal,
     weekly: weekly,
+    byGrade: byGrade,
     schools: schools
   };
 }

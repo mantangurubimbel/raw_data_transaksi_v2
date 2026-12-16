@@ -538,6 +538,7 @@
 
       /* ---------- Bulk Buying vs Retail (2 card, rasio 1:2) ---------- */
       .duo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; margin-bottom: 16px; }
+      .duo.duo-21 { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
       .duo .card { margin-bottom: 0; display: flex; flex-direction: column; }
       .card-sub { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
       .chart-box.pie { height: 230px; }
@@ -655,7 +656,7 @@
         .chart-box.ov-branch { height: 300px; }
         .chart-box { height: 230px; }
         .chart-box.small { height: 190px; }
-        .duo { grid-template-columns: 1fr; }
+        .duo, .duo.duo-21 { grid-template-columns: 1fr; }
         .tg-summary { grid-template-columns: 1fr; gap: 10px; }
         td.cap { min-width: 92px; }
         th.wrap-sm { white-space: normal; }
@@ -1055,6 +1056,16 @@
               </div>
             </div>
             <div class="chart chart-box" id="sgChart"><div class="skeleton" style="height:260px"></div></div>
+          </div>
+          <div class="duo duo-21">
+            <div class="card dim">
+              <div class="card-head"><div><h2>Students by Grade</h2><div class="card-sub" id="sgGradeSub"></div></div></div>
+              <div class="chart chart-box" id="sgGrade"><div class="skeleton" style="height:240px"></div></div>
+            </div>
+            <div class="card dim">
+              <div class="card-head"><div><h2>Students by Level</h2><div class="card-sub" id="sgLevelSub"></div></div></div>
+              <div class="chart chart-box" id="sgLevel"><div class="skeleton" style="height:240px"></div></div>
+            </div>
           </div>
           <div class="card dim">
             <div class="card-head">
@@ -2686,12 +2697,57 @@
         ['sgStudentsDelta', 'sgNewDelta', 'sgLoyalDelta', 'sgRetentionNote'].forEach(function (id) { replay(el(id), 'fade-in'); });
 
         renderSgChart(d);
+        renderGradeCharts(d);
 
         renderWeekly(d);
 
         // Tabel per region dan per branch (card terpisah)
         el('sgBranches').innerHTML = studentTable('Branch', d.branches, d);
         animateFills(el('sgBranches'));
+      }
+
+      /* ---- Student Growth › Students by Grade & by Level ---- */
+      var GRADE_COLORS = ['--series-1', '--series-2', '--series-3', '--series-7', '--series-8', '--series-6', '--series-4', '--series-5'];
+      function renderGradeCharts(d) {
+        var g = d.byGrade || { classes: [], levels: [] };
+        var sub = 'Siswa BAC AY ' + d.academicYear + ' · tooltip: vs ' + d.prevAcademicYear + ' & ' + d.prevPrevAcademicYear + ' periode sama (SP)';
+        el('sgGradeSub').textContent = sub;
+        el('sgLevelSub').textContent = 'Jenjang dari kolom grade';
+        gradeBarChart('sgGrade', g.classes, d);
+        gradeBarChart('sgLevel', g.levels, d);
+      }
+      function gradeBarChart(id, list, d) {
+        var box = el(id);
+        list = list.filter(function (x) { return x.students || x.ly || x.l2y; });
+        if (!list.length) { noChart(box, 'Tidak ada data siswa untuk filter ini.', id); return; }
+        if (!hasChartJs) { noChart(box, 'Grafik tidak dapat dimuat (library Chart.js gagal diunduh).', id); return; }
+        function colorAt(i) { return cssVar(GRADE_COLORS[i % GRADE_COLORS.length]); }
+        var datasets = [{
+          key: 'students', type: 'bar', label: 'Student Count', data: list.map(function (x) { return x.students; }),
+          backgroundColor: function (ctx) { return colorAt(ctx.dataIndex); },
+          hoverBackgroundColor: function (ctx) { return colorAt(ctx.dataIndex); },
+          barPercentage: 0.8, categoryPercentage: 0.9, borderRadius: 4
+        }];
+        upsertChart(id, box, list.map(function (x) { return x.key; }), datasets, function (chart, i) {
+          var x = list[i];
+          var sw = '<span class="swatch-bar" style="background:var(' + GRADE_COLORS[i % GRADE_COLORS.length] + ')"></span>';
+          function num(v) { return v === null || v === undefined ? '<span class="flat">–</span>' : esc(fmtInt.format(v)); }
+          function vs(prev) { return prev === null || prev === undefined ? '<span class="flat">–</span>' : growthHtml(x.students, prev); }
+          var html = '<div class="t-title">' + esc(x.key) + '</div>';
+          html += tipRow('Student Count', sw, '<b>' + num(x.students) + '</b>');
+          html += tipRow('Students LY (' + d.prevAcademicYear + ')', '', num(x.ly));
+          html += tipRow('Students L2Y (' + d.prevPrevAcademicYear + ')', '', num(x.l2y));
+          html += '<div style="height:6px"></div>';
+          html += tipRow('vs LY SP', '', vs(x.ly));
+          html += tipRow('vs L2Y SP', '', vs(x.l2y));
+          return html;
+        }, function (opt) {
+          opt.scales.y.ticks.callback = function (v) { return fmtInt.format(v); };
+          opt.scales.y.ticks.precision = 0;
+          opt.scales.x.ticks.autoSkip = false;
+          if (window.innerWidth < 760) { opt.scales.x.ticks.maxRotation = 45; opt.scales.x.ticks.minRotation = 45; opt.scales.x.ticks.font = { size: 10 }; }
+          return opt;
+        });
       }
 
       /**
