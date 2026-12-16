@@ -21,6 +21,7 @@
         --series-6: #008a17;
         --series-7: #6a4ce2;
         --series-8: #ec4647;
+        --p0-bg: #fde3e3; --p0-text: #b42318; --p1-bg: #fff3c4; --p1-text: #8a5a00;
         --good: #006c10;
         --critical: #dc3c3d;
         --hover: #f2f6fc;
@@ -47,6 +48,8 @@
           --series-6: #0aac23;
           --series-7: #9887ef;
           --series-8: #eb6263;
+        --p0-bg: rgba(235,98,99,.22); --p0-text: #ff8a8a; --p1-bg: rgba(242,166,0,.2); --p1-text: #f5c451;
+          --p0-bg: rgba(235,98,99,.22); --p0-text: #ff8a8a; --p1-bg: rgba(242,166,0,.2); --p1-text: #f5c451;
           --good: #0aac23;
           --critical: #eb6263;
           --hover: #1f2630;
@@ -539,6 +542,17 @@
       /* ---------- Bulk Buying vs Retail (2 card, rasio 1:2) ---------- */
       .duo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; margin-bottom: 16px; }
       .duo.duo-21 { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+      .rb-table tr.rb-p0 td { background: var(--p0-bg); }
+      .rb-table tr.rb-p1 td { background: var(--p1-bg); }
+      .rb-table tr.rb-p0:hover td { background: var(--p0-bg) !important; }
+      .rb-table tr.rb-p1:hover td { background: var(--p1-bg) !important; }
+      .rb-badge { display: inline-block; min-width: 26px; padding: 1px 6px; border-radius: 4px; font-size: 11px; font-weight: 700; text-align: center; }
+      .rb-p0 .rb-badge, .rb-badge.p0 { color: var(--p0-text); border: 1px solid var(--p0-text); }
+      .rb-p1 .rb-badge, .rb-badge.p1 { color: var(--p1-text); border: 1px solid var(--p1-text); }
+      .rb-table td, .rb-table tr.rg-row td.rg-name { white-space: normal; }
+      .rb-table td.rb-grade, .rb-table td.num { white-space: nowrap; }
+      .rb-sum { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 12px; color: var(--text-secondary); margin-bottom: 10px; }
+      .rb-sum b { color: var(--text-primary); }
       .duo .card { margin-bottom: 0; display: flex; flex-direction: column; }
       .card-sub { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
       .chart-box.pie { height: 230px; }
@@ -1066,6 +1080,21 @@
               <div class="card-head"><div><h2>Students by Level</h2><div class="card-sub" id="sgLevelSub"></div></div></div>
               <div class="chart chart-box" id="sgLevel"><div class="skeleton" style="height:240px"></div></div>
             </div>
+          </div>
+          <div class="card dim" id="rbCard">
+            <div class="card-head">
+              <div><h2>Rombel Berjalan</h2><div class="card-sub" id="rbSub">Sumber: tab Rombel</div></div>
+              <div class="tg-controls">
+                <div class="seg" role="group" aria-label="Status rombel">
+                  <button type="button" data-rb-st="" aria-pressed="true">Semua</button>
+                  <button type="button" data-rb-st="P0" aria-pressed="false">P0</button>
+                  <button type="button" data-rb-st="P1" aria-pressed="false">P1</button>
+                </div>
+                <label class="inline-label">Branch <select id="rbBranch" aria-label="Branch"><option value="">Semua branch</option></select></label>
+              </div>
+            </div>
+            <div class="rb-sum" id="rbSum"></div>
+            <div id="rbBody"><div class="skeleton" style="height:22px"></div><div class="skeleton" style="height:22px;width:90%"></div></div>
           </div>
           <div class="card dim">
             <div class="card-head">
@@ -2584,6 +2613,7 @@
 
       function loadStudents() {
         if (!SESSION) { studentState.stale = true; return; }
+        rbState.stale = true;
         var seq = ++studentState.seq;
         studentState.stale = false;
         studentState.rendered = {};
@@ -2698,6 +2728,7 @@
 
         renderSgChart(d);
         renderGradeCharts(d);
+        if (rbState.stale || rbState.ay !== d.academicYear || rbState.region !== (d.region || '')) loadRombel(d); else renderRombel();
 
         renderWeekly(d);
 
@@ -2705,6 +2736,107 @@
         el('sgBranches').innerHTML = studentTable('Branch', d.branches, d);
         animateFills(el('sgBranches'));
       }
+
+      /* ---- Student Growth › Rombel Berjalan ---- */
+      var rbState = { data: null, stale: true, seq: 0, ay: null, region: null, status: '' };
+      function loadRombel(d) {
+        if (!SESSION) return;
+        if (window.google && google.script && google.script.run && typeof google.script.run.getRombelData !== 'function') {
+          el('rbBody').innerHTML = '<div class="status"><span class="down">Fungsi server <b>getRombelData</b> tidak ditemukan. Tambahkan file <b>Rombel.gs</b> ' +
+            'ke project Apps Script, simpan, lalu Deploy → Manage deployments → Edit → New version.</span></div>';
+          return;
+        }
+        var seq = ++rbState.seq;
+        rbState.stale = false;
+        rbState.ay = d.academicYear;
+        rbState.region = d.region || '';
+        el('rbCard').style.opacity = '.5';
+        spinner(1);
+        google.script.run
+          .withSuccessHandler(function (r) {
+            spinner(-1);
+            if (seq !== rbState.seq) return;
+            el('rbCard').style.opacity = '';
+            rbState.data = r;
+            renderRombel();
+          })
+          .withFailureHandler(function (err) {
+            checkAuthError(err);
+            spinner(-1);
+            if (seq !== rbState.seq) return;
+            el('rbCard').style.opacity = '';
+            rbState.stale = true;
+            el('rbSum').innerHTML = '';
+            el('rbBody').innerHTML = '<div class="status error">' + esc((err && err.message) || err) + '</div>';
+          })
+          .getRombelData(tok({ academicYear: d.academicYear, region: d.region || '' }));
+      }
+
+      function renderRombel() {
+        var r = rbState.data;
+        if (!r) return;
+        if (r.missing) {
+          setSelectOptions('rbBranch', [], 'Semua branch', '');
+          el('rbSub').innerHTML = 'Sumber: tab <b>' + esc(r.sheet) + '</b>';
+          el('rbSum').innerHTML = '';
+          el('rbBody').innerHTML = '<div class="status">Tab <b>' + esc(r.sheet) + '</b> belum ada di spreadsheet.</div>';
+          return;
+        }
+        var t = r.thresholds;
+        el('rbSub').innerHTML = 'Sumber: tab <b>' + esc(r.sheet) + '</b> · rombel berstatus OPENED · ' +
+          '<span class="rb-badge p0">P0</span> siswa &lt; ' + t.p0Below + ' · <span class="rb-badge p1">P1</span> siswa ' + t.p0Below + '–' + (t.p1Below - 1);
+        var names = {};
+        r.rows.forEach(function (x) { names[x.branch] = true; });
+        var bSel = el('rbBranch');
+        var keep = names[bSel.value] ? bSel.value : '';
+        setSelectOptions('rbBranch', Object.keys(names).sort(), 'Semua branch', keep);
+        bSel.value = keep;
+        document.querySelectorAll('[data-rb-st]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-rb-st') === rbState.status)); });
+
+        var scope = r.rows.filter(function (x) { return !keep || x.branch === keep; });
+        var p0 = scope.filter(function (x) { return x.priority === 'P0'; }).length;
+        var p1 = scope.filter(function (x) { return x.priority === 'P1'; }).length;
+        var tot = scope.reduce(function (a, x) { return a + x.students; }, 0);
+        el('rbSum').innerHTML = '<span><b>' + fmtInt.format(scope.length) + '</b> rombel</span>' +
+          '<span><b>' + fmtInt.format(tot) + '</b> siswa aktual</span>' +
+          '<span><span class="rb-badge p0">P0</span> <b>' + fmtInt.format(p0) + '</b> rombel</span>' +
+          '<span><span class="rb-badge p1">P1</span> <b>' + fmtInt.format(p1) + '</b> rombel</span>';
+        var list = scope.filter(function (x) { return !rbState.status || x.priority === rbState.status; });
+        if (!list.length) { el('rbBody').innerHTML = '<div class="status">Tidak ada rombel untuk filter ini.</div>'; return; }
+
+        // Kelompok per branch (urut region, lalu nama branch); di dalam branch: siswa paling sedikit di atas.
+        var groups = {}, order = [];
+        list.forEach(function (x) {
+          if (!groups[x.branch]) { groups[x.branch] = { branch: x.branch, region: x.region, items: [] }; order.push(groups[x.branch]); }
+          groups[x.branch].items.push(x);
+        });
+        order.sort(function (a, b) { return (a.region || '~').localeCompare(b.region || '~') || a.branch.localeCompare(b.branch); });
+        var html = '<div class="table-scroll rows15"><table class="rb-table"><thead><tr><th>Grade</th><th>Rombel</th>' +
+          '<th class="num">Siswa Aktual</th><th>Status</th></tr></thead><tbody>';
+        var n = 0;
+        order.forEach(function (g) {
+          g.items.sort(function (a, b) { return a.students - b.students || a.rombel.localeCompare(b.rombel); });
+          var gp0 = g.items.filter(function (x) { return x.priority === 'P0'; }).length;
+          var gp1 = g.items.filter(function (x) { return x.priority === 'P1'; }).length;
+          html += '<tr class="rg-row"><td colspan="2" class="rg-name">' + esc(g.branch) +
+            ' <span class="flat" style="font-weight:400">· ' + esc((g.region || '').replace(/^Regional - /, '')) + ' · ' + g.items.length + ' rombel' +
+            (gp0 ? ' · ' + gp0 + ' P0' : '') + (gp1 ? ' · ' + gp1 + ' P1' : '') + '</span></td>' +
+            '<td class="num">' + fmtInt.format(g.items.reduce(function (a, x) { return a + x.students; }, 0)) + '</td><td></td></tr>';
+          g.items.forEach(function (x) {
+            html += '<tr class="' + (x.priority ? 'rb-' + x.priority.toLowerCase() : '') + ' fade-up" style="animation-delay:' + Math.min(n++ * 20, 400) + 'ms"' +
+              (x.serial ? ' title="' + esc(x.serial) + '"' : '') + '>' +
+              '<td class="rb-grade">' + esc(x.grade) + '</td><td>' + esc(x.rombel) + '</td>' +
+              '<td class="num">' + fmtInt.format(x.students) + '</td>' +
+              '<td>' + (x.priority ? '<span class="rb-badge">' + x.priority + '</span>' : '<span class="flat">–</span>') + '</td></tr>';
+          });
+        });
+        html += '</tbody></table></div>';
+        el('rbBody').innerHTML = html;
+      }
+      el('rbBranch').addEventListener('change', renderRombel);
+      document.querySelectorAll('[data-rb-st]').forEach(function (b) {
+        b.addEventListener('click', function () { rbState.status = b.getAttribute('data-rb-st'); renderRombel(); });
+      });
 
       /* ---- Student Growth › Students by Grade & by Level ---- */
       var GRADE_COLORS = ['--series-1', '--series-2', '--series-3', '--series-7', '--series-8', '--series-6', '--series-4', '--series-5'];
@@ -3963,7 +4095,7 @@
         SESSION = null;
         try { localStorage.removeItem(TOKEN_KEY); } catch (e) { /* abaikan */ }
         // Bersihkan data & pilihan filter milik pengguna sebelumnya.
-        ['academicYear', 'region', 'productType', 'ovBranchSel', 'agBranch', 'agMonth', 'ppMonth', 'scBranch', 'scLevel', 'srBranch', 'atBranch', 'atFrom', 'atTo', 'atAy', 'aaAgent', 'aaFrom', 'aaTo'].forEach(function (id) {
+        ['academicYear', 'region', 'productType', 'ovBranchSel', 'rbBranch', 'agBranch', 'agMonth', 'ppMonth', 'scBranch', 'scLevel', 'srBranch', 'atBranch', 'atFrom', 'atTo', 'atAy', 'aaAgent', 'aaFrom', 'aaTo'].forEach(function (id) {
           var sel = el(id);
           while (sel.options.length > 1) sel.remove(1);
           sel.value = '';
@@ -3971,6 +4103,7 @@
         ['from', 'to'].forEach(function (id) { el(id).value = ''; });
         optionsLoaded = false;
         studentState.data = null; studentState.stale = true;
+        rbState.data = null; rbState.stale = true; rbState.status = "";
         agentState.data = null; agentState.stale = true;
         productState.data = null; productState.stale = true;
         srState.data = null; srState.stale = true;
