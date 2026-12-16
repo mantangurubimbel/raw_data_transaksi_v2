@@ -67,10 +67,11 @@ Menambahkan menu **Import Transaksi → Upload CSV ke Raw Txn** di Google Sheet.
 | Other Links | Data Bayar, Bedah chat Agent (tab baru) |
 
 **Branch Performance › Revenue vs Target Tahunan** (data dari `getTargetData`, field `overview`):
-- Mengikuti filter Academic Year & Region saja (target per branch). Revenue = semua transaksi (retail + bulk) dengan kolom Academic Year = AY terpilih; bulan = kolom Month.
+- Mengikuti filter Academic Year & Region saja (target per branch). Halaman Branch Performance tidak menampilkan filter New Product Type; bila filter itu terisi dari halaman lain, otomatis dikosongkan saat membuka Branch Performance. Revenue = semua transaksi (retail + bulk) dengan kolom Academic Year = AY terpilih; bulan = kolom Month.
 - KPI: Actual Revenue (+ jumlah transaksi), Annual Target (tab Target Annual), Achievement (+ variance), Growth vs LY, Growth vs L2Y.
 - AY berjalan: LY/L2Y dihitung untuk periode yang sama (bulan berjalan dipotong s/d tanggal data terakhir yang digeser 1/2 tahun). AY yang sudah selesai dibandingkan penuh. Jika data AY pembanding tidak ada, KPI menampilkan "–".
-- Grafik batang: revenue per branch (biru) di atas target tahunan (abu-abu), urut revenue terbesar; tooltip berisi target, achievement, transaksi.
+- Filter **Branch** di dalam kartu: KPI & grafik kumulatif hanya untuk branch itu; di grafik batang branch terpilih ditonjolkan (klik batang = pilih branch, klik lagi = semua branch). Diolah di browser tanpa memuat ulang data.
+- Grafik batang: revenue per branch (biru) di atas target tahunan (abu-abu), urut Achievement tertinggi (Z-A), branch tanpa target di belakang; tooltip berisi target, achievement, transaksi.
 - Grafik kumulatif Jul–Jun: AY terpilih (berhenti di bulan berjalan), LY, L2Y, dan garis target tahunan; tooltip berisi revenue, growth vs LY/L2Y, achievement.
 
 

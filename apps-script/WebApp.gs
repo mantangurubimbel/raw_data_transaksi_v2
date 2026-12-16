@@ -502,11 +502,14 @@ function buildTargetSection_(norm, targets, filters) {
 }
 
 /**
- * Ringkasan revenue AY terpilih vs target tahunan, LY & L2Y (Branch Performance).
+ * Data kartu "Revenue vs Target Tahunan" (Branch Performance), per branch agar filter Branch
+ * di kartu bisa diolah di browser tanpa memuat ulang.
  * - Revenue = semua transaksi (retail + bulk) dengan kolom Academic Year = AY, bulan = kolom Month.
  * - Mengikuti filter Region saja (target per branch, jadi filter produk/tanggal tidak dipakai).
  * - AY berjalan: LY/L2Y dihitung untuk periode yang sama (bulan berjalan dipotong
  *   s/d tanggal data terakhir yang digeser 1/2 tahun). AY yang sudah selesai: penuh.
+ * Per branch: cur/ly/l2y = revenue per bulan Jul–Jun; same = revenue LY/L2Y periode yang sama;
+ * runSame = bulan berjalan LY/L2Y s/d tanggal yang sama; hasLy/hasL2y = branch punya data AY itu.
  */
 function buildRevenueOverview_(norm, targets, ay, rg, latest, latestMonth) {
   var months = monthsOfAcademicYear_(ay);
@@ -517,18 +520,16 @@ function buildRevenueOverview_(norm, targets, ay, rg, latest, latestMonth) {
   var lastMonth = running ? latestMonth : months[11];
   var idxLast = months.indexOf(lastMonth);
   var cuts = {
-    ly: running ? { month: addMonths_(lastMonth, -12), date: shiftYear_(latest, -1) } : null,
-    l2y: running ? { month: addMonths_(lastMonth, -24), date: shiftYear_(latest, -2) } : null
+    ly: running ? shiftYear_(latest, -1) : '',
+    l2y: running ? shiftYear_(latest, -2) : ''
   };
   function zeros() { return months.map(function () { return 0; }); }
-  var series = { cur: zeros(), ly: zeros(), l2y: zeros() };
-  var same = { ly: 0, l2y: 0 };          // revenue periode yang sama (untuk growth)
-  var runSame = { ly: 0, l2y: 0 };       // bulan berjalan s/d tanggal yang sama
-  var has = { ly: false, l2y: false };
-  var totals = { revenue: 0, txn: 0, retail: 0, bulk: 0, target: 0, branchesWithTarget: 0 };
   var byBranch = {};
   function branchOf(name) {
-    return byBranch[name] || (byBranch[name] = { branch: name, region: norm.regionOf[name] || '', revenue: 0, txn: 0, target: null });
+    return byBranch[name] || (byBranch[name] = {
+      branch: name, region: norm.regionOf[name] || '', revenue: 0, txn: 0, retail: 0, bulk: 0, target: null,
+      cur: zeros(), ly: zeros(), l2y: zeros(), same: { ly: 0, l2y: 0 }, runSame: { ly: 0, l2y: 0 }, hasLy: false, hasL2y: false
+    });
   }
   var offset = { cur: 0, ly: 12, l2y: 24 };
   norm.rows.forEach(function (x) {
@@ -536,57 +537,45 @@ function buildRevenueOverview_(norm, targets, ay, rg, latest, latestMonth) {
     var k = x.ay === ay ? 'cur' : x.ay === ly ? 'ly' : x.ay === l2y ? 'l2y' : '';
     if (!k || !x.month) return;
     var i = months.indexOf(addMonths_(x.month, offset[k]));
+    var b = branchOf(x.branch);
     if (k === 'cur') {
-      var b = branchOf(x.branch);
       b.revenue += x.revenue; b.txn += 1;
-      totals.revenue += x.revenue; totals.txn += 1;
-      if (x.pc === 'BULK_BUYING') totals.bulk += x.revenue; else totals.retail += x.revenue;
-      if (i >= 0) series.cur[i] += x.revenue;
+      if (x.pc === 'BULK_BUYING') b.bulk += x.revenue; else b.retail += x.revenue;
+      if (i >= 0) b.cur[i] += x.revenue;
       return;
     }
-    has[k] = true;
-    if (i >= 0) series[k][i] += x.revenue;
-    var c = cuts[k];
-    if (!c || i < idxLast) same[k] += x.revenue;
-    else if (i === idxLast && x.date && x.date <= c.date) { same[k] += x.revenue; runSame[k] += x.revenue; }
+    if (k === 'ly') b.hasLy = true; else b.hasL2y = true;
+    if (i >= 0) b[k][i] += x.revenue;
+    if (!running || i < idxLast) b.same[k] += x.revenue;
+    else if (i === idxLast && x.date && x.date <= cuts[k]) { b.same[k] += x.revenue; b.runSame[k] += x.revenue; }
   });
   targets.annual.forEach(function (t) {
     if (t.ay !== ay || t.target === null) return;
     if (rg && norm.regionOf[t.branch] !== rg) return;
     var b = branchOf(t.branch);
-    if (b.target === null) totals.branchesWithTarget += 1;
     b.target = (b.target || 0) + t.target;
-    totals.target += t.target;
   });
   var branches = Object.keys(byBranch).map(function (k) {
     var b = byBranch[k];
     b.achievement = b.target ? b.revenue / b.target : null;
     return b;
-  }).sort(function (a, b) { return b.revenue - a.revenue || (b.target || 0) - (a.target || 0) || a.branch.localeCompare(b.branch); });
-  totals.achievement = totals.target ? totals.revenue / totals.target : null;
-  totals.variance = totals.target ? totals.revenue - totals.target : null;
-  totals.ly = has.ly ? same.ly : null;
-  totals.l2y = has.l2y ? same.l2y : null;
+  }).sort(function (a, b) {
+    // Achievement tertinggi di depan (Z-A); branch tanpa target di belakang.
+    var aa = a.achievement === null ? -1 : a.achievement;
+    var bb = b.achievement === null ? -1 : b.achievement;
+    return bb - aa || b.revenue - a.revenue || a.branch.localeCompare(b.branch);
+  });
   return {
     academicYear: ay,
     ly: ly,
     l2y: l2y,
+    months: months,
+    lastIndex: idxLast,
     runningMonth: running ? lastMonth : '',
     cutoff: running ? latest : '',
-    lyCutoff: cuts.ly ? cuts.ly.date : '',
-    l2yCutoff: cuts.l2y ? cuts.l2y.date : '',
-    totals: totals,
-    branches: branches,
-    months: months.map(function (m, i) {
-      return {
-        month: m,
-        current: i <= idxLast ? series.cur[i] : null,
-        ly: has.ly ? series.ly[i] : null,
-        l2y: has.l2y ? series.l2y[i] : null,
-        lySame: has.ly && running && i === idxLast ? runSame.ly : null,
-        l2ySame: has.l2y && running && i === idxLast ? runSame.l2y : null
-      };
-    })
+    lyCutoff: cuts.ly,
+    l2yCutoff: cuts.l2y,
+    branches: branches
   };
 }
 
