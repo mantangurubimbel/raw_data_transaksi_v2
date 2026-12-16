@@ -260,6 +260,9 @@
       .at-pager button:disabled { opacity: .45; cursor: default; }
       .at-table td .sub2 { display: block; color: var(--text-secondary); font-size: 11px; margin-top: 2px; }
       .kpis.k5 { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+      #ovKpis .value { font-size: 22px; }
+      .chart-box.ov-branch { height: 340px; }
+      .tg-loading-ov #ovKpis, .tg-loading-ov .chart { opacity: .45; filter: saturate(.6); }
 
       /* Tabel panjang: tampil 15 baris, scroll vertikal, header tetap (tinggi dihitung oleh fitTableRows) */
       .rows15 { overflow: auto; -webkit-overflow-scrolling: touch; }
@@ -643,6 +646,9 @@
 
       @media (max-width: 760px) {
         .kpis { grid-template-columns: 1fr 1fr; }
+        #ovKpis { grid-template-columns: 1fr 1fr; }
+        #ovKpis .value { font-size: 19px; }
+        .chart-box.ov-branch { height: 300px; }
         .chart-box { height: 230px; }
         .chart-box.small { height: 190px; }
         .duo { grid-template-columns: 1fr; }
@@ -921,6 +927,29 @@
 
         <!-- ============ Revenue Overview · Branch Performance ============ -->
         <section class="page" data-page="branch-performance" hidden>
+          <div class="card dim" id="ovCard">
+            <div class="card-head">
+              <div><h2>Revenue vs Target Tahunan</h2><div class="card-sub" id="ovSub"></div></div>
+            </div>
+            <div class="kpis k5" id="ovKpis">
+              <div class="kpi"><div class="label">Actual Revenue</div><div class="value" id="ovRev">–</div><div class="delta" id="ovRevNote"></div></div>
+              <div class="kpi"><div class="label">Annual Target</div><div class="value" id="ovTarget">–</div><div class="delta" id="ovTargetNote"></div></div>
+              <div class="kpi"><div class="label">Achievement</div><div class="value" id="ovAch">–</div><div class="delta" id="ovAchNote"></div></div>
+              <div class="kpi"><div class="label">Growth vs LY</div><div class="value" id="ovLy">–</div><div class="delta" id="ovLyNote"></div></div>
+              <div class="kpi"><div class="label">Growth vs L2Y</div><div class="value" id="ovL2y">–</div><div class="delta" id="ovL2yNote"></div></div>
+            </div>
+            <div class="tg-chart-head">
+              <div class="tg-sub">Revenue per branch vs target tahunan</div>
+              <div class="legend" id="ovBrLegend"></div>
+            </div>
+            <div class="chart chart-box ov-branch" id="ovBranch"><div class="skeleton" style="height:260px"></div></div>
+            <div class="tg-chart-head">
+              <div class="tg-sub" id="ovCumTitle">Revenue kumulatif</div>
+              <div class="legend" id="ovCumLegend"></div>
+            </div>
+            <div class="chart chart-box" id="ovCum"><div class="skeleton" style="height:260px"></div></div>
+          </div>
+
           <div class="card dim" id="targetCard">
             <div class="card-head">
               <h2>Pencapaian Target<span class="spin small" id="tgSpin" aria-hidden="true"></span></h2>
@@ -1486,12 +1515,15 @@
         if (!SESSION) return;
         var seq = ++targetSeq;
         el('targetCard').classList.add('tg-loading');
+        el('ovCard').classList.add('tg-loading-ov');
         spinner(1);
         google.script.run
           .withSuccessHandler(function (d) {
             spinner(-1);
             if (seq !== targetSeq) return;
             el('targetCard').classList.remove('tg-loading');
+            el('ovCard').classList.remove('tg-loading-ov');
+            renderOverview(d.overview, d.region);
             renderTarget(d);
           })
           .withFailureHandler(function (err) {
@@ -1499,6 +1531,8 @@
             spinner(-1);
             if (seq !== targetSeq) return;
             el('targetCard').classList.remove('tg-loading');
+            el('ovCard').classList.remove('tg-loading-ov');
+            renderOverview(null, '', (err && err.message) || String(err));
             el('targetBody').innerHTML = '<div class="status error">' + esc((err && err.message) || err) + '</div>';
             el('targetTables').innerHTML = '';
             el('tgChartWrap').style.display = 'none';
@@ -2000,7 +2034,7 @@
        * Buat chart sekali; panggilan berikutnya hanya mengganti data (dataset dicocokkan lewat `key`)
        * sehingga Chart.js menganimasikan perubahan bentuk garis.
        */
-      function upsertChart(id, box, labels, datasets, tooltipBuilder) {
+      function upsertChart(id, box, labels, datasets, tooltipBuilder, tweak) {
         var chart = charts[id];
         if (chart && box.contains(chart.canvas)) {
           chart.data.labels = labels;
@@ -2020,7 +2054,7 @@
         chart = new Chart(box.querySelector('canvas'), {
           type: 'line',
           data: { labels: labels, datasets: datasets },
-          options: baseOptions(tooltipBuilder)
+          options: tweak ? tweak(baseOptions(tooltipBuilder)) : baseOptions(tooltipBuilder)
         });
         chart.$intro = true;
         setTimeout(function () { chart.$intro = false; }, 1600);
@@ -2091,6 +2125,132 @@
           }
           if (tr.target && tr.current[i] != null && tr.target[i]) {
             html += tipRow('Capaian', '', achievementHtml(tr.current[i] / tr.target[i]));
+          }
+          return html;
+        });
+      }
+
+      /* ---- Branch Performance › Revenue vs Target Tahunan ---- */
+      function renderOverview(o, region, error) {
+        var ids = ['ovRev', 'ovTarget', 'ovAch', 'ovLy', 'ovL2y'];
+        if (!o) {
+          ids.forEach(function (id) { el(id).textContent = '–'; el(id + 'Note').innerHTML = ''; });
+          el('ovSub').innerHTML = error ? '<span class="down">' + esc(error) + '</span>' : 'Tidak ada data.';
+          noChart(el('ovBranch'), 'Tidak ada data.', 'ovBranch');
+          noChart(el('ovCum'), 'Tidak ada data.', 'ovCum');
+          el('ovBrLegend').innerHTML = el('ovCumLegend').innerHTML = '';
+          return;
+        }
+        var t = o.totals;
+        el('ovSub').innerHTML = esc(region || 'Semua region') + ' · AY <b>' + esc(o.academicYear) + '</b>' +
+          (o.runningMonth ? ' · data s/d ' + esc(fmtDate(o.cutoff)) : '') +
+          '. Semua transaksi (retail + bulk). Mengikuti filter Academic Year &amp; Region saja.';
+        el('ovRev').textContent = fmtCompact.format(t.revenue);
+        el('ovRev').title = fmtRp.format(t.revenue);
+        el('ovRevNote').textContent = fmtInt.format(t.txn) + ' transaksi';
+        el('ovTarget').textContent = t.target ? fmtCompact.format(t.target) : '–';
+        el('ovTarget').title = t.target ? fmtRp.format(t.target) : '';
+        el('ovTargetNote').textContent = t.target ? 'Total target ' + t.branchesWithTarget + ' branch' : 'Target tahunan belum diisi';
+        el('ovAch').innerHTML = t.achievement === null ? '–' : achievementHtml(t.achievement);
+        el('ovAchNote').innerHTML = t.variance === null ? '' : 'Variance ' +
+          (t.variance >= 0 ? '<span class="up">+' : '<span class="down">−') + esc(fmtRp.format(Math.abs(t.variance))) + '</span>';
+        function growthKpi(id, prev, ayName, cut) {
+          el(id).innerHTML = prev === null ? '–' : growthHtml(t.revenue, prev);
+          el(id + 'Note').innerHTML = prev === null ? 'Data AY ' + esc(ayName) + ' tidak tersedia'
+            : 'vs ' + esc(fmtCompact.format(prev)) + ' (AY ' + esc(ayName) + (cut ? ', s/d ' + esc(shortDate(cut)) : '') + ')';
+        }
+        growthKpi('ovLy', t.ly, o.ly, o.lyCutoff);
+        growthKpi('ovL2y', t.l2y, o.l2y, o.l2yCutoff);
+        renderOverviewBranches(o);
+        renderOverviewCumulative(o);
+      }
+
+      function renderOverviewBranches(o) {
+        var box = el('ovBranch');
+        var list = o.branches;
+        el('ovBrLegend').innerHTML = '<span class="key"><span class="swatch-bar"></span>Revenue</span>' +
+          '<span class="key"><span class="swatch-bar" style="background:var(--border)"></span>Target tahunan</span>';
+        if (!list.length) { noChart(box, 'Tidak ada data untuk filter ini.', 'ovBranch'); return; }
+        if (!hasChartJs) { noChart(box, 'Grafik tidak dapat dimuat (library Chart.js gagal diunduh).', 'ovBranch'); return; }
+        var datasets = [
+          { key: 'rev', type: 'bar', label: 'Revenue', data: list.map(function (b) { return b.revenue; }),
+            backgroundColor: function () { return cssVar('--series-1'); }, hoverBackgroundColor: function () { return cssVar('--series-1'); },
+            grouped: false, barPercentage: 0.55, categoryPercentage: 0.9, borderRadius: 3, order: 1 },
+          { key: 'target', type: 'bar', label: 'Target', data: list.map(function (b) { return b.target; }),
+            backgroundColor: function () { return cssVar('--border'); }, hoverBackgroundColor: function () { return cssVar('--border'); },
+            grouped: false, barPercentage: 0.9, categoryPercentage: 0.9, borderRadius: 3, order: 2 }
+        ];
+        upsertChart('ovBranch', box, list.map(function (b) { return b.branch; }), datasets, function (chart, i) {
+          var b = list[i];
+          var html = '<div class="t-title">' + esc(b.branch) + '</div>' +
+            (b.region ? '<div style="color:var(--text-secondary);margin-bottom:4px">' + esc(b.region) + '</div>' : '');
+          html += tipRow('Revenue', '<span class="swatch-bar"></span>', esc(fmtRp.format(b.revenue)));
+          html += tipRow('Target', '<span class="swatch-bar" style="background:var(--border)"></span>', b.target === null ? '<span class="flat">belum diisi</span>' : esc(fmtRp.format(b.target)));
+          html += tipRow('Achievement', '', achievementHtml(b.achievement));
+          html += tipRow('Transaksi', '', esc(fmtInt.format(b.txn)));
+          return html;
+        }, function (opt) {
+          var narrow = window.innerWidth < 760; // layar sempit: label branch dilewati sebagian agar tidak bertumpuk
+          opt.scales.x.ticks.autoSkip = narrow;
+          opt.scales.x.ticks.autoSkipPadding = 4;
+          opt.scales.x.ticks.maxRotation = narrow ? 90 : 60;
+          opt.scales.x.ticks.minRotation = narrow ? 90 : 45;
+          opt.scales.x.ticks.font = { size: 10 };
+          return opt;
+        });
+      }
+
+      function renderOverviewCumulative(o) {
+        var box = el('ovCum');
+        var ms = o.months;
+        function cum(field) {
+          var s = 0, any = false;
+          var out = ms.map(function (m) { if (m[field] === null) return null; any = true; s += m[field]; return s; });
+          return any ? out : null;
+        }
+        var cur = cum('current'), ly = cum('ly'), l2y = cum('l2y');
+        var target = o.totals.target || null;
+        el('ovCumTitle').textContent = 'Revenue kumulatif AY ' + o.academicYear +
+          (ly && l2y ? ' vs LY & L2Y' : ly ? ' vs LY' : l2y ? ' vs L2Y' : '');
+        var series = [{ key: 'cur', name: 'AY ' + o.academicYear, values: cur, varName: '--series-1' }];
+        if (ly) series.push({ key: 'ly', name: 'LY ' + o.ly, values: ly, varName: '--series-2' });
+        if (l2y) series.push({ key: 'l2y', name: 'L2Y ' + o.l2y, values: l2y, varName: '--series-7' });
+        if (target) series.push({ key: 'target', name: 'Target tahunan', values: ms.map(function () { return target; }), varName: '--text-secondary', dashed: true });
+        el('ovCumLegend').innerHTML = series.map(function (x) { return '<span class="key">' + lineSwatch(x.varName, x.dashed) + esc(x.name) + '</span>'; }).join('');
+        if (!hasChartJs) { noChart(box, 'Grafik tidak dapat dimuat (library Chart.js gagal diunduh).', 'ovCum'); return; }
+        var labels = ms.map(function (m) { return MONTHS_ID[Number(m.month.substring(5, 7)) - 1]; });
+        var datasets = series.map(function (x, si) {
+          var color = function () { return cssVar(x.varName); };
+          return {
+            key: x.key, label: x.name, data: x.values,
+            borderColor: color, pointBackgroundColor: color, pointHoverBackgroundColor: color,
+            backgroundColor: si === 0 ? areaGradient(x.varName) : 'transparent',
+            fill: si === 0 ? 'origin' : false,
+            borderDash: x.dashed ? [6, 5] : [],
+            borderWidth: x.dashed ? 1.75 : (si === 0 ? 2.5 : 2),
+            pointHoverRadius: x.dashed ? 0 : 5, spanGaps: false, order: x.dashed ? 0 : si + 1
+          };
+        });
+        upsertChart('ovCum', box, labels, datasets, function (chart, i) {
+          var m = ms[i];
+          var running = m.month === o.runningMonth;
+          // Bulan berjalan: LY/L2Y dihitung s/d tanggal yang sama.
+          function prevAgg(arr, field, sameField) {
+            if (!arr) return null;
+            return running && m[sameField] !== null ? (i ? arr[i - 1] : 0) + m[sameField] : arr[i];
+          }
+          var lyAgg = prevAgg(ly, 'ly', 'lySame'), l2yAgg = prevAgg(l2y, 'l2y', 'l2ySame');
+          var html = '<div class="t-title">' + esc(monthLabel(m.month)) +
+            (running ? ' <span style="font-weight:400;color:var(--text-secondary)">· berjalan s/d ' + esc(shortDate(o.cutoff)) + '</span>' : '') + '</div>';
+          html += tipRow('Revenue AY ' + o.academicYear, lineSwatch('--series-1'), cur && cur[i] !== null ? esc(fmtRp.format(cur[i])) : '<span class="flat">belum berjalan</span>');
+          if (ly) html += tipRow('Revenue LY' + (running ? ' (s/d ' + shortDate(o.lyCutoff) + ')' : ''), lineSwatch('--series-2'), esc(fmtRp.format(lyAgg)));
+          if (l2y) html += tipRow('Revenue L2Y' + (running ? ' (s/d ' + shortDate(o.l2yCutoff) + ')' : ''), lineSwatch('--series-7'), esc(fmtRp.format(l2yAgg)));
+          if (target) html += tipRow('Target tahunan', lineSwatch('--text-secondary', true), esc(fmtRp.format(target)));
+          if (cur && cur[i] !== null) {
+            html += '<div style="height:6px"></div>';
+            if (ly) html += tipRow('Growth vs LY', '', growthHtml(cur[i], lyAgg));
+            if (l2y) html += tipRow('Growth vs L2Y', '', growthHtml(cur[i], l2yAgg));
+            if (target) html += tipRow('Achievement', '', achievementHtml(cur[i] / target));
           }
           return html;
         });

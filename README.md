@@ -54,7 +54,7 @@ Menambahkan menu **Import Transaksi → Upload CSV ke Raw Txn** di Google Sheet.
 | Menu | Isi |
 |---|---|
 | Executive Summary | Banner periode, KPI (+ tile Capaian Target), tren revenue bulanan, Bulk Buying vs Retail, Revenue per Region, Siswa BAC per region (Raw User) |
-| Revenue Overview › Branch Performance | Pencapaian Target (Tahunan/Bulanan/Mingguan) + tabel revenue per branch |
+| Revenue Overview › Branch Performance | Revenue vs Target Tahunan (KPI, grafik branch vs target, revenue kumulatif) + Pencapaian Target (Tahunan/Bulanan/Mingguan) + tabel revenue per branch |
 | Revenue Overview › Product Performance | Tabel pivot: baris Branch, kolom produk berurutan BAC, BAO, RB, RGP, EAC, MC, Schoters, SA, Ruanguji, Others (= Others + Roboguru + Kalananti) (+ Total Retail), isi retail revenue (selain BULK_BUYING); tiap kolom punya 3 sub-kolom: **Rev**, **% to Total Rev** (÷ total revenue branch/region/total **termasuk Bulk Buying**), **vs LY** (rasio terhadap periode yang sama AY lalu, tanggal digeser 1 tahun s/d "Sampai tanggal" atau transaksi terakhir); filter AY, tanggal, Region, **Bulan** (kolom Month; vs LY = bulan yang sama tahun lalu — sebulan penuh untuk bulan yang sudah selesai, dipotong di tanggal yang sama untuk bulan berjalan) |
 | Revenue Overview › Agent Productivity | Filter Branch & Bulan, tabel agent yang bisa diurutkan per kolom: Retail Revenue, Retail New Txn, AOV New Txn, Productivity |
 | Students Overview › Student Growth | KPI siswa/baru/loyal/Renewal Rate + YoY, grafik pendaftaran mulai Desember (kumulatif / per bulan) vs AY lalu, tabel **Forecast Pertumbuhan Siswa Mingguan** (8 minggu Senin–Minggu, minggu berjalan paling kanan), card tabel per branch: Students, vs LY (SP), vs L2Y (SP), Students LY/L2Y (SP & EOAY) |
@@ -65,6 +65,13 @@ Menambahkan menu **Import Transaksi → Upload CSV ke Raw Txn** di Google Sheet.
 | All Time Performance › Agent Career History | Pilih agent + rentang bulan; KPI Total Target, Total Revenue, Capaian, New Transaction (+ New Txn BAC), jumlah Branch; grafik mingguan Revenue vs Target; tabel Performa Mingguan (berhalaman); Ringkasan per Branch |
 | Settings | Pengaturan pribadi (tema, ukuran teks, format angka, halaman awal, filter Region bawaan), info akun + **Keluar dari semua perangkat**; khusus **Admin**: Status data, Kesehatan data, Kelengkapan target |
 | Other Links | Data Bayar, Bedah chat Agent (tab baru) |
+
+**Branch Performance › Revenue vs Target Tahunan** (data dari `getTargetData`, field `overview`):
+- Mengikuti filter Academic Year & Region saja (target per branch). Revenue = semua transaksi (retail + bulk) dengan kolom Academic Year = AY terpilih; bulan = kolom Month.
+- KPI: Actual Revenue (+ jumlah transaksi), Annual Target (tab Target Annual), Achievement (+ variance), Growth vs LY, Growth vs L2Y.
+- AY berjalan: LY/L2Y dihitung untuk periode yang sama (bulan berjalan dipotong s/d tanggal data terakhir yang digeser 1/2 tahun). AY yang sudah selesai dibandingkan penuh. Jika data AY pembanding tidak ada, KPI menampilkan "–".
+- Grafik batang: revenue per branch (biru) di atas target tahunan (abu-abu), urut revenue terbesar; tooltip berisi target, achievement, transaksi.
+- Grafik kumulatif Jul–Jun: AY terpilih (berhenti di bulan berjalan), LY, L2Y, dan garis target tahunan; tooltip berisi revenue, growth vs LY/L2Y, achievement.
 
 
 File: `apps-script/WebApp.gs` + `apps-script/Dashboard.html` (di project Apps Script yang sama).
