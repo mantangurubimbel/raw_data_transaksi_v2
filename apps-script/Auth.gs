@@ -27,6 +27,7 @@ var AUTH_CONFIG = {
   SESSION_IDLE_DAYS: 30,        // sliding: kedaluwarsa bila tidak dipakai 30 hari
   SESSION_TOUCH_SECONDS: 3600,  // perpanjangan sesi ditulis paling sering 1x per jam
   ACCESS_CACHE_SECONDS: 60,
+  LOGIN_LOG_SHEET: 'Login Log',  // akses pertama per pengguna per hari (kosongkan untuk mematikan)
   MAIL_SENDER_NAME: 'Jawa Timur Dashboard'
 };
 
@@ -91,6 +92,7 @@ function verifyLoginCode(email, code) {
   var props = PropertiesService.getScriptProperties();
   props.setProperty('sess:' + hash_(token), JSON.stringify({ e: email, t: Date.now() }));
   purgeExpiredSessions_(props);
+  logDailyAccess_(email, access, 'Kode OTP');
   return { ok: true, token: token, user: userInfo_(email, access) };
 }
 
@@ -98,6 +100,7 @@ function verifyLoginCode(email, code) {
 function getSession(token) {
   try {
     var s = checkSession_(token);
+    logDailyAccess_(s.email, s.access, 'Sesi tersimpan');
     return { ok: true, user: userInfo_(s.email, s.access) };
   } catch (e) {
     return { ok: false, reason: e.reason || 'EXPIRED', email: e.email || '' };
@@ -141,6 +144,7 @@ function requireSession_(filters) {
   var s = checkSession_(filters && filters._token);
   if (filters) delete filters._token;
   ACCESS_ = s.access;
+  logDailyAccess_(s.email, s.access, 'Sesi tersimpan'); // dashboard dibiarkan terbuka melewati tengah malam
   return s.access;
 }
 
@@ -168,6 +172,81 @@ function checkSession_(token) {
     props.setProperty(key, JSON.stringify(sess));
   }
   return { email: sess.e, access: access };
+}
+
+/* ------------------------------------------------------------------ */
+/* Login Log: akses pertama setiap pengguna per hari                   */
+/* ------------------------------------------------------------------ */
+/*
+ * Tab "Login Log": Email | Name | Branch | Date | Time | Cara Masuk (header dicari berdasarkan nama;
+ * kolom "Cara Masuk" ditambahkan otomatis di header bila belum ada).
+ * - Dicatat sekali per email per hari (zona waktu spreadsheet), baik masuk lewat Kode OTP maupun
+ *   membuka dashboard dengan sesi tersimpan.
+ * - Penanda "sudah dicatat hari ini" disimpan di Script Properties (llog:<hash email> = yyyy-mm-dd),
+ *   dengan cache agar pemanggilan berikutnya di hari yang sama tidak membaca/menulis apa pun.
+ * - Gagal mencatat (tab tidak ada, sedang terkunci, dll.) tidak mengganggu dashboard.
+ */
+function logDailyAccess_(email, access, method) {
+  if (!AUTH_CONFIG.LOGIN_LOG_SHEET || !email) return;
+  try {
+    var cache = CacheService.getScriptCache();
+    var tz = cache.get('ss-tz');
+    var ss = null;
+    if (!tz) {
+      ss = SpreadsheetApp.openById(WEB_CONFIG.SPREADSHEET_ID);
+      tz = ss.getSpreadsheetTimeZone();
+      cache.put('ss-tz', tz, 21600);
+    }
+    var now = new Date();
+    var today = Utilities.formatDate(now, tz, 'yyyy-MM-dd');
+    var key = 'llog:' + hash_(email);
+    if (cache.get(key) === today) return; // jalur cepat: sudah dicatat hari ini
+    var props = PropertiesService.getScriptProperties();
+    if (props.getProperty(key) === today) { cache.put(key, today, 21600); return; }
+
+    var lock = LockService.getScriptLock();
+    if (!lock.tryLock(5000)) return;
+    try {
+      if (props.getProperty(key) === today) { cache.put(key, today, 21600); return; } // dicatat permintaan lain
+      ss = ss || SpreadsheetApp.openById(WEB_CONFIG.SPREADSHEET_ID);
+      var sheet = ss.getSheetByName(AUTH_CONFIG.LOGIN_LOG_SHEET);
+      if (!sheet) return;
+      var lastCol = Math.max(sheet.getLastColumn(), 1);
+      var header = sheet.getRange(1, 1, 1, lastCol).getDisplayValues()[0]
+        .map(function (h) { return String(h).trim().toLowerCase(); });
+      var cols = ['email', 'name', 'branch', 'date', 'time', 'cara masuk'];
+      var idx = cols.map(function (c) { return header.indexOf(c); });
+      if (idx[5] < 0) { // tambahkan header "Cara Masuk" di kolom kosong pertama setelah header terakhir
+        var at = header.length;
+        while (at > 0 && !header[at - 1]) at--;
+        sheet.getRange(1, at + 1).setValue('Cara Masuk');
+        header[at] = 'cara masuk';
+        idx[5] = at;
+      }
+      var vals = [email, access.name || '', access.all ? 'ALL' : (access.items || []).join(', '),
+                  today, Utilities.formatDate(now, tz, 'HH:mm:ss'), method];
+      var width = Math.max.apply(null, idx) + 1;
+      var row = [];
+      for (var i = 0; i < width; i++) row.push('');
+      idx.forEach(function (c, i) { if (c >= 0) row[c] = vals[i]; });
+      sheet.getRange(nextLogRow_(sheet, idx[0] >= 0 ? idx[0] + 1 : 1), 1, 1, width).setValues([row]);
+      props.setProperty(key, today);
+      cache.put(key, today, 21600);
+    } finally {
+      lock.releaseLock();
+    }
+  } catch (e) {
+    // abaikan: pencatatan tidak boleh mengganggu akses dashboard
+  }
+}
+
+/** Baris kosong berikutnya berdasarkan kolom Email (tabel yang sudah berformat/bergaris tidak dianggap terisi). */
+function nextLogRow_(sheet, col) {
+  var last = sheet.getLastRow();
+  if (last < 2) return 2;
+  var v = sheet.getRange(2, col, last - 1, 1).getDisplayValues();
+  for (var i = v.length - 1; i >= 0; i--) if (String(v[i][0]).trim()) return i + 3;
+  return 2;
 }
 
 /** Pesan error diawali "AUTH:<alasan>|" agar dashboard bisa menampilkan layar login / akses ditolak. */

@@ -329,6 +329,18 @@ Google dan tanpa akses ke spreadsheet. File: `apps-script/Auth.gs`.
   (bertransaksi 8 minggu terakhir) yang belum punya Target Agent lengkap untuk bulan berjalan.
 - **Muat ulang cache**: membersihkan cache server (tab User Access) dan memuat ulang data semua halaman.
 
+## Login Log (akses pertama per hari)
+- Tab **`Login Log`** dengan header baris 1: `Email | Name | Branch | Date | Time | Cara Masuk`
+  (dicari berdasarkan nama; kolom `Cara Masuk` ditambahkan otomatis bila belum ada).
+- Setiap pengguna dicatat **sekali per hari** (zona waktu spreadsheet) saat pertama kali mengakses dashboard hari itu:
+  - `Cara Masuk` = **Kode OTP** (login dengan kode email) atau **Sesi tersimpan** (membuka dashboard dengan sesi yang masih berlaku,
+    termasuk dashboard yang dibiarkan terbuka melewati tengah malam).
+  - `Name` dari kolom Nama, `Branch` dari kolom Akses di User Access (`ALL` atau daftar branch/region dipisah koma).
+- Penanda "sudah dicatat hari ini" disimpan di Script Properties (`llog:<hash email>`) + cache, jadi akses berikutnya di hari
+  yang sama tidak membaca/menulis sheet. Baris kosong yang sudah diberi format/garis di tab tetap dipakai berurutan.
+- Bila tab tidak ada atau penulisan gagal, dashboard tetap berjalan (pencatatan dilewati).
+  Matikan dengan mengosongkan `AUTH_CONFIG.LOGIN_LOG_SHEET` di `Auth.gs`.
+
 ## Keamanan tambahan
 - Fungsi impor (`importRawTxn`, `importMasterTarget`) hanya bisa dijalankan dari dialog yang dibuka lewat **menu
   spreadsheet** (kunci sekali pakai), sehingga tidak bisa dipanggil dari web app.
