@@ -340,6 +340,11 @@ Google dan tanpa akses ke spreadsheet. File: `apps-script/Auth.gs`.
   yang sama tidak membaca/menulis sheet. Baris kosong yang sudah diberi format/garis di tab tetap dipakai berurutan.
 - Bila tab tidak ada atau penulisan gagal, dashboard tetap berjalan (pencatatan dilewati).
   Matikan dengan mengosongkan `AUTH_CONFIG.LOGIN_LOG_SHEET` di `Auth.gs`.
+- **Settings › Pengguna aktif** (khusus Admin, dari tab Login Log + User Access): jumlah pengguna aktif hari ini,
+  7 hari & 30 hari terakhir (dari total pengguna terdaftar & aktif di User Access), pengguna tidak aktif 30 hari, grafik
+  pengguna per hari 30 hari terakhir, dan daftar pengguna (Nama, Email, Akses, Terakhir akses, Cara masuk, Hari aktif 30 hari).
+  Filter "Tidak aktif 30 hari" menampilkan pengguna terdaftar yang belum membuka dashboard 30 hari terakhir (termasuk yang
+  belum pernah). Email yang ada di log tetapi sudah tidak aktif di User Access diberi label "tidak lagi terdaftar".
 
 ## Keamanan tambahan
 - Fungsi impor (`importRawTxn`, `importMasterTarget`) hanya bisa dijalankan dari dialog yang dibuka lewat **menu

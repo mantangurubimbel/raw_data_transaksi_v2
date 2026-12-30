@@ -3,6 +3,7 @@
  *
  *   getSettingsAdminData(filters)  -> status data, pemeriksaan kesehatan data, kelengkapan target.
  *   adminClearCache(filters)        -> hapus cache server (tabel User Access).
+ *   (bagian activeUsers)            -> ringkasan pengguna aktif dari tab "Login Log" (Auth.gs mencatatnya).
  *
  * Pemeriksaan Admin membaca SEMUA baris (tanpa saringan hak akses branch) karena tujuannya
  * memeriksa isi spreadsheet; yang dikembalikan hanya ringkasan & daftar nama, bukan baris transaksi.
@@ -86,7 +87,9 @@ function getSettingsAdminData(filters) {
     try { ctx.imports[k] = JSON.parse(props.getProperty('import:' + k) || 'null'); } catch (e) { ctx.imports[k] = null; }
   });
 
-  return buildSettingsAdmin_(ctx);
+  var out = buildSettingsAdmin_(ctx);
+  out.activeUsers = readActiveUsers_(ss, tz, today);
+  return out;
 }
 
 /** Admin: hapus cache server supaya perubahan tab User Access langsung terbaca. */
@@ -476,4 +479,121 @@ function colLetter_(i) {
   i++;
   while (i > 0) { var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); }
   return s;
+}
+
+/* ------------------------------------------------------------------ */
+/* Pengguna aktif (tab "Login Log", dicatat oleh Auth.gs)              */
+/* ------------------------------------------------------------------ */
+
+var ACTIVE_USER_DAYS = 30; // jendela ringkasan & grafik harian
+
+/** Baca Login Log + User Access lalu ringkas. Tidak melempar error (bagian lain Settings tetap tampil). */
+function readActiveUsers_(ss, tz, today) {
+  var name = AUTH_CONFIG.LOGIN_LOG_SHEET;
+  try {
+    var sheet = name ? ss.getSheetByName(name) : null;
+    if (!sheet) return { sheet: name, exists: false };
+    var lastRow = sheet.getLastRow(), lastCol = sheet.getLastColumn();
+    var log = [];
+    if (lastRow >= 2 && lastCol >= 1) {
+      var header = sheet.getRange(1, 1, 1, lastCol).getDisplayValues()[0]
+        .map(function (h) { return String(h).trim().toLowerCase(); });
+      var c = {};
+      ['email', 'name', 'branch', 'date', 'time', 'cara masuk'].forEach(function (k) { c[k] = header.indexOf(k); });
+      if (c.email >= 0 && c.date >= 0) {
+        var raw = sheet.getRange(2, 1, lastRow - 1, lastCol).getValues();
+        var disp = sheet.getRange(2, 1, lastRow - 1, lastCol).getDisplayValues();
+        var cache = {};
+        raw.forEach(function (v, i) {
+          var email = normalizeEmail_(v[c.email]);
+          if (!email) return;
+          var d = toIsoDate_(v[c.date], tz, cache); // WebApp.gs: Date / teks -> yyyy-mm-dd
+          if (!d) return;
+          log.push({
+            email: email, date: d,
+            name: c.name >= 0 ? String(disp[i][c.name]).trim() : '',
+            time: c.time >= 0 ? String(disp[i][c.time]).trim() : '',
+            method: c['cara masuk'] >= 0 ? String(disp[i][c['cara masuk']]).trim() : ''
+          });
+        });
+      }
+    }
+    var access = [];
+    try { access = accessTable_(); } catch (e) { access = []; }
+    return buildActiveUsers_(log, access, today, name);
+  } catch (e) {
+    return { sheet: name, exists: true, error: e.message };
+  }
+}
+
+/** Pure: log [{email, date, name, time, method}] + isi tab User Access -> ringkasan. */
+function buildActiveUsers_(log, accessValues, today, sheetName) {
+  var N = ACTIVE_USER_DAYS;
+  var from7 = addDays_(today, -6), from30 = addDays_(today, -(N - 1));
+  var days = [];
+  for (var i = N - 1; i >= 0; i--) days.push(addDays_(today, -i));
+  var perDay = {};
+  days.forEach(function (d) { perDay[d] = {}; });
+
+  // Pengguna terdaftar & aktif di User Access.
+  var users = {};
+  if (accessValues && accessValues.length > 1) {
+    var h = accessValues[0].map(function (x) { return String(x).trim().toLowerCase(); });
+    var ce = h.indexOf('email');
+    if (ce >= 0) {
+      var seen = {};
+      for (var r = 1; r < accessValues.length; r++) {
+        var em = normalizeEmail_(accessValues[r][ce]);
+        if (!em || seen[em]) continue;
+        seen[em] = true;
+        var acc = parseAccess_(accessValues, em); // Auth.gs: null bila tidak aktif
+        if (!acc) continue;
+        users[em] = { email: em, name: acc.name || '', access: acc.all ? 'ALL' : acc.items.join(', '), registered: true };
+      }
+    }
+  }
+  function userOf(em) {
+    return users[em] || (users[em] = { email: em, name: '', access: '', registered: false });
+  }
+  var set7 = {}, set30 = {}, setToday = {};
+  log.forEach(function (x) {
+    if (x.date > today) return;
+    var u = userOf(x.email);
+    if (!u.name && x.name) u.name = x.name;
+    if (!u.last || x.date > u.last || (x.date === u.last && x.time > (u.lastTime || ''))) {
+      u.last = x.date; u.lastTime = x.time; u.lastMethod = x.method;
+    }
+    u.total = (u.total || 0) + 1;
+    if (x.date >= from30) { u.days30 = (u.days30 || 0) + 1; set30[x.email] = true; perDay[x.date][x.email] = true; }
+    if (x.date >= from7) set7[x.email] = true;
+    if (x.date === today) setToday[x.email] = true;
+  });
+  function n(o) { return Object.keys(o).length; }
+  var list = Object.keys(users).map(function (k) {
+    var u = users[k];
+    return {
+      email: u.email, name: u.name, access: u.access, registered: u.registered,
+      last: u.last || '', lastTime: u.lastTime || '', lastMethod: u.lastMethod || '',
+      days30: u.days30 || 0, total: u.total || 0
+    };
+  }).sort(function (a, b) {
+    // Terakhir akses terbaru di atas; belum pernah akses di bawah.
+    return (b.last || '').localeCompare(a.last || '') || (b.lastTime || '').localeCompare(a.lastTime || '') ||
+      (a.name || a.email).localeCompare(b.name || b.email);
+  });
+  var registered = list.filter(function (u) { return u.registered; }).length;
+  return {
+    sheet: sheetName,
+    exists: true,
+    today: today,
+    windowDays: N,
+    registered: registered,
+    activeToday: n(setToday),
+    last7: n(set7),
+    last30: n(set30),
+    inactive30: list.filter(function (u) { return u.registered && (!u.last || u.last < from30); }).length,
+    firstLog: log.reduce(function (m, x) { return !m || x.date < m ? x.date : m; }, ''),
+    daily: days.map(function (d) { return { date: d, users: n(perDay[d]) }; }),
+    users: list
+  };
 }

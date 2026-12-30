@@ -264,6 +264,12 @@
       #ovKpis { margin-bottom: 0; }
       .ov-sep { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--border); }
       .tg-sub.ov-sep { margin-bottom: 8px; }
+      .au-table td { vertical-align: top; }
+      .au-table .au-sub { display: block; font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
+      .au-table td.au-acc { white-space: normal; max-width: 260px; }
+      .au-table tr.au-stale td { color: var(--text-secondary); }
+      .au-tag { font-size: 10px; padding: 1px 5px; border-radius: 4px; border: 1px solid var(--border); color: var(--text-secondary); white-space: nowrap; }
+      @media (min-width: 761px) { .au-table td:first-child .au-sub { display: none; } }
       #ovCard .ov-hint { font-weight: 400; color: var(--text-secondary); font-size: 12px; }
       .chart-box.ov-branch { height: 340px; }
       .tg-loading-ov #ovKpis, .tg-loading-ov .chart { opacity: .45; filter: saturate(.6); }
@@ -651,7 +657,7 @@
 
       @media (max-width: 760px) {
         .kpis { grid-template-columns: 1fr 1fr; }
-        #ovKpis { grid-template-columns: 1fr 1fr; }
+        #ovKpis, #setActiveKpis { grid-template-columns: 1fr 1fr; }
         #ovKpis .value { font-size: 19px; }
         .chart-box.ov-branch { height: 300px; }
         .chart-box { height: 230px; }
@@ -1330,6 +1336,22 @@
               <div class="card-head"><h2>Status data</h2><span class="note" style="margin:0" id="setToday"></span></div>
               <div class="src-grid" id="setSources"></div>
               <div class="src-grid" id="setImports" style="margin-top:12px"></div>
+            </div>
+            <div class="card" id="setActiveCard">
+              <div class="card-head"><div><h2>Pengguna aktif</h2><div class="card-sub" id="setActiveSub">Sumber: tab Login Log</div></div></div>
+              <div class="kpis k5" id="setActiveKpis"></div>
+              <div class="tg-chart-head ov-sep">
+                <div class="tg-sub">Pengguna per hari · 30 hari terakhir</div>
+              </div>
+              <div class="chart chart-box small" id="setActiveChart"></div>
+              <div class="tg-chart-head ov-sep">
+                <div class="tg-sub">Daftar pengguna <span class="ov-hint">· terakhir akses terbaru di atas</span></div>
+                <div class="seg" role="group" aria-label="Saring pengguna">
+                  <button type="button" data-au="all" aria-pressed="true">Semua</button>
+                  <button type="button" data-au="inactive" aria-pressed="false">Tidak aktif 30 hari</button>
+                </div>
+              </div>
+              <div id="setActiveTable"></div>
             </div>
             <div class="card">
               <div class="card-head"><h2>Kesehatan data</h2></div>
@@ -4280,8 +4302,84 @@
         });
         el('setChecks').innerHTML = html;
         replay(el('setChecks'), 'fade-in');
+        renderActiveUsers(d.activeUsers);
         renderTargetCompleteness(d.completeness);
       }
+
+      /* ---- Settings › Pengguna aktif (tab Login Log) ---- */
+      var auFilter = 'all';
+      function renderActiveUsers(a) {
+        var card = el('setActiveCard');
+        if (!a) { card.hidden = true; return; } // Settings.gs versi lama
+        card.hidden = false;
+        if (!a.exists || a.error) {
+          el('setActiveSub').innerHTML = a.error ? '<span class="down">' + esc(a.error) + '</span>'
+            : 'Tab <b>' + esc(a.sheet) + '</b> belum ada. Buat tab dengan header Email | Name | Branch | Date | Time agar akses tercatat.';
+          el('setActiveKpis').innerHTML = el('setActiveTable').innerHTML = '';
+          noChart(el('setActiveChart'), 'Belum ada catatan.', 'setActive');
+          return;
+        }
+        el('setActiveSub').innerHTML = 'Sumber: tab <b>' + esc(a.sheet) + '</b> · akses pertama setiap pengguna per hari' +
+          (a.firstLog ? ' · tercatat sejak ' + esc(fmtDate(a.firstLog)) : ' · belum ada catatan');
+        function kpi(label, v, note) {
+          return '<div class="kpi"><div class="label">' + label + '</div><div class="value">' + v + '</div><div class="delta">' + note + '</div></div>';
+        }
+        function of(n) { return a.registered ? 'dari ' + fmtInt.format(a.registered) + ' pengguna (' + fmtPct.format(n / a.registered) + ')' : ''; }
+        el('setActiveKpis').innerHTML =
+          kpi('Aktif hari ini', fmtInt.format(a.activeToday), of(a.activeToday)) +
+          kpi('Aktif 7 hari', fmtInt.format(a.last7), of(a.last7)) +
+          kpi('Aktif 30 hari', fmtInt.format(a.last30), of(a.last30)) +
+          kpi('Tidak aktif 30 hari', '<span class="' + (a.inactive30 ? 'down' : '') + '">' + fmtInt.format(a.inactive30) + '</span>', 'pengguna terdaftar yang belum membuka dashboard') +
+          kpi('Pengguna terdaftar', fmtInt.format(a.registered), 'aktif di tab User Access');
+
+        // Grafik harian
+        var box = el('setActiveChart');
+        if (!hasChartJs) noChart(box, 'Grafik tidak dapat dimuat (library Chart.js gagal diunduh).', 'setActive');
+        else {
+          var ds = [{ key: 'u', type: 'bar', label: 'Pengguna', data: a.daily.map(function (x) { return x.users; }),
+            backgroundColor: function (ctx) { var x = a.daily[ctx.dataIndex]; return x && x.date === a.today ? cssVar('--series-1') : rgba(cssVar('--series-1'), 0.55); },
+            hoverBackgroundColor: function () { return cssVar('--series-1'); }, borderRadius: 3, barPercentage: 0.8, categoryPercentage: 0.9 }];
+          upsertChart('setActive', box, a.daily.map(function (x) { return shortDate(x.date); }), ds, function (chart, i) {
+            var x = a.daily[i];
+            return '<div class="t-title">' + esc(fmtDate(x.date)) + (x.date === a.today ? ' <span style="font-weight:400;color:var(--text-secondary)">· hari ini</span>' : '') + '</div>' +
+              tipRow('Pengguna aktif', '<span class="swatch-bar"></span>', esc(fmtInt.format(x.users))) +
+              (a.registered ? tipRow('Dari terdaftar', '', esc(fmtPct.format(x.users / a.registered))) : '');
+          }, function (opt) {
+            opt.scales.y.ticks.precision = 0;
+            opt.scales.y.ticks.callback = function (v) { return fmtInt.format(v); };
+            opt.scales.x.ticks.maxRotation = 0;
+            opt.scales.x.ticks.autoSkip = true;
+            return opt;
+          });
+        }
+
+        // Tabel pengguna
+        document.querySelectorAll('[data-au]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-au') === auFilter)); });
+        var from30 = a.daily.length ? a.daily[0].date : '';
+        var list = a.users.filter(function (u) { return auFilter !== 'inactive' || (u.registered && (!u.last || u.last < from30)); });
+        if (!list.length) { el('setActiveTable').innerHTML = '<div class="status">' + (auFilter === 'inactive' ? 'Semua pengguna terdaftar membuka dashboard dalam 30 hari terakhir.' : 'Belum ada pengguna.') + '</div>'; return; }
+        var html = '<div class="table-scroll rows15"><table class="au-table"><thead><tr><th>Nama</th><th class="hide-sm">Email</th><th class="hide-sm">Akses</th>' +
+          '<th>Terakhir akses</th><th class="hide-sm">Cara masuk</th><th class="num">Hari aktif (30 hari)</th></tr></thead><tbody>';
+        list.forEach(function (u) {
+          var stale = u.registered && (!u.last || u.last < from30);
+          var ago = u.last ? Math.round((Date.parse(a.today) - Date.parse(u.last)) / 864e5) : null;
+          html += '<tr' + (stale ? ' class="au-stale"' : '') + '><td>' + esc(u.name || '–') +
+            (!u.registered ? ' <span class="au-tag">tidak lagi terdaftar</span>' : '') +
+            '<span class="au-sub">' + esc(u.email) + '</span></td>' +
+            '<td class="hide-sm">' + esc(u.email) + '</td><td class="hide-sm au-acc">' + esc(u.access || '–') + '</td>' +
+            '<td>' + (u.last ? esc(fmtDate(u.last)) + (u.lastTime ? ' <span class="flat">' + esc(u.lastTime.substring(0, 5)) + '</span>' : '') +
+              '<span class="au-sub">' + (ago === 0 ? 'hari ini' : ago === 1 ? 'kemarin' : ago + ' hari lalu') + '</span>'
+              : '<span class="down">Belum pernah</span>') + '</td>' +
+            '<td class="hide-sm">' + esc(u.lastMethod || '–') + '</td>' +
+            '<td class="num">' + fmtInt.format(u.days30) + '</td></tr>';
+        });
+        el('setActiveTable').innerHTML = html + '</tbody></table></div>' +
+          '<div class="note">Hari aktif = jumlah hari pengguna membuka dashboard dalam 30 hari terakhir (dicatat sekali per hari). ' +
+          'Baris redup = pengguna terdaftar yang tidak membuka dashboard dalam 30 hari terakhir.</div>';
+      }
+      document.querySelectorAll('[data-au]').forEach(function (b) {
+        b.addEventListener('click', function () { auFilter = b.getAttribute('data-au'); if (setState.data) renderActiveUsers(setState.data.activeUsers); });
+      });
 
       function renderTargetCompleteness(t) {
         setSelectOptions('setAy', t.academicYears, '', t.academicYear);
