@@ -2509,13 +2509,22 @@
         var labels = regions.map(function (r) { return r.region.replace(/^Regional - /, '').split(' '); });
         var retailVals = regions.map(function (r) { return r.retail; });
         var bulkVals = regions.map(function (r) { return r.bulk; });
+        // Jumlah branch per region = branch yang bertransaksi pada periode & filter aktif (sama dengan Branch Performance).
+        var branchCount = {};
+        (data.branches || []).forEach(function (b) {
+          var k = b.region || '(tanpa region)'; // sama dengan kunci region di data.payment
+          if (b.txn > 0) branchCount[k] = (branchCount[k] || 0) + 1;
+        });
         var opts = baseOptions(function (chart, i) {
           var r = regions[i], t = r.bulk + r.retail;
+          var nb = branchCount[r.region] || 0;
           return '<div class="t-title">' + esc(r.region) + '</div>' +
             tipRow('Bulk Buying', '<span class="seg-dot" style="background:var(' + BULK_VAR + ')"></span>', esc(fmtRp.format(r.bulk))) +
             tipRow('Retail', '<span class="seg-dot" style="background:var(' + RETAIL_VAR + ')"></span>', esc(fmtRp.format(r.retail))) +
             tipRow('Total', '', '<b>' + esc(fmtRp.format(t)) + '</b>') +
-            tipRow('Porsi Bulk Buying', '', t ? fmtPct.format(r.bulk / t) : '–');
+            tipRow('Porsi Bulk Buying', '', t ? fmtPct.format(r.bulk / t) : '–') +
+            '<div style="height:8px"></div>' +
+            tipRow('Rataan Rev per branch', '', nb ? esc(fmtRp.format(Math.round(t / nb))) : '–');
         });
         opts.scales.x.stacked = true;
         opts.scales.x.ticks.autoSkip = false;

@@ -53,7 +53,7 @@ Menambahkan menu **Import Transaksi → Upload CSV ke Raw Txn** di Google Sheet.
 
 | Menu | Isi |
 |---|---|
-| Executive Summary | Banner periode, KPI (+ tile Capaian Target), tren revenue bulanan, Bulk Buying vs Retail, Revenue per Region, Siswa BAC per region (Raw User) |
+| Executive Summary | Banner periode, KPI (+ tile Capaian Target), tren revenue bulanan, Bulk Buying vs Retail, Revenue per Region (tooltip: Bulk, Retail, Total, Porsi Bulk, **Rataan Rev per branch** = Total ÷ branch region yang bertransaksi pada periode & filter aktif), Siswa BAC per region (Raw User) |
 | Revenue Overview › Branch Performance | Revenue vs Target Tahunan (KPI, grafik branch vs target, revenue kumulatif) + Pencapaian Target (Tahunan/Bulanan/Mingguan) + tabel revenue per branch |
 | Revenue Overview › Product Performance | Tabel pivot: baris Branch, kolom produk berurutan BAC, BAO, RB, RGP, EAC, MC, Schoters, SA, Ruanguji, Others (= Others + Roboguru + Kalananti) (+ Total Retail), isi retail revenue (selain BULK_BUYING); tiap kolom punya 3 sub-kolom: **Rev**, **% to Total Rev** (÷ total revenue branch/region/total **termasuk Bulk Buying**), **vs LY** (rasio terhadap periode yang sama AY lalu, tanggal digeser 1 tahun s/d "Sampai tanggal" atau transaksi terakhir); filter AY, tanggal, Region, **Bulan** (kolom Month; vs LY = bulan yang sama tahun lalu — sebulan penuh untuk bulan yang sudah selesai, dipotong di tanggal yang sama untuk bulan berjalan) |
 | Revenue Overview › Agent Productivity | Filter Branch & Bulan, tabel agent yang bisa diurutkan per kolom: Retail Revenue, Retail New Txn, AOV New Txn, Productivity |
